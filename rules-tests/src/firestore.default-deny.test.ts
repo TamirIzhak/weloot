@@ -40,6 +40,8 @@ describe('firestore default deny', () => {
     await assertFails(setDoc(doc(db, 'rateLimits/alice_sendOffer'), { hits: [] }));
     // Reports go through submitReport only: nobody reads them, and nobody writes them directly (#19).
     await assertFails(getDoc(doc(db, 'reports/alice_listing_l1')));
+    await assertFails(getDoc(doc(db, 'feedback/f1')));
+    await assertFails(setDoc(doc(db, 'feedback/f1'), { kind: 'bug', text: 'Hello there' }));
     await assertFails(
       setDoc(doc(db, 'reports/alice_listing_l1'), {
         reporterId: 'alice',

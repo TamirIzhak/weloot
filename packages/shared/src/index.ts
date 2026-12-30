@@ -8,6 +8,7 @@ export * from './barcode';
 export * from './cities';
 export * from './conversations';
 export * from './enums';
+export * from './feedback';
 export * from './firebase';
 export * from './gameDetails';
 export * from './genres';

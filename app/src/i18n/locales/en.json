@@ -1,4 +1,24 @@
 {
+  "feedback": {
+    "title": "Report a bug or contact us",
+    "kinds": {
+      "bug": "Bug",
+      "idea": "Idea",
+      "question": "Question"
+    },
+    "ask": {
+      "bug": "What happened, and on which screen?",
+      "idea": "What would make WeLoot better?",
+      "question": "How can we help?"
+    },
+    "addPhoto": "Add a screenshot",
+    "contact": "Email or phone, if you’d like an answer",
+    "included": "We also get the app version and your phone model, to find the problem faster.",
+    "send": "Send",
+    "sent": "Thank you! We got your message.",
+    "tooMany": "You sent a lot of messages today. Try again tomorrow.",
+    "failed": "We couldn’t send it. Check your connection and try again."
+  },
   "common": {
     "back": "Back",
     "tryAgain": "Try again",
