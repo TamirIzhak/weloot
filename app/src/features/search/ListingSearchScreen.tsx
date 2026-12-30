@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { ListingFilters, PlatformKey } from '@weloot/shared';
+import type { ListingFilters, ListingSort, PlatformKey } from '@weloot/shared';
 
 import { Button, Chip, ErrorState, Input, Skeleton, Text } from '@/components';
 import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
@@ -31,6 +31,7 @@ import {
 import { SuggestedGames } from './SuggestedGames';
 import { usePopularGames } from './usePopularGames';
 import { useListingSearch, type SearchArea } from './useListingSearch';
+import { useSwapPartners } from './useSwapPartners';
 import { useViewer } from './useViewer';
 
 /**
@@ -55,6 +56,7 @@ export function ListingSearchScreen() {
     : null;
   const wants = useWantlist(viewer.uid);
   const wantedIds = wants.status === 'ready' ? wants.items.map((want) => want.igdbGameId) : [];
+  const swapPartners = useSwapPartners(viewer.uid, filtersOpen);
   const filterCount = activeFilterCount(filters);
   const searching = query.trim() !== '' || filterCount > 0 || browseAll;
 
@@ -105,6 +107,7 @@ export function ListingSearchScreen() {
           defaultRadiusKm={viewer.radiusKm}
           hasLocation={browsing !== null}
           hasWants={wantedIds.length > 0}
+          hasSwapPartners={swapPartners.length > 0}
           onDone={() => setFiltersOpen(false)}
         />
       ) : searching && viewer.pending ? (
@@ -112,7 +115,8 @@ export function ListingSearchScreen() {
       ) : searching ? (
         <Results
           query={query}
-          filters={toListingFilters(filters, viewer.excludedUserIds, wantedIds)}
+          filters={toListingFilters(filters, viewer.excludedUserIds, wantedIds, swapPartners)}
+          sort={filters.sort ?? 'near'}
           area={area}
           onClearFilters={() => setFilters(EMPTY_FILTERS)}
           onPlatform={(platform) => setFilters({ ...filters, platform })}
@@ -129,6 +133,7 @@ export function ListingSearchScreen() {
 function Results({
   query,
   filters,
+  sort,
   area,
   onClearFilters,
   onPlatform,
@@ -137,6 +142,7 @@ function Results({
 }: {
   query: string;
   filters: ListingFilters;
+  sort: ListingSort;
   area: SearchArea | null;
   onClearFilters: () => void;
   onPlatform: (platform: PlatformKey) => void;
@@ -148,7 +154,7 @@ function Results({
   const language = currentLanguage();
   const onScroll = useHideOnScroll();
   const bottomInset = useTabBarInset();
-  const state = useListingSearch({ query, filters, area });
+  const state = useListingSearch({ query, filters, area, sort });
   const want = useWantToggle();
 
   switch (state.status) {

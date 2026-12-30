@@ -10,12 +10,15 @@ import {
   PLATFORMS,
   RADIUS_STOPS_KM,
   type Condition,
+  type ListingSort,
 } from '@weloot/shared';
 
 import { Button, Chip, Input, StepSlider, Text } from '@/components';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 
 import { EMPTY_FILTERS, type SearchFilterState } from './searchFilters';
+
+const SORTS: ListingSort[] = ['near', 'new', 'price'];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -28,13 +31,14 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** Search filters (PRD W4): console, trade/sale, condition, price and distance. Changes apply as they're made. */
+/** Search filters (PRD W4): order, console, trade/sale, condition, price and distance. Changes apply as they're made. */
 export function FiltersPanel({
   value,
   onChange,
   defaultRadiusKm,
   hasLocation,
   hasWants,
+  hasSwapPartners,
   onDone,
 }: {
   value: SearchFilterState;
@@ -45,6 +49,8 @@ export function FiltersPanel({
   hasLocation: boolean;
   /** Whether the want list has games to filter by. */
   hasWants: boolean;
+  /** Whether anyone with games to trade wants one of the user's. */
+  hasSwapPartners: boolean;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -65,6 +71,18 @@ export function FiltersPanel({
       contentContainerStyle={{ paddingBottom: bottomInset }}
       testID="search-filters"
     >
+      <Section title={t('search.filters.sort')}>
+        {SORTS.map((sort) => (
+          <Chip
+            key={sort}
+            // Nothing to be near to without a location: the plain search order.
+            label={t(`search.filters.sortBy.${sort === 'near' && !hasLocation ? 'best' : sort}`)}
+            selected={(value.sort ?? 'near') === sort}
+            onPress={() => set({ sort: sort === 'near' ? undefined : sort })}
+            testID={`filter-sort-${sort}`}
+          />
+        ))}
+      </Section>
       <Section title={t('search.filters.platform')}>
         <Chip
           label={t('search.filters.any')}
@@ -99,16 +117,30 @@ export function FiltersPanel({
           />
         ))}
       </Section>
-      {hasWants ? (
-        <Section title={t('search.filters.mine')}>
+      <Section title={t('search.filters.mine')}>
+        {hasSwapPartners || value.swappable ? (
+          <Chip
+            label={t('search.filters.swappable')}
+            selected={value.swappable === true}
+            onPress={() => set({ swappable: value.swappable ? undefined : true })}
+            testID="filter-swappable"
+          />
+        ) : null}
+        {hasWants ? (
           <Chip
             label={t('search.filters.wanted')}
             selected={value.wanted === true}
             onPress={() => set({ wanted: value.wanted ? undefined : true })}
             testID="filter-wanted"
           />
-        </Section>
-      ) : null}
+        ) : null}
+        <Chip
+          label={t('search.filters.withPhotos')}
+          selected={value.withPhotos === true}
+          onPress={() => set({ withPhotos: value.withPhotos ? undefined : true })}
+          testID="filter-photos"
+        />
+      </Section>
       <Section title={t('search.filters.mode')}>
         <Chip
           label={t('search.filters.any')}

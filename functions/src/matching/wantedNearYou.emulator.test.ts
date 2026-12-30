@@ -2,6 +2,7 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 import type { CallableRequest } from 'firebase-functions/v2/https';
 
+import { handleSwapPartners } from './swapPartners';
 import { handleWantedNearYou } from './wantedNearYou';
 
 jest.mock('firebase-functions/v2/https', () => jest.requireActual('../testing/https'));
@@ -113,5 +114,37 @@ describe('wantedNearYou', () => {
     await expect(
       handleWantedNearYou(user('me'), { lat: 51.5, lng: -0.1, radiusKm: 25 }, { db }),
     ).rejects.toMatchObject({ details: { reason: 'invalidInput' } });
+  });
+});
+
+describe('swapPartners', () => {
+  const partners = () => handleSwapPartners(user('me'), { db });
+
+  it('lists people who want a game of mine and have one to trade', async () => {
+    await listing('m1', 'me', ELDEN);
+    await wants('a', ELDEN);
+    await listing('a1', 'a', ZELDA);
+    // Wants it, but has nothing to swap; has it for another console; doesn't want it.
+    await wants('b', ELDEN);
+    await wants('c', ELDEN, 'ps4');
+    await listing('c1', 'c', ZELDA);
+    await listing('d1', 'd', ZELDA);
+    await expect(partners()).resolves.toEqual({ userIds: ['a'] });
+  });
+
+  it('leaves out games for sale only, blocked people and guests', async () => {
+    await listing('m1', 'me', ELDEN);
+    await wants('a', ELDEN);
+    await listing('a1', 'a', ZELDA);
+    await db
+      .doc('listings/a1')
+      .update({ isForTrade: false, isForSale: true, askingPriceAgorot: 100 });
+    await expect(partners()).resolves.toEqual({ userIds: [] });
+    await db.doc('listings/a1').update({ isForTrade: true });
+    await db.doc('users/me/private/settings').set({ blockedUserIds: ['a'] });
+    await expect(partners()).resolves.toEqual({ userIds: [] });
+    await expect(handleSwapPartners(undefined, { db })).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
   });
 });

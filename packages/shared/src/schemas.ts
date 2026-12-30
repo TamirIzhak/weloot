@@ -416,6 +416,12 @@ export type WantedNearYouResult = {
   games: { igdbGameId: number; gameTitle: string; platform: PlatformKey; count: number }[];
 };
 
+/**
+ * `swapPartners` (search filter "Can be swapped for my game"): people with games to trade who want one of the
+ * caller's.
+ */
+export type SwapPartnersResult = { userIds: string[] };
+
 /** Who pays a recorded cash top-up, if any (PRD W5). The amount is whole shekels, at most ₪2,000. */
 const cashTopUp = {
   cashAgorot: z.number().refine((value) => isWholeShekelAmount(value, 0, CASH_TOP_UP_MAX_AGOROT), {

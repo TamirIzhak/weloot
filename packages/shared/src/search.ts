@@ -119,6 +119,10 @@ export type ListingFilters = {
   genre?: GenreKey;
   /** Only these catalog games (the searcher's want list). */
   gameIds?: readonly number[];
+  /** Only these people's games to trade: they want a game of the searcher's. */
+  swapWithUserIds?: readonly string[];
+  /** Only listings with real photos. */
+  withPhotos?: boolean;
   /** Trade only, sale only, or either. */
   mode?: 'trade' | 'sale';
   conditions?: readonly Condition[];
@@ -133,6 +137,12 @@ export type ListingFilters = {
 /** Most users excluded by ID in one query (Algolia limits filter length; block lists are short). */
 export const MAX_EXCLUDED_USERS = 100;
 
+/** User IDs are free-form strings to Algolia's filter parser. */
+const quoted = (uid: string) => `"${uid.replace(/["\\]/g, '')}"`;
+
+/** Most people the "can be swapped for my game" filter looks at, for the same reason. */
+export const MAX_SWAP_PARTNERS = 50;
+
 /** Algolia `filters` string for listing search, e.g. `platform:ps5 AND isForTrade:true AND NOT userId:u1`. */
 export function listingFilters(filters: ListingFilters): string {
   const parts: string[] = [];
@@ -142,7 +152,13 @@ export function listingFilters(filters: ListingFilters): string {
     const any = filters.gameIds.map((id) => `igdbGameId:${id}`).join(' OR ');
     parts.push(filters.gameIds.length > 1 ? `(${any})` : any);
   }
-  if (filters.mode === 'trade') parts.push('isForTrade:true');
+  const partners = filters.swapWithUserIds ?? [];
+  if (partners.length > 0) {
+    const any = partners.map((uid) => `userId:${quoted(uid)}`).join(' OR ');
+    parts.push(partners.length > 1 ? `(${any})` : any);
+  }
+  if (filters.withPhotos) parts.push('hasPhotos:true');
+  if (filters.mode === 'trade' || partners.length > 0) parts.push('isForTrade:true');
   const priced = filters.minPriceAgorot !== undefined || filters.maxPriceAgorot !== undefined;
   if (filters.mode === 'sale' || priced) parts.push('isForSale:true');
   if (priced) {
@@ -157,8 +173,21 @@ export function listingFilters(filters: ListingFilters): string {
   if (filters.listedAfterMs !== undefined)
     parts.push(`createdAtMs > ${Math.floor(filters.listedAfterMs)}`);
   for (const uid of (filters.excludeUserIds ?? []).slice(0, MAX_EXCLUDED_USERS)) {
-    // Quoted: user IDs are free-form strings to Algolia's filter parser.
-    parts.push(`NOT userId:"${uid.replace(/["\\]/g, '')}"`);
+    parts.push(`NOT userId:${quoted(uid)}`);
   }
   return parts.join(' AND ');
+}
+
+/** How search results are ordered: nearest (with a location; otherwise photos and newest first), newest or cheapest. */
+export type ListingSort = 'near' | 'new' | 'price';
+
+/**
+ * Puts listings in the chosen order. Done here rather than by Algolia, whose other orders need copies of the index
+ * that count against the free plan. Listings without a price come last by price.
+ */
+export function sortListings(hits: readonly ListingRecord[], sort: ListingSort): ListingRecord[] {
+  const price = (l: ListingRecord) => l.askingPriceAgorot ?? Number.MAX_SAFE_INTEGER;
+  if (sort === 'new') return [...hits].sort((a, b) => b.createdAtMs - a.createdAtMs);
+  if (sort === 'price') return [...hits].sort((a, b) => price(a) - price(b));
+  return [...hits];
 }

@@ -18,7 +18,7 @@ import {
 // only, never who. A wanter counts as near when one of their saved addresses or active listings is in the radius.
 
 /** Wanters looked at per game, so a very popular game can't make one call unbounded. */
-const MAX_WANTERS_PER_GAME = 200;
+export const MAX_WANTERS_PER_GAME = 200;
 const MAX_GAMES = 10;
 /**
  * Smallest radius counted, and wanters' places are snapped to the ~1 km area grid first: probing with tiny circles
