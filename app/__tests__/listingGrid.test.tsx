@@ -76,7 +76,7 @@ describe('ListingTile', () => {
     expect(screen.getByText('Elden Ring')).toBeTruthy();
     await rerender(<ListingTile item={ITEM} density={3} width={110} />);
     expect(screen.queryByText('Elden Ring')).toBeNull();
-    expect(screen.getByText('Trade · ₪150')).toBeTruthy();
+    expect(screen.getByText('₪150')).toBeTruthy();
   });
 
   it('reports a tap', async () => {
@@ -107,7 +107,7 @@ describe('DensityToggle and ListingGrid', () => {
     });
     // Cover-only tiles: the offer is shown, the title is only read by screen readers.
     expect(screen.queryAllByText(/^Elden Ring/)).toHaveLength(0);
-    expect(screen.getAllByText('Trade · ₪150').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₪150').length).toBeGreaterThan(0);
   });
 
   it('remembers only the density, not the scroll anchor', () => {

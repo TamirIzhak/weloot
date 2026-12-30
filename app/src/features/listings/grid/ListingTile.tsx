@@ -108,6 +108,18 @@ export function ListingTile({
       {offer}
     </Text>
   );
+  // For trade and for sale: the price and a swap sign, so neither is cut off beside "Switch 2" in a narrow slot.
+  const shortPrice =
+    item.isForTrade && item.isForSale && item.askingPriceAgorot !== undefined ? (
+      <View className="shrink flex-row items-center gap-1">
+        <Text variant="subheading" tone="accent" numberOfLines={1} className="text-[22px]">
+          {formatPrice(item.askingPriceAgorot, language)}
+        </Text>
+        <Ionicons name="swap-horizontal" size={16} color={colors.accent} />
+      </View>
+    ) : (
+      price
+    );
   const facts = (
     <Text variant="caption" tone="secondary" numberOfLines={1}>
       {[t(`listings.condition.${item.condition}`), distance].filter(Boolean).join(' · ')}
@@ -156,7 +168,7 @@ export function ListingTile({
             {item.gameTitle}
           </Text>
           <View className="flex-row items-center justify-between gap-1.5">
-            {price}
+            {shortPrice}
             {platform}
           </View>
           {facts}
@@ -167,7 +179,7 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 }}>
         {cover}
-        <View className="px-1.5 py-0.5">{price}</View>
+        <View className="px-1.5 py-0.5">{shortPrice}</View>
       </View>
     );
   }
