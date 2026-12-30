@@ -41,8 +41,9 @@ if [ "$(gcloud billing projects describe "$PROJECT" --format='value(billingEnabl
 fi
 
 step "2/8 Signing in to GitHub"
+command -v gh >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gh; } || true
 if ! command -v gh >/dev/null; then
-  echo "The GitHub CLI (gh) isn't installed here. See https://github.com/cli/cli#installation, then run this again."
+  echo "Couldn't install the GitHub CLI (gh). See https://github.com/cli/cli#installation, then run this again."
   exit 1
 fi
 gh auth status >/dev/null 2>&1 || gh auth login --hostname github.com --git-protocol https --web --scopes repo,workflow
