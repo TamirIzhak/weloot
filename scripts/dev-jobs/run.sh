@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The jobs of the "Dev jobs" workflow: run.sh check | load-games. Output is public: counts and error types only.
+# The jobs of the "Dev jobs" workflow: run.sh check | load-games | photo-access. Output is public: counts and error types only.
 set -euo pipefail
 
 PROJECT=development-1c64a
@@ -56,6 +56,21 @@ check() {
   return "$failed"
 }
 
+# Photo rules check the listing (its owner, whether it's open) in Firestore, and are refused without this role.
+photo_access() {
+  local number
+  number=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
+  # The output would list everyone with access to the project, and these logs are public.
+  if gcloud projects add-iam-policy-binding "$PROJECT" --condition None --quiet \
+    --member "serviceAccount:service-$number@gcp-sa-firebasestorage.iam.gserviceaccount.com" \
+    --role roles/firebaserules.firestoreServiceAgent >/dev/null 2>&1; then
+    echo "Photo rules can read listings (it can take a few minutes to start)."
+  else
+    echo "::error::Google refused the permission. Run scripts/cloud-setup.sh in Cloud Shell instead."
+    return 1
+  fi
+}
+
 load_games() {
   local before job now
   before=$(last_sync)
@@ -80,6 +95,7 @@ load_games() {
 case "${1:-}" in
   check) check ;;
   load-games) load_games ;;
+  photo-access) photo_access ;;
   *)
     echo "Unknown job" >&2
     exit 2
