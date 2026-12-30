@@ -446,6 +446,14 @@
     }
   },
   "listings": {
+    "map": {
+      "title": "Where it is",
+      "show": "Show on map",
+      "you": "You",
+      "gameHere": "{{title}} is around here",
+      "about": "This is the general area, not an address. You agree on where to meet in the chat.",
+      "failed": "Couldn’t load the map. Try again."
+    },
     "swapFor": {
       "ask": "What would you like for it?",
       "hint": "Choose up to {{max}} games, from your stash or by search. They show on the listing.",
@@ -613,7 +621,7 @@
       "distance": "Distance",
       "genre": "Genre",
       "orTrade": "or trade",
-      "listedIn": "{{area}} · listed {{date}}"
+      "listedOn": "Listed {{date}}"
     }
   },
   "search": {

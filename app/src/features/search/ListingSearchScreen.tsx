@@ -29,7 +29,8 @@ import { EmptySearch } from './EmptySearch';
 import { FiltersScreen } from './FiltersScreen';
 import { useRecentSearches } from './recentSearches';
 import { ActiveFilters, ResultsBar } from './ResultsBar';
-import { MAP_AVAILABLE, ResultsMap } from './ResultsMap';
+import { MAP_AVAILABLE } from './mapStyle';
+import { ResultsMap } from './ResultsMap';
 import {
   activeFilters,
   EMPTY_FILTERS,
