@@ -290,6 +290,8 @@ describe('Search tab', () => {
     await type('elden');
     expect(screen.getByLabelText('Remove Elden Ring from my want list')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-l1'));
+    expect(mockToggleWant).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('want-remove-confirm'));
     expect(mockToggleWant).toHaveBeenCalledWith({
       igdbGameId: 119133,
       platform: 'ps5',
