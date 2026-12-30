@@ -114,7 +114,7 @@ Text contrast must meet WCAG AA (4.5:1) against `bg`/`surface`.
 
 ### 3.3 Layout
 
-Card-based feeds; game slots are framed, rounded and cover-art-first. A card shows the owner's first photo when the listing has photos (with the **"Real photos"** badge), otherwise the IGDB cover (`t_cover_big` / `t_720p`). Also: console name, condition, "Trade" and/or price badge, area and distance (area level, ~1 km). Every list has a loading skeleton, a helpful empty state (§6 W4) and an error state with retry.
+Card-based feeds; game slots are framed, rounded and cover-art-first. A card shows the owner's first photo when the listing has photos (with a camera sign, read out as **"Real photos"**), otherwise the IGDB cover (`t_cover_big` / `t_720p`). Also: console name, condition, "Trade" and/or price badge, area and distance (area level, ~1 km). **Icons** (owner, 2026-12-30): our own line icons beside the words for trade, sale, condition, distance and genres; consoles stay in words with a disc or cartridge, never the makers' logos. Every list has a loading skeleton, a helpful empty state (§6 W4) and an error state with retry.
 
 **Adaptive listing grid (issue #57).** Listing feeds (search results, "New near you", "Has games you want" full lists) use one shared `ListingGrid` with a density of **1, 2 or 3 tiles per row, default 2** (Marketplace style: more games per screen).
 
@@ -244,7 +244,7 @@ _As a collector, I see people who have what I want and want what I have._
 
 _As a gamer, I search for a game and always get something useful._
 
-- Search tab: Algolia `listings`; filters: platform, genre, games on the user's want list, "can be swapped for my game" (people who want one of the user's games and have some to trade; shown only when there are any), only with real photos, trade/sale, condition, price range, distance (area-level geo, from the browsing location). Sorted by nearest (default), newest or cheapest (owner, 2026-12-30). Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
+- Search tab: Algolia `listings`; filters on their own screen: several platforms and genres, games on the user's want list, "can be swapped for my game" (people who want one of the user's games and have some to trade; shown only when there are any), only with real photos, trade/buy, condition or better, highest price, distance (area-level geo, from the browsing location). The button there says how many games match (counted in the same search as the results), and set filters show above the results, where a tap takes one off (owner, 2026-12-30). Sorted by nearest (default), newest or cheapest, chosen above the results. Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
 - Instant results with skeletons while loading; recent searches and popular games when the query is empty.
 - **When nothing matches**, show in order (all real data):
   1. "No one has it yet" plus **"Notify me when it's listed"** (creates a saved search / alert, W8) and **"Add to my want list"**.

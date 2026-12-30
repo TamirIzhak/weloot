@@ -156,7 +156,7 @@ describe('ListingDetailScreen', () => {
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.getByText('Elden Ring')).toBeTruthy();
     expect(screen.getByText('PS5')).toBeTruthy();
-    expect(screen.getByTestId('listing-offer').props.children).toBe('Trade · ₪150');
+    expect(screen.getByTestId('listing-offer')).toHaveTextContent(/₪150.*or trade/);
     expect(screen.getByText('Like new')).toBeTruthy();
     expect(screen.getByText('Original case included')).toBeTruthy();
     expect(screen.getByText(/^~\d+ km$/)).toBeTruthy();

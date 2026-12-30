@@ -19,19 +19,19 @@ export type MatchFeed = 'perfect' | 'wanted';
  * about real listings only (PRD §1.2): "hot" or "trending" needs real demand data first.
  */
 export const CATEGORIES = {
-  ps5: { platform: 'ps5' },
-  rpg: { genre: 'rpg' },
-  switch2: { platform: 'switch2' },
-  switch: { platform: 'switch' },
+  ps5: { platforms: ['ps5'] },
+  rpg: { genres: ['rpg'] },
+  switch2: { platforms: ['switch2'] },
+  switch: { platforms: ['switch'] },
   bargains: { maxPriceAgorot: 100_00 },
-  adventure: { genre: 'adventure' },
-  xboxSeries: { platform: 'xbox_series' },
-  shooter: { genre: 'shooter' },
-  sport: { genre: 'sport' },
-  racing: { genre: 'racing' },
+  adventure: { genres: ['adventure'] },
+  xboxSeries: { platforms: ['xbox_series'] },
+  shooter: { genres: ['shooter'] },
+  sport: { genres: ['sport'] },
+  racing: { genres: ['racing'] },
   sealed: { conditions: ['new_sealed'] },
-  ps4: { platform: 'ps4' },
-  xboxOne: { platform: 'xbox_one' },
+  ps4: { platforms: ['ps4'] },
+  xboxOne: { platforms: ['xbox_one'] },
 } as const satisfies Record<string, ListingFilters>;
 export type Category = keyof typeof CATEGORIES;
 export const CATEGORY_KINDS = Object.keys(CATEGORIES) as Category[];
@@ -148,9 +148,9 @@ export const MIN_CATEGORY_LISTINGS = 2;
 
 /** Whether a listing is in a category: the same rules as `listingFilters` for the filters used above. */
 export function inCategory(hit: ListingRecord, category: Category): boolean {
-  const { platform, genre, maxPriceAgorot, conditions }: ListingFilters = CATEGORIES[category];
-  if (platform && hit.platform !== platform) return false;
-  if (genre && !hit.genres.includes(genre)) return false;
+  const { platforms, genres, maxPriceAgorot, conditions }: ListingFilters = CATEGORIES[category];
+  if (platforms && !platforms.includes(hit.platform)) return false;
+  if (genres && !genres.some((genre) => hit.genres.includes(genre))) return false;
   if (conditions && !conditions.includes(hit.condition)) return false;
   if (maxPriceAgorot === undefined) return true;
   return hit.isForSale && (hit.askingPriceAgorot ?? Infinity) <= maxPriceAgorot;

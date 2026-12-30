@@ -11,6 +11,8 @@ export type InputProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> 
   /** Validation message; shows the field in the error state. */
   error?: string;
   helper?: string;
+  /** Leaves the label to screen readers, where the placeholder says enough. */
+  hideLabel?: boolean;
   className?: string;
 };
 
@@ -19,6 +21,7 @@ export function Input({
   label,
   error,
   helper,
+  hideLabel = false,
   className,
   onFocus,
   onBlur,
@@ -29,9 +32,11 @@ export function Input({
   const message = error ?? helper;
   return (
     <View className={cn('gap-1.5', className)}>
-      <Text variant="label" tone="secondary">
-        {label}
-      </Text>
+      {hideLabel ? null : (
+        <Text variant="label" tone="secondary">
+          {label}
+        </Text>
+      )}
       <TextInput
         accessibilityLabel={label}
         accessibilityHint={message}

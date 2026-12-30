@@ -1,14 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ListingFilters, ListingSort, PlatformKey } from '@weloot/shared';
 
-import { Button, Chip, ErrorState, Input, Skeleton, Text } from '@/components';
-import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
+import { Button, Chip, cn, ErrorState, GameIcon, Input, Skeleton, Text } from '@/components';
+import { ListingGrid } from '@/features/listings/grid/ListingGrid';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
@@ -19,10 +19,11 @@ import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
 
 import { EmptySearch } from './EmptySearch';
-import { FiltersPanel } from './FiltersPanel';
+import { FiltersScreen } from './FiltersScreen';
 import { useRecentSearches } from './recentSearches';
+import { ActiveFilters, ResultsBar } from './ResultsBar';
 import {
-  activeFilterCount,
+  activeFilters,
   EMPTY_FILTERS,
   toListingFilters,
   toTile,
@@ -30,7 +31,15 @@ import {
 } from './searchFilters';
 import { SuggestedGames } from './SuggestedGames';
 import { usePopularGames } from './usePopularGames';
-import { useListingSearch, type SearchArea } from './useListingSearch';
+import {
+  FILTER_COUNT_DELAY_MS,
+  LISTING_SEARCH_DELAY_MS,
+  logSearch,
+  useListingSearch,
+  type ListingSearchParams,
+  type ListingSearchState,
+  type SearchArea,
+} from './useListingSearch';
 import { useSwapPartners } from './useSwapPartners';
 import { useViewer } from './useViewer';
 
@@ -57,8 +66,25 @@ export function ListingSearchScreen() {
   const wants = useWantlist(viewer.uid);
   const wantedIds = wants.status === 'ready' ? wants.items.map((want) => want.igdbGameId) : [];
   const swapPartners = useSwapPartners(viewer.uid, filtersOpen);
-  const filterCount = activeFilterCount(filters);
+  const filterCount = activeFilters(filters).length;
   const searching = query.trim() !== '' || filterCount > 0 || browseAll;
+  const sort: ListingSort = filters.sort ?? 'near';
+  const listingFilters = toListingFilters(filters, viewer.excludedUserIds, wantedIds, swapPartners);
+  // One search for the count on the filter screen and for the results behind it.
+  const params =
+    searching && !viewer.pending ? { query, filters: listingFilters, area, sort } : null;
+  const state = useListingSearch(
+    params,
+    filtersOpen ? FILTER_COUNT_DELAY_MS : LISTING_SEARCH_DELAY_MS,
+  );
+  const seen = !filtersOpen && state.status === 'ready' ? JSON.stringify(params) : '';
+  const total = state.status === 'ready' ? state.total : 0;
+  const logged = useRef('');
+  useEffect(() => {
+    if (seen === '' || seen === logged.current) return;
+    logged.current = seen;
+    logSearch(JSON.parse(seen) as ListingSearchParams, total);
+  }, [seen, total]);
 
   const search = (text: string) => {
     setQuery(text);
@@ -72,54 +98,81 @@ export function ListingSearchScreen() {
           <Text variant="heading">{t('tabs.search')}</Text>
           <LocationChip />
         </View>
-        <Input
-          label={t('search.input.label')}
-          placeholder={t('search.input.placeholder')}
-          value={query}
-          onChangeText={setQuery}
-          onSubmitEditing={() => addRecent(query)}
-          autoCorrect={false}
-          returnKeyType="search"
-          testID="search-input"
-        />
-        <View className="flex-row items-center justify-between gap-3">
+        <View className="flex-row items-center gap-2.5">
+          <Input
+            hideLabel
+            label={t('search.input.label')}
+            placeholder={t('search.input.placeholder')}
+            value={query}
+            onChangeText={setQuery}
+            onSubmitEditing={() => addRecent(query)}
+            autoCorrect={false}
+            returnKeyType="search"
+            className="flex-1"
+            testID="search-input"
+          />
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: filtersOpen }}
-            onPress={() => setFiltersOpen((open) => !open)}
-            className="flex-row items-center gap-1.5 rounded-chip border border-border bg-surface-raised px-3 py-1.5 active:bg-surface"
+            accessibilityLabel={
+              filterCount > 0
+                ? t('search.filters.buttonCount', { count: filterCount })
+                : t('search.filters.button')
+            }
+            onPress={() => setFiltersOpen(true)}
+            className={cn(
+              'h-12 w-12 items-center justify-center rounded-button border-[3px]',
+              filterCount > 0
+                ? 'border-primary bg-primary'
+                : 'border-border bg-surface active:bg-surface-raised',
+            )}
             testID="search-filters-toggle"
           >
-            <Ionicons name="options-outline" size={16} color={colors.accent} />
-            <Text variant="caption" className="font-medium">
-              {filterCount > 0
-                ? t('search.filters.buttonCount', { count: filterCount })
-                : t('search.filters.button')}
-            </Text>
+            <GameIcon
+              name="filter"
+              size={26}
+              color={filterCount > 0 ? colors['on-primary'] : colors.primary}
+            />
+            {filterCount > 0 ? (
+              <View
+                className="absolute -end-2 -top-2 h-6 min-w-6 items-center justify-center rounded-chip bg-text-primary px-1"
+                testID="filter-count"
+              >
+                <Text variant="caption" className="font-medium text-bg">
+                  {filterCount}
+                </Text>
+              </View>
+            ) : null}
           </Pressable>
-          {searching && !filtersOpen ? <DensityToggle /> : null}
         </View>
       </View>
-      {filtersOpen ? (
-        <FiltersPanel
-          value={filters}
-          onChange={setFilters}
-          defaultRadiusKm={viewer.radiusKm}
-          hasLocation={browsing !== null}
-          hasWants={wantedIds.length > 0}
-          hasSwapPartners={swapPartners.length > 0}
-          onDone={() => setFiltersOpen(false)}
-        />
-      ) : searching && viewer.pending ? (
+      <FiltersScreen
+        visible={filtersOpen}
+        value={filters}
+        onChange={setFilters}
+        defaultRadiusKm={viewer.radiusKm}
+        hasLocation={browsing !== null}
+        hasWants={wantedIds.length > 0}
+        hasSwapPartners={swapPartners.length > 0}
+        total={state.status === 'ready' ? state.total : null}
+        onDone={() => setFiltersOpen(false)}
+      />
+      {searching && filterCount > 0 ? (
+        <View className="pb-2">
+          <ActiveFilters state={filters} onChange={setFilters} />
+        </View>
+      ) : null}
+      {searching && viewer.pending ? (
         <SkeletonGrid />
       ) : searching ? (
         <Results
+          state={state}
           query={query}
-          filters={toListingFilters(filters, viewer.excludedUserIds, wantedIds, swapPartners)}
-          sort={filters.sort ?? 'near'}
+          filters={listingFilters}
+          sort={sort}
+          onSort={(next) => setFilters({ ...filters, sort: next === 'near' ? undefined : next })}
           area={area}
           onClearFilters={() => setFilters(EMPTY_FILTERS)}
-          onPlatform={(platform) => setFilters({ ...filters, platform })}
+          onPlatform={(platform) => setFilters({ ...filters, platforms: [platform] })}
           onRadius={(km) => setFilters({ ...filters, radiusKm: km })}
           onSearch={search}
         />
@@ -131,18 +184,22 @@ export function ListingSearchScreen() {
 }
 
 function Results({
+  state,
   query,
   filters,
   sort,
+  onSort,
   area,
   onClearFilters,
   onPlatform,
   onRadius,
   onSearch,
 }: {
+  state: ListingSearchState;
   query: string;
   filters: ListingFilters;
   sort: ListingSort;
+  onSort: (sort: ListingSort) => void;
   area: SearchArea | null;
   onClearFilters: () => void;
   onPlatform: (platform: PlatformKey) => void;
@@ -154,7 +211,6 @@ function Results({
   const language = currentLanguage();
   const onScroll = useHideOnScroll();
   const bottomInset = useTabBarInset();
-  const state = useListingSearch({ query, filters, area, sort });
   const want = useWantToggle();
 
   switch (state.status) {
@@ -195,12 +251,9 @@ function Results({
   }
 
   const tiles = state.hits.map((hit) => toTile(hit, area, language));
-  const count = formatNumber(state.total, language);
   return (
     <View className="flex-1 gap-2">
-      <Text variant="caption" tone="muted" className="px-4" testID="search-count">
-        {t('search.results.count', { count })}
-      </Text>
+      <ResultsBar total={state.total} sort={sort} hasLocation={area !== null} onSort={onSort} />
       <ListingGrid
         items={tiles}
         onPressItem={(item) => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}

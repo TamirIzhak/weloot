@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
-import { Badge, ConsoleName, Text } from '@/components';
+import { ConsoleName, GameIcon, Text, type GameIconName } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -46,6 +46,17 @@ function useOfferLabel(item: ListingTileData): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+function Fact({ icon, text }: { icon: GameIconName; text: string }) {
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <GameIcon name={icon} size={15} color={colors['text-secondary']} />
+      <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
+        {text}
+      </Text>
+    </View>
+  );
 }
 
 /**
@@ -117,32 +128,36 @@ export function ListingTile({
       className="shrink"
     />
   );
+  const amount =
+    item.isForSale && item.askingPriceAgorot !== undefined
+      ? formatPrice(item.askingPriceAgorot, language)
+      : undefined;
+  // For sale and for trade: the price and the swap sign. For trade only: the sign and the word.
   const price = (
-    <Text variant="subheading" tone="accent" numberOfLines={1} className="shrink-0 text-[22px]">
-      {offer}
-    </Text>
+    <View className="shrink-0 flex-row items-center gap-1">
+      {item.isForTrade && !amount ? <GameIcon name="trade" size={17} /> : null}
+      <Text variant="subheading" tone="accent" numberOfLines={1} className="text-[22px]">
+        {amount ?? t('listings.form.forTrade')}
+      </Text>
+      {item.isForTrade && amount ? <GameIcon name="trade" size={17} /> : null}
+    </View>
   );
-  // For trade and for sale: the price and a swap sign, so neither is cut off beside "Switch 2" in a narrow slot.
-  const shortPrice =
-    item.isForTrade && item.isForSale && item.askingPriceAgorot !== undefined ? (
-      <View className="shrink-0 flex-row items-center gap-1">
-        <Text variant="subheading" tone="accent" numberOfLines={1} className="text-[22px]">
-          {formatPrice(item.askingPriceAgorot, language)}
-        </Text>
-        <Ionicons name="swap-horizontal" size={16} color={colors.accent} />
-      </View>
-    ) : (
-      price
-    );
   const facts = wantsYours ? (
     <Text variant="caption" tone="accent" className="font-medium" numberOfLines={2}>
       {wantsYours}
     </Text>
   ) : (
-    <Text variant="caption" tone="secondary" numberOfLines={1}>
-      {[t(`listings.condition.${item.condition}`), distance].filter(Boolean).join(' · ')}
-    </Text>
+    <>
+      <Fact icon={item.condition} text={t(`listings.condition.${item.condition}`)} />
+      {distance ? <Fact icon="distance" text={distance} /> : null}
+    </>
   );
+  /** The owner's own photos: a camera on the picture. Screen readers get the words. */
+  const photosSign = item.hasPhotos ? (
+    <View className="absolute start-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
+      <GameIcon name="photos" size={17} />
+    </View>
+  ) : null;
   // An item slot, as in a game's inventory: one frame around the cover and what it costs.
   const slot = 'overflow-hidden rounded-card border-[3px] border-border bg-surface';
 
@@ -150,7 +165,10 @@ export function ListingTile({
   if (density === 1) {
     content = (
       <View className={`${slot} flex-row`} style={{ height: FULL_CARD_HEIGHT }}>
-        <View style={{ width: 98 }}>{cover}</View>
+        <View style={{ width: 98 }}>
+          {cover}
+          {photosSign}
+        </View>
         <View className="flex-1 justify-between px-3 py-2">
           <View className="gap-0.5">
             <Text className="font-medium" numberOfLines={2}>
@@ -159,9 +177,7 @@ export function ListingTile({
             {facts}
             {item.areaName ? (
               <Text variant="caption" tone="muted" numberOfLines={1}>
-                {[item.areaName, item.hasPhotos ? t('listings.photos.badge') : null]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {item.areaName}
               </Text>
             ) : null}
           </View>
@@ -176,17 +192,13 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 + TILE_INFO_HEIGHT }}>
         {cover}
-        {item.hasPhotos ? (
-          <View className="absolute start-1.5 top-1.5">
-            <Badge tone="accent" label={t('listings.photos.badge')} />
-          </View>
-        ) : null}
+        {photosSign}
         <View className="px-2 pb-1.5 pt-1">
           <Text variant="caption" className="font-medium" numberOfLines={1}>
             {item.gameTitle}
           </Text>
           <View className="flex-row items-center justify-between gap-1.5">
-            {shortPrice}
+            {price}
             {shortPlatform}
           </View>
           {facts}
@@ -197,7 +209,7 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 }}>
         {cover}
-        <View className="px-1.5 py-0.5">{shortPrice}</View>
+        <View className="px-1.5 py-0.5">{price}</View>
       </View>
     );
   }

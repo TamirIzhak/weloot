@@ -1,4 +1,5 @@
 import {
+  CONDITIONS,
   distanceKm,
   findCity,
   shekelsToAgorot,
@@ -12,10 +13,11 @@ import {
 
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 
-/** What the Search tab's filter panel holds (prices as typed, in whole shekels). */
+/** What the Search tab's filter screen holds. */
 export type SearchFilterState = {
-  platform?: PlatformKey;
-  genre?: GenreKey;
+  /** Any of these; none chosen = all. */
+  platforms: PlatformKey[];
+  genres: GenreKey[];
   /** Only games on the user's want list. */
   wanted?: boolean;
   /** Only games of people who want one of the user's. */
@@ -25,14 +27,18 @@ export type SearchFilterState = {
   /** Unset = nearest first. */
   sort?: 'new' | 'price';
   mode?: 'trade' | 'sale';
-  conditions: Condition[];
-  minShekels: string;
-  maxShekels: string;
+  /** This condition or better. */
+  minCondition?: Exclude<Condition, 'acceptable'>;
+  /** At most this price, in whole shekels. */
+  maxShekels?: number;
   /** Unset = the user's search radius (Settings, default 25 km). */
   radiusKm?: number | null;
 };
 
-export const EMPTY_FILTERS: SearchFilterState = { conditions: [], minShekels: '', maxShekels: '' };
+export const EMPTY_FILTERS: SearchFilterState = { platforms: [], genres: [] };
+
+/** Where the price bar stops, in shekels; past the last one, any price. */
+export const PRICE_STOPS = [50, 100, 150, 200, 300] as const;
 
 /** Whole shekels from a price field, or undefined when it's empty or not a number. */
 export function parseShekels(text: string): number | undefined {
@@ -41,47 +47,69 @@ export function parseShekels(text: string): number | undefined {
   return Number.parseInt(digits, 10);
 }
 
-/** How many filters are set (the badge on the Filters button). */
-export function activeFilterCount(state: SearchFilterState): number {
-  return [
-    state.platform !== undefined,
-    state.genre !== undefined,
-    state.wanted === true,
-    state.swappable === true,
-    state.withPhotos === true,
-    state.sort !== undefined,
-    state.mode !== undefined,
-    state.conditions.length > 0,
-    parseShekels(state.minShekels) !== undefined || parseShekels(state.maxShekels) !== undefined,
-    state.radiusKm !== undefined,
-  ].filter(Boolean).length;
+/** One filter that is set, for the row above the results, and how to take it off. */
+export type ActiveFilter = {
+  key:
+    | 'swappable'
+    | 'wanted'
+    | 'photos'
+    | 'platforms'
+    | 'genres'
+    | 'mode'
+    | 'price'
+    | 'condition'
+    | 'radius';
+  cleared: SearchFilterState;
+};
+
+/** The filters that are set, in the order of the filter screen. The order of results isn't one. */
+export function activeFilters(state: SearchFilterState): ActiveFilter[] {
+  const without = (patch: Partial<SearchFilterState>) => ({ ...state, ...patch });
+  const all: (ActiveFilter | false)[] = [
+    state.swappable === true && { key: 'swappable', cleared: without({ swappable: undefined }) },
+    state.wanted === true && { key: 'wanted', cleared: without({ wanted: undefined }) },
+    state.withPhotos === true && { key: 'photos', cleared: without({ withPhotos: undefined }) },
+    state.platforms.length > 0 && { key: 'platforms', cleared: without({ platforms: [] }) },
+    state.mode !== undefined && { key: 'mode', cleared: without({ mode: undefined }) },
+    state.radiusKm !== undefined && { key: 'radius', cleared: without({ radiusKm: undefined }) },
+    state.maxShekels !== undefined && { key: 'price', cleared: without({ maxShekels: undefined }) },
+    state.minCondition !== undefined && {
+      key: 'condition',
+      cleared: without({ minCondition: undefined }),
+    },
+    state.genres.length > 0 && { key: 'genres', cleared: without({ genres: [] }) },
+  ];
+  return all.filter((filter) => filter !== false);
 }
 
-/** The index filters for a panel state. A reversed price range is read the right way round. */
+/** Adds a choice to a list, or takes it off. */
+export const toggled = <T>(list: readonly T[], item: T): T[] =>
+  list.includes(item) ? list.filter((other) => other !== item) : [...list, item];
+
+/** The index filters for what's chosen. */
 export function toListingFilters(
   state: SearchFilterState,
   excludeUserIds: readonly string[],
   wantedGameIds: readonly number[] = [],
   swapPartnerIds: readonly string[] = [],
 ): ListingFilters {
-  const min = parseShekels(state.minShekels);
-  const max = parseShekels(state.maxShekels);
-  const [low, high] = min !== undefined && max !== undefined && min > max ? [max, min] : [min, max];
   return {
-    ...(state.platform ? { platform: state.platform } : {}),
-    ...(state.genre ? { genre: state.genre } : {}),
+    ...(state.platforms.length > 0 ? { platforms: [...state.platforms].sort() } : {}),
+    ...(state.genres.length > 0 ? { genres: [...state.genres].sort() } : {}),
     ...(state.wanted && wantedGameIds.length > 0
       ? { gameIds: [...new Set(wantedGameIds)].sort((a, b) => a - b) }
       : {}),
     ...(state.swappable && swapPartnerIds.length > 0 ? { swapWithUserIds: swapPartnerIds } : {}),
     ...(state.withPhotos ? { withPhotos: true } : {}),
     ...(state.mode ? { mode: state.mode } : {}),
-    ...(state.conditions.length > 0 ? { conditions: [...state.conditions].sort() } : {}),
-    // Cheapest first only makes sense for listings with a price.
-    ...(low !== undefined || state.sort === 'price'
-      ? { minPriceAgorot: shekelsToAgorot(low ?? 0) }
+    ...(state.minCondition
+      ? { conditions: CONDITIONS.slice(0, CONDITIONS.indexOf(state.minCondition) + 1) }
       : {}),
-    ...(high !== undefined ? { maxPriceAgorot: shekelsToAgorot(high) } : {}),
+    // Cheapest first only makes sense for listings with a price.
+    ...(state.sort === 'price' ? { minPriceAgorot: 0 } : {}),
+    ...(state.maxShekels !== undefined
+      ? { maxPriceAgorot: shekelsToAgorot(state.maxShekels) }
+      : {}),
     ...(excludeUserIds.length > 0 ? { excludeUserIds: [...excludeUserIds].sort() } : {}),
   };
 }

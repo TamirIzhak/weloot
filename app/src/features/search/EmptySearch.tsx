@@ -60,7 +60,8 @@ export function EmptySearch({
 
   const { game, didYouMean, otherPlatforms, similar, available, wider, unfiltered } = suggestions;
   const n = (value: number) => formatNumber(value, language);
-  const wantPlatform = filters.platform;
+  // A game is wanted for one console or for any.
+  const wantPlatform = filters.platforms?.length === 1 ? filters.platforms[0] : undefined;
   const wanted = game ? want.isWanted(Number(game.objectID), wantPlatform) : false;
   const notifying = game ? notify.isOn(Number(game.objectID), wantPlatform) : false;
   const hasRelaxed = wider !== null || unfiltered > 0;
