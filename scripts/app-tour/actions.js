@@ -18,6 +18,9 @@ const {
 /** Starts the app with the newest update, browsing from Tel Aviv. */
 async function start() {
   adb('shell', 'pm', 'clear', 'com.weloot.app.dev');
+  // Sign-in may open a browser check: a new phone's Chrome would stop at its welcome screen.
+  adb('shell', 'echo "chrome --disable-fre --no-first-run" > /data/local/tmp/chrome-command-line');
+  adb('shell', 'am', 'set-debug-app', '--persistent', 'com.android.chrome');
   await step('start', launch);
   await sleep(30_000); // Downloads the newest update.
   await step('after update', async () => {
@@ -38,14 +41,22 @@ async function signIn(robot) {
   const signedIn = await step(
     'phone and code',
     async () => {
-      await press('sign-in-phone');
-      await type('phone-input', process.env[`ROBOT${robot}_PHONE`]);
-      key(66); // Enter sends the code.
+      const sendCode = async () => {
+        await press('sign-in-phone');
+        await type('phone-input', process.env[`ROBOT${robot}_PHONE`]);
+        key(66); // Enter sends the code.
+      };
+      await sendCode();
       // A browser check may come first. If the phone doesn't come back to the app by itself, say so and go on.
       if (!(await isOpen('code-input', 60))) {
         console.log(`Not back from the browser check. Open: ${screens()}`);
         resume();
-        await find('code-input', 30);
+        if (!(await isOpen('code-input', 20))) {
+          await launch();
+          await tap('tab-add');
+          await sendCode();
+          await find('code-input', 60);
+        }
       }
       await type('code-input', process.env[`ROBOT${robot}_CODE`]);
       await find(/^(profile-step|identify)$/, 40);
