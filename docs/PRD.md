@@ -244,7 +244,7 @@ _As a collector, I see people who have what I want and want what I have._
 
 _As a gamer, I search for a game and always get something useful._
 
-- Search tab: Algolia `listings`; filters: platform, genre, games on the user's want list, trade/sale, condition, price range, distance (area-level geo, from the browsing location). Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
+- Search tab: Algolia `listings`; filters: platform, genre, games on the user's want list, "can be swapped for my game" (people who want one of the user's games and have some to trade; shown only when there are any), only with real photos, trade/sale, condition, price range, distance (area-level geo, from the browsing location). Sorted by nearest (default), newest or cheapest (owner, 2026-12-30). Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
 - Instant results with skeletons while loading; recent searches and popular games when the query is empty.
 - **When nothing matches**, show in order (all real data):
   1. "No one has it yet" plus **"Notify me when it's listed"** (creates a saved search / alert, W8) and **"Add to my want list"**.

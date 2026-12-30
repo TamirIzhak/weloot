@@ -14,7 +14,11 @@ import {
   toListingFilters,
   toTile,
 } from '@/features/search/searchFilters';
-import { LISTING_SEARCH_DELAY_MS, LISTINGS_PER_PAGE } from '@/features/search/useListingSearch';
+import {
+  LISTING_SEARCH_DELAY_MS,
+  LISTINGS_PER_PAGE,
+  SORTED_RESULTS,
+} from '@/features/search/useListingSearch';
 
 const mockSearch = jest.fn();
 const mockLogEvent = jest.fn();
@@ -47,6 +51,8 @@ jest.mock('@/features/alerts/useNotifyMe', () => ({
     toggle: (...args: unknown[]) => mockNotifyToggle(...args),
   }),
 }));
+let mockPartners: string[] = [];
+jest.mock('@/features/search/useSwapPartners', () => ({ useSwapPartners: () => mockPartners }));
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
 jest.mock('@/features/profile/settingsApi', () => ({ useUserSettings: () => mockSettings }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -328,6 +334,49 @@ describe('Search tab', () => {
     await fireEvent.press(screen.getByTestId('filters-done'));
     await settle();
     expect(listingRequests().at(-1)).toMatchObject({ query: '', filters: 'isForTrade:true' });
+  });
+
+  it('offers what can be swapped for my game only when someone wants one, and only with photos', async () => {
+    mockAuthState = { status: 'signedIn', user: { uid: 'me' } };
+    mockSettings = { status: 'ready', settings: { blockedUserIds: [], searchRadiusKm: 10 } };
+    const view = await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    expect(screen.queryByTestId('filter-swappable')).toBeNull();
+    await view.unmount();
+
+    mockPartners = ['bob', 'dana'];
+    await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    await fireEvent.press(screen.getByTestId('filter-swappable'));
+    await fireEvent.press(screen.getByTestId('filter-photos'));
+    await fireEvent.press(screen.getByTestId('filters-done'));
+    await settle();
+    expect(listingRequests().at(-1)).toMatchObject({
+      filters:
+        '(userId:"bob" OR userId:"dana") AND hasPhotos:true AND isForTrade:true AND NOT userId:"me"',
+    });
+    mockPartners = [];
+  });
+
+  it('sorts by price in one search, for sale only', async () => {
+    mockSearch.mockResolvedValue(
+      page([
+        { ...RECORD, objectID: 'dear', gameTitle: 'Dear', askingPriceAgorot: 20000 },
+        { ...RECORD, objectID: 'cheap', gameTitle: 'Cheap', askingPriceAgorot: 5000 },
+      ]),
+    );
+    await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    await fireEvent.press(screen.getByTestId('filter-sort-price'));
+    await fireEvent.press(screen.getByTestId('filters-done'));
+    await settle();
+    expect(listingRequests()).toHaveLength(1);
+    expect(listingRequests()[0]).toMatchObject({
+      hitsPerPage: SORTED_RESULTS,
+      filters: expect.stringContaining('isForSale:true'),
+    });
+    const tiles = screen.getAllByTestId(/^listing-tile-/).map((t) => t.props.testID as string);
+    expect(tiles).toEqual(['listing-tile-cheap', 'listing-tile-dear']);
   });
 
   it('explores by genre and by the want list', async () => {

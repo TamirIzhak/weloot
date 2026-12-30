@@ -41,6 +41,7 @@ import {
 } from './notifications/notifications';
 import { matchOnListingWrite, matchOnWantWrite } from './matching/matches';
 import { notifyPerfectMatch } from './matching/perfectPush';
+import { handleSwapPartners } from './matching/swapPartners';
 import { handleWantedNearYou } from './matching/wantedNearYou';
 import { handlePublishListing, removeListingsOf } from './listings/publishListing';
 import { handleSubmitReport } from './reports/submitReport';
@@ -204,6 +205,11 @@ export const matchOnWant = onDocumentWritten('wantlist/{uid}/items/{itemId}', as
 // Home "Wanted near you" (PRD W3, #22): counts only, never who.
 export const wantedNearYou = onCall(appCheck, (request) =>
   handleWantedNearYou(request.auth, request.data, { db: adminDb() }),
+);
+
+// Search filter "Can be swapped for my game" (PRD W4).
+export const swapPartners = onCall(appCheck, (request) =>
+  handleSwapPartners(request.auth, { db: adminDb() }),
 );
 
 // Alerts (PRD W8, #49): a listing that becomes active reaches matching alerts and want lists (rate-limited pushes).

@@ -20,6 +20,7 @@ export const LISTINGS_INDEX_SETTINGS = {
     'filterOnly(condition)',
     'filterOnly(isForTrade)',
     'filterOnly(isForSale)',
+    'filterOnly(hasPhotos)',
     'filterOnly(userId)',
     'filterOnly(igdbGameId)',
     // Facet counts on titles give "Popular games" on an empty search (real counts of active listings).

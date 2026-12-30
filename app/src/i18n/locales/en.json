@@ -577,7 +577,16 @@
       "anywhere": "Anywhere",
       "distanceNeedsLocation": "Choose a location (top of the screen) to filter by distance.",
       "show": "Show results",
-      "reset": "Clear filters"
+      "reset": "Clear filters",
+      "sort": "Sort by",
+      "sortBy": {
+        "near": "Nearest",
+        "new": "Newest",
+        "price": "Cheapest",
+        "best": "Best match"
+      },
+      "swappable": "Can be swapped for my game",
+      "withPhotos": "With real photos"
     },
     "recent": {
       "title": "Recent searches",

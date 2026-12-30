@@ -5,8 +5,10 @@ import {
   listingFilters,
   listingRecordSchema,
   SEARCH_INDEXES,
+  sortListings,
   type ListingFilters,
   type ListingRecord,
+  type ListingSort,
 } from '@weloot/shared';
 
 import { isSearchConfigured, searchClient } from './algolia';
@@ -20,6 +22,8 @@ export type ListingSearchParams = {
   area: SearchArea | null;
   /** Results per page, when not `LISTINGS_PER_PAGE`. */
   perPage?: number;
+  /** Nearest first unless set. */
+  sort?: ListingSort;
 };
 
 export type ListingSearchState =
@@ -40,6 +44,11 @@ export type ListingSearchState =
 export const LISTING_SEARCH_DELAY_MS = 250;
 export const LISTINGS_PER_PAGE = 30;
 /**
+ * Newest and cheapest are sorted on the device, so all results come at once (still one search). The most Algolia
+ * returns: past that, the nearest 1,000 are sorted.
+ */
+export const SORTED_RESULTS = 1000;
+/**
  * Results within this distance count as equally near, so photos and recency decide their order (Algolia otherwise
  * ranks strictly by meters first).
  */
@@ -52,14 +61,14 @@ async function fetchPage(params: ListingSearchParams, page: number) {
   const client = searchClient();
   if (!client) throw new Error('search not configured');
   const filters = listingFilters(params.filters);
-  const { area } = params;
+  const { area, sort = 'near' } = params;
   const { results } = await client.searchForHits<Record<string, unknown>>({
     requests: [
       {
         indexName: SEARCH_INDEXES.listings,
         query: params.query.trim(),
         page,
-        hitsPerPage: params.perPage ?? LISTINGS_PER_PAGE,
+        hitsPerPage: sort === 'near' ? (params.perPage ?? LISTINGS_PER_PAGE) : SORTED_RESULTS,
         ...(filters ? { filters } : {}),
         ...(area
           ? {
@@ -76,7 +85,11 @@ async function fetchPage(params: ListingSearchParams, page: number) {
     const parsed = listingRecordSchema.safeParse(hit);
     return parsed.success ? [parsed.data] : [];
   });
-  return { hits, total: result?.nbHits ?? hits.length, nbPages: result?.nbPages ?? 1 };
+  return {
+    hits: sortListings(hits, sort),
+    total: result?.nbHits ?? hits.length,
+    nbPages: result?.nbPages ?? 1,
+  };
 }
 
 function logSearch(params: ListingSearchParams, total: number) {

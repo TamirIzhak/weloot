@@ -18,6 +18,12 @@ export type SearchFilterState = {
   genre?: GenreKey;
   /** Only games on the user's want list. */
   wanted?: boolean;
+  /** Only games of people who want one of the user's. */
+  swappable?: boolean;
+  /** Only listings with real photos. */
+  withPhotos?: boolean;
+  /** Unset = nearest first. */
+  sort?: 'new' | 'price';
   mode?: 'trade' | 'sale';
   conditions: Condition[];
   minShekels: string;
@@ -41,6 +47,9 @@ export function activeFilterCount(state: SearchFilterState): number {
     state.platform !== undefined,
     state.genre !== undefined,
     state.wanted === true,
+    state.swappable === true,
+    state.withPhotos === true,
+    state.sort !== undefined,
     state.mode !== undefined,
     state.conditions.length > 0,
     parseShekels(state.minShekels) !== undefined || parseShekels(state.maxShekels) !== undefined,
@@ -53,6 +62,7 @@ export function toListingFilters(
   state: SearchFilterState,
   excludeUserIds: readonly string[],
   wantedGameIds: readonly number[] = [],
+  swapPartnerIds: readonly string[] = [],
 ): ListingFilters {
   const min = parseShekels(state.minShekels);
   const max = parseShekels(state.maxShekels);
@@ -63,9 +73,14 @@ export function toListingFilters(
     ...(state.wanted && wantedGameIds.length > 0
       ? { gameIds: [...new Set(wantedGameIds)].sort((a, b) => a - b) }
       : {}),
+    ...(state.swappable && swapPartnerIds.length > 0 ? { swapWithUserIds: swapPartnerIds } : {}),
+    ...(state.withPhotos ? { withPhotos: true } : {}),
     ...(state.mode ? { mode: state.mode } : {}),
     ...(state.conditions.length > 0 ? { conditions: [...state.conditions].sort() } : {}),
-    ...(low !== undefined ? { minPriceAgorot: shekelsToAgorot(low) } : {}),
+    // Cheapest first only makes sense for listings with a price.
+    ...(low !== undefined || state.sort === 'price'
+      ? { minPriceAgorot: shekelsToAgorot(low ?? 0) }
+      : {}),
     ...(high !== undefined ? { maxPriceAgorot: shekelsToAgorot(high) } : {}),
     ...(excludeUserIds.length > 0 ? { excludeUserIds: [...excludeUserIds].sort() } : {}),
   };

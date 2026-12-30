@@ -4,7 +4,10 @@ import {
   listingRecordSchema,
   MAX_EXCLUDED_USERS,
   rankGames,
+  sortListings,
   toListingRecord,
+  type ListingRecord,
+  type ListingSort,
 } from './search';
 
 const at = (ms: number) => ({ toMillis: () => ms });
@@ -145,5 +148,18 @@ describe('listingFilters', () => {
     expect(listingFilters({ excludeUserIds: many }).split(' AND ')).toHaveLength(
       MAX_EXCLUDED_USERS,
     );
+  });
+});
+
+describe('sortListings', () => {
+  const hit = (objectID: string, createdAtMs: number, askingPriceAgorot?: number) =>
+    ({ objectID, createdAtMs, askingPriceAgorot }) as unknown as ListingRecord;
+  const hits = [hit('a', 1, 500), hit('b', 3), hit('c', 2, 100)];
+  const ids = (sort: ListingSort) => sortListings(hits, sort).map((h) => h.objectID);
+
+  it('keeps the search order, or goes by newest or cheapest with no price last', () => {
+    expect(ids('near')).toEqual(['a', 'b', 'c']);
+    expect(ids('new')).toEqual(['b', 'c', 'a']);
+    expect(ids('price')).toEqual(['c', 'a', 'b']);
   });
 });
