@@ -8,7 +8,7 @@ on:
       job:
         description: What to do
         type: choice
-        options: [check, load-games, app-build]
+        options: [check, load-games, app-build, test-data, clear-test-data]
         default: check
 
 permissions:
@@ -31,8 +31,24 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: node scripts/dev-jobs/app-build.js
+      - uses: actions/setup-node@v4
+        if: endsWith(inputs.job, 'test-data')
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Add or remove the test people and listings
+        if: endsWith(inputs.job, 'test-data')
+        env:
+          JOB: ${{ inputs.job }}
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-dev.json
+        run: |
+          npm ci
+          npm run test-data:build -w @weloot/functions
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          node functions/lib/testData.js "$JOB"
       - name: Sign in to the dev project
-        if: inputs.job != 'app-build'
+        if: inputs.job == 'check' || inputs.job == 'load-games'
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
         run: |
@@ -42,7 +58,7 @@ jobs:
           fi
           gcloud auth activate-service-account --key-file=<(printf '%s' "$SERVICE_ACCOUNT") --quiet
       - name: Run the job
-        if: inputs.job != 'app-build'
+        if: inputs.job == 'check' || inputs.job == 'load-games'
         env:
           JOB: ${{ inputs.job }}
           ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
