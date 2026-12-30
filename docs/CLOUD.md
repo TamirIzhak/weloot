@@ -54,8 +54,10 @@ GitHub → **Actions → Dev jobs → Run workflow**, also from a phone:
 - `check`: billing and the last spending report, functions, game counts, and problems in the last day.
 - `load-games`: loads new and changed games now instead of at 03:00, and reports how many there are.
 - `app-build`: the last Android build on Expo: status, error and the end of the failed step.
+- `test-data`: adds 12 test people around Israel (`Test_Noa`…) with 48 listings and want lists. Running it again adds nothing. Nobody answers their chats.
+- `clear-test-data`: removes those people, their listings and want lists. Chats you started with them stay.
 
-The first two use the deploy account, on the dev project only; `app-build` reads from Expo. The results are public, so they show counts and error types, never messages or user data. Keep it that way when adding a job.
+All but `app-build` (which reads from Expo) use the deploy account, on the dev project only. Test data must never reach staging or production (PRD §1.2). The results are public, so they show counts and error types, never messages or user data. Keep it that way when adding a job.
 
 ## Every day
 
