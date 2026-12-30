@@ -91,6 +91,7 @@ const listing = (userId: string, igdbGameId: number, gameTitle: string, status =
 });
 const LISTINGS: Record<string, ReturnType<typeof listing>> = {
   'listings/p1': listing('bob', 1, 'Perfect Game'),
+  'listings/m1': listing('me', 9, 'My Game'),
   'listings/w1': listing('carol', 2, 'Wanted Game'),
   'listings/w2': listing('carol', 3, 'Paused Game', 'paused'),
 };
@@ -242,6 +243,22 @@ describe('Home feed', () => {
     expect(screen.getByText('Dropped near you')).toBeTruthy();
   });
 
+  it('keeps matches to the chosen distance once a location is set', async () => {
+    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
+    mockMatches = [match('bob', ['p1'], true, 120)];
+    // Haifa, some 80 km from the listing in Tel Aviv.
+    useBrowsingLocation.setState({
+      location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
+    });
+    const near = await renderHook(() => useMatchFeed('perfect', 10));
+    await act(async () => undefined);
+    expect(near.result.current).toEqual([]);
+    mockViewer = { ...mockViewer, radiusKm: 100 };
+    const far = await renderHook(() => useMatchFeed('perfect', 10));
+    await act(async () => undefined);
+    expect(far.result.current?.map((t) => t.id)).toEqual(['p1']);
+  });
+
   it('shows perfect and one-way matches separately, skipping listings no longer active', async () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
     mockMatches = [match('bob', ['p1'], true, 120), match('carol', ['w1', 'w2'], false, 20)];
@@ -249,6 +266,8 @@ describe('Home feed', () => {
     await settle();
     expect(screen.getByText('Perfect Game')).toBeTruthy();
     expect(screen.getByText('Wanted Game')).toBeTruthy();
+    // The perfect one says which of my games they want.
+    expect(screen.getAllByText('Wants your My Game')).toHaveLength(1);
     expect(screen.queryByText('Paused Game')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-perfect-all'));
     expect(mockPush).toHaveBeenCalledWith({

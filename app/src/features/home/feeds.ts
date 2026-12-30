@@ -65,29 +65,44 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /**
  * Listings from the user's matches (#21), best match first: `perfect` = mutual matches (their first matching
  * listing each), `wanted` = what one-way matches have for the user (mutual ones are already under Perfect).
- * `null` while loading.
+ * Keeps to the viewer's search radius once they chose a location. A perfect match says which of the viewer's games
+ * the other person wants. `null` while loading.
  */
 export function useMatchFeed(kind: MatchFeed, max: number): ListingTileData[] | null {
   const viewer = useViewer();
   const browsing = useBrowsingLocation((s) => s.location);
   const matches = useMatches(viewer.uid);
-  const ids =
-    matches.status !== 'ready'
-      ? []
-      : [
-          ...new Set(
-            matches.value
-              .filter((m) => (kind === 'perfect') === m.perfect)
-              .flatMap((m) =>
-                kind === 'perfect' ? m.theirListingIds.slice(0, 1) : m.theirListingIds,
-              ),
-          ),
-        ].slice(0, max);
+  const relevant =
+    matches.status === 'ready'
+      ? matches.value.filter((m) => (kind === 'perfect') === m.perfect)
+      : [];
+  // Some may turn out too far: load a few more than are shown.
+  const ids = [
+    ...new Set(
+      relevant.flatMap((m) =>
+        kind === 'perfect' ? m.theirListingIds.slice(0, 1) : m.theirListingIds,
+      ),
+    ),
+  ].slice(0, max * 2);
+  // What to give back, by the listing it's for.
+  const mineFor = new Map(
+    kind === 'perfect'
+      ? relevant.map((m) => [m.theirListingIds[0] ?? '', m.myListingIds[0] ?? ''])
+      : [],
+  );
   const listings = useListingsByIds(ids);
+  const mine = useListingsByIds([...new Set([...mineFor.values()].filter(Boolean))]);
   if (matches.status === 'loading' || listings.status === 'loading') return null;
   if (matches.status === 'error' || listings.status === 'error') return [];
   const language = currentLanguage();
-  return listings.value.map((l) => listingToTile(l, browsing, language));
+  const titles = new Map(mine.status === 'ready' ? mine.value.map((l) => [l.id, l.gameTitle]) : []);
+  return listings.value
+    .map((l) => {
+      const wantsYours = titles.get(mineFor.get(l.id) ?? '');
+      return { ...listingToTile(l, browsing, language), ...(wantsYours ? { wantsYours } : {}) };
+    })
+    .filter((tile) => tile.distanceKm === undefined || tile.distanceKm <= viewer.radiusKm)
+    .slice(0, max);
 }
 
 /**

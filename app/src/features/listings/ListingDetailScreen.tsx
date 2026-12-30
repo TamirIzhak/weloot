@@ -26,6 +26,7 @@ import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useConversationFor } from '@/features/offers/offersApi';
 import { shareListing } from '@/features/share/share';
+import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantChest } from '@/features/wantlist/WantChest';
 import {
@@ -106,6 +107,10 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const own = auth.status === 'signedIn' && auth.user.uid === listing.userId;
   const want = useWantToggle();
   const wanted = want.isWanted(listing.igdbGameId, listing.platform);
+  const theyWant = useSwapMatch(
+    auth.status === 'signedIn' ? auth.user.uid : undefined,
+    listing.userId,
+  );
 
   const city = listing.location.cityId ? findCity(listing.location.cityId) : undefined;
   const area = city?.[language] ?? listing.location.areaName;
@@ -161,6 +166,18 @@ function ListingDetail({ listing }: { listing: Listing }) {
               {offer}
             </Text>
           </View>
+
+          {theyWant && listing.isForTrade ? (
+            <Card className="flex-row items-center gap-3 border-primary p-4" testID="listing-match">
+              <Ionicons name="swap-horizontal" size={26} color={colors.primary} />
+              <View className="flex-1">
+                <Text variant="subheading" tone="accent">
+                  {t('listings.detail.matchTitle')}
+                </Text>
+                <Text>{t('listings.tile.wantsYours', { title: theyWant.gameTitle })}</Text>
+              </View>
+            </Card>
+          ) : null}
 
           <Card className="gap-3 p-4">
             <StatBar

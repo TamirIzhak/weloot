@@ -15,6 +15,7 @@ let mockListings: Record<string, unknown[]> = {};
 let mockConversation: unknown = null;
 let mockCounter: unknown = null;
 let mockFocus: (() => void) | undefined;
+let mockTheyWant: unknown = null;
 
 const at = (ms: number) => ({ toMillis: () => ms });
 const listing = (id: string, userId: string, overrides: Record<string, unknown> = {}) => ({
@@ -49,6 +50,7 @@ jest.mock('@/features/listings/useListing', () => ({
     listing: id === 'theirs1' ? listing('theirs1', 'owner') : listing(id, 'me'),
   }),
 }));
+jest.mock('@/features/matches/useSwapMatch', () => ({ useSwapMatch: () => mockTheyWant }));
 jest.mock('@/features/offers/offersApi', () => {
   class OfferError extends Error {
     reason: string;
@@ -86,6 +88,7 @@ beforeEach(() => {
   };
   mockConversation = null;
   mockCounter = null;
+  mockTheyWant = null;
   mockStart.mockResolvedValue({ conversationId: 'theirs1_me', created: true });
   mockSendOffer.mockResolvedValue({ offerId: 'o2' });
   useAddDraft.setState({ quickResult: null, quick: false });
@@ -109,6 +112,18 @@ describe('OfferComposer', () => {
       pathname: '/conversations/[id]',
       params: { id: 'theirs1_me' },
     });
+  });
+
+  it('starts with the game of mine they want, on a perfect match', async () => {
+    mockTheyWant = listing('mine2', 'me');
+    await renderComposer(<OfferComposer me="me" listingId="theirs1" />);
+    expect(screen.getByText('Wants your Game mine2')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('offer-send'));
+    expect(mockStart).toHaveBeenCalledWith(
+      expect.objectContaining({
+        offer: { itemsFrom: ['mine2'], itemsTo: ['theirs1'], cashAgorot: 0 },
+      }),
+    );
   });
 
   it('adds a cash top-up either way, in whole shekels up to ₪2,000', async () => {

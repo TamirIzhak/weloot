@@ -8,6 +8,7 @@ const listing = (id: string, igdbGameId: number, overrides: Partial<MatchListing
   igdbGameId,
   platform: 'ps5' as const,
   hasPhotos: false,
+  isForTrade: true,
   ...TEL_AVIV,
   ...overrides,
 });
@@ -98,6 +99,33 @@ describe('computeMatch', () => {
     expect(forA?.distanceKm).toBe(0);
   });
 
+  it('is not perfect when either game is for sale only', () => {
+    const wants = { aWants: [{ igdbGameId: ELDEN }], bWants: [{ igdbGameId: ZELDA }] };
+    const mineForSale = computeMatch({
+      ...wants,
+      aListings: [listing('a1', ZELDA, { isForTrade: false })],
+      bListings: [listing('b1', ELDEN)],
+    });
+    expect(mineForSale.forA).toMatchObject({ perfect: false, myListingIds: [] });
+    expect(mineForSale.forB).toMatchObject({ perfect: false, theirListingIds: ['a1'] });
+    const theirsForSale = computeMatch({
+      ...wants,
+      aListings: [listing('a1', ZELDA)],
+      bListings: [listing('b1', ELDEN, { isForTrade: false })],
+    });
+    expect(theirsForSale.forA).toMatchObject({ perfect: false, theirListingIds: ['b1'] });
+  });
+
+  it('puts games open to trade first, since the first one is what a perfect match offers', () => {
+    const { forA } = computeMatch({
+      aWants: [{ igdbGameId: ELDEN }, { igdbGameId: FIFA }],
+      bWants: [{ igdbGameId: ZELDA }],
+      aListings: [listing('a1', ZELDA)],
+      bListings: [listing('b1', ELDEN, { isForTrade: false }), listing('b2', FIFA)],
+    });
+    expect(forA).toMatchObject({ perfect: true, theirListingIds: ['b2', 'b1'] });
+  });
+
   it('lists every matching listing, sorted', () => {
     const { forA } = computeMatch({
       aWants: [{ igdbGameId: ELDEN }, { igdbGameId: ZELDA }],
@@ -113,8 +141,14 @@ describe('matchScore', () => {
   const base = { perfect: false, theirCount: 1, myCount: 0, theirPhotos: false };
 
   it('ranks perfect over any one-way match', () => {
-    expect(matchScore({ ...base, perfect: true, myCount: 1, distanceKm: 50 })).toBeGreaterThan(
+    expect(matchScore({ ...base, perfect: true, myCount: 1, distanceKm: 300 })).toBeGreaterThan(
       matchScore({ ...base, theirCount: 50, theirPhotos: true }),
+    );
+  });
+
+  it('puts a neighbor with one game before two games across the country', () => {
+    expect(matchScore({ ...base, distanceKm: 2 })).toBeGreaterThan(
+      matchScore({ ...base, theirCount: 2, theirPhotos: true, distanceKm: 280 }),
     );
   });
 
@@ -124,6 +158,6 @@ describe('matchScore', () => {
     expect(matchScore({ ...base, distanceKm: 5 })).toBeGreaterThan(
       matchScore({ ...base, distanceKm: 40 }),
     );
-    expect(matchScore({ ...base, distanceKm: 300 })).toBe(matchScore({ ...base, distanceKm: 50 }));
+    expect(matchScore({ ...base, distanceKm: 300 })).toBe(matchScore({ ...base, distanceKm: 100 }));
   });
 });
