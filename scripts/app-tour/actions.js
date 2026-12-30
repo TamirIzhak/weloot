@@ -1,6 +1,7 @@
 // Steps the signed-in tours share.
 const {
   adb,
+  back,
   elements,
   find,
   hideKeyboard,
@@ -34,7 +35,17 @@ async function start() {
   });
 }
 
+/** Firebase's setting for test numbers: no human check. The app forgets it on every start. */
+async function useTestNumbers() {
+  await tap('tab-profile');
+  await tap(/^(Settings|הגדרות)$/);
+  await press('test-sign-in');
+  await sleep(1000);
+  back();
+}
+
 async function signIn(robot) {
+  await step('only test numbers', useTestNumbers);
   await step('sign-in sheet', async () => {
     await tap('tab-add');
     await find('methods-step');
@@ -54,6 +65,7 @@ async function signIn(robot) {
         resume();
         if (!(await isOpen('code-input', 20))) {
           await launch();
+          await useTestNumbers();
           await tap('tab-add');
           await sendCode();
           await find('code-input', 60);

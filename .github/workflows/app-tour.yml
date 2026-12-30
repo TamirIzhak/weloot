@@ -19,8 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Members wait: Google's human check stops the virtual phone at sign-in.
-        tour: [guest]
+        tour: [guest, members]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
