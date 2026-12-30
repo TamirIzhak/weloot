@@ -81,6 +81,8 @@ export const listingRecordSchema = z.object({
   isForSale: z.boolean(),
   askingPriceAgorot: z.number().int().optional(),
   hasPhotos: z.boolean(),
+  /** The owner's first photo in Storage: cards show it instead of the cover. */
+  photoPath: z.string().optional(),
   areaName: z.string().min(1),
   cityId: z.string().optional(),
   _geoloc: z.object({ lat: z.number(), lng: z.number() }),
@@ -106,6 +108,7 @@ export function toListingRecord(id: string, listing: ListingDoc): ListingRecord 
       ? { askingPriceAgorot: listing.askingPriceAgorot }
       : {}),
     hasPhotos: listing.hasPhotos,
+    ...(listing.photoPaths[0] ? { photoPath: listing.photoPaths[0] } : {}),
     areaName: listing.location.areaName,
     ...(listing.location.cityId ? { cityId: listing.location.cityId } : {}),
     _geoloc: { lat: listing.location.lat, lng: listing.location.lng },

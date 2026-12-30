@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, Text } from '@/components';
+import { useAddDraft } from '@/features/listings/addDraft';
 import { registerForPush } from '@/features/notifications/push';
 import { colors } from '@/theme/tokens';
 
@@ -17,6 +18,8 @@ export default function AddDone() {
   // Offers for the game arrive as pushes: ask now, if not asked yet.
   useEffect(() => {
     void registerForPush(true);
+    // The next game starts from nothing. Not before this screen: the form would jump back to + without its game.
+    useAddDraft.getState().reset();
   }, []);
   return (
     <SafeAreaView className="flex-1 justify-center gap-6 bg-bg px-6" testID="add-done">
@@ -36,7 +39,10 @@ export default function AddDone() {
         <Button
           label={t('listings.done.addPhotos')}
           onPress={() =>
-            router.replace({ pathname: '/listings/[id]/photos', params: { id: listingId } })
+            router.replace({
+              pathname: '/listings/[id]/photos',
+              params: { id: listingId, fresh: '1' },
+            })
           }
           testID="add-photos"
           className="mt-2"
@@ -54,8 +60,8 @@ export default function AddDone() {
         <Button
           variant="ghost"
           fullWidth
-          label={t('listings.done.finish')}
-          onPress={() => router.replace('/')}
+          label={t('listings.done.see')}
+          onPress={() => router.replace({ pathname: '/listings/[id]', params: { id: listingId } })}
           testID="done-finish"
         />
       </View>

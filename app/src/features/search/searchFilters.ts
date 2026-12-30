@@ -102,6 +102,7 @@ export function toTile(
     gameTitle: record.gameTitle,
     platform: record.platform,
     ...(record.coverImageId ? { coverImageId: record.coverImageId } : {}),
+    ...(record.photoPath ? { photoPath: record.photoPath } : {}),
     hasPhotos: record.hasPhotos,
     condition: record.condition,
     isForTrade: record.isForTrade,

@@ -49,6 +49,7 @@ describe('toListingRecord', () => {
       isForSale: true,
       askingPriceAgorot: 15000,
       hasPhotos: true,
+      photoPath: 'listings/l1/0.jpg',
       areaName: 'Tel Aviv',
       cityId: '5000',
       _geoloc: { lat: 32.08, lng: 34.78 },

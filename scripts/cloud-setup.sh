@@ -127,6 +127,9 @@ for role in firebase.admin cloudfunctions.admin run.admin cloudscheduler.admin s
 done
 number=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
 grant "$number-compute@developer.gserviceaccount.com" cloudbuild.builds.builder
+# Photo rules read the listing (its owner, whether it's open) from Firestore. Without this every photo is refused, and
+# a deploy from GitHub skips it without a word.
+grant "service-$number@gcp-sa-firebasestorage.iam.gserviceaccount.com" firebaserules.firestoreServiceAgent
 if has_secret FIREBASE_DEV_SERVICE_ACCOUNT; then
   echo "GitHub already has the deploy key."
 else

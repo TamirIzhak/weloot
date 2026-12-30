@@ -30,6 +30,7 @@ import { currentLanguage, formatPrice } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { manageListing, useMyListings } from './myListings';
+import { useThumbUrl } from './usePhotoUrls';
 import type { Listing } from './useListing';
 
 const STATUS_TONE: Record<ListingStatus, BadgeTone> = {
@@ -98,6 +99,8 @@ function ListingItem({
     .filter(Boolean)
     .join(' · ');
 
+  const photo = useThumbUrl(listing.photoPaths[0]);
+
   return (
     <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>
       <Pressable
@@ -107,9 +110,9 @@ function ListingItem({
         className="flex-row items-center gap-3 p-3 active:bg-surface-raised"
       >
         <View className="h-20 w-14 overflow-hidden rounded-button bg-surface-raised">
-          {listing.coverImageId ? (
+          {photo || listing.coverImageId ? (
             <Image
-              source={coverUrl(listing.coverImageId, 'cover_small')}
+              source={photo ?? coverUrl(listing.coverImageId ?? '', 'cover_small')}
               style={{ width: '100%', height: '100%' }}
               contentFit="cover"
             />

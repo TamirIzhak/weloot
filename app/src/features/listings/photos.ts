@@ -16,7 +16,12 @@ export const MAX_PHOTOS = 6;
 const MAX_EDGE = 1600;
 const QUALITY = 0.8;
 
+const THUMB_EDGE = 480;
+
 export const photoPath = (listingId: string, slot: number) => `listings/${listingId}/${slot}.jpg`;
+
+/** The small copy shown on cards: a tenth of the data of the full photo. */
+export const thumbPath = (path: string) => path.replace(/\.jpg$/, '_s.jpg');
 
 /** The first free slot (0–5) given the paths already used, or null when all six are taken. */
 export function freeSlot(usedPaths: readonly string[]): number | null {
@@ -37,16 +42,26 @@ export async function preparePhoto(uri: string, width: number, height: number): 
   return result.uri;
 }
 
-/** Uploads a prepared photo to its slot, reporting progress from 0 to 1. */
+async function prepareThumb(uri: string): Promise<string> {
+  const image = await ImageManipulator.manipulate(uri).resize({ width: THUMB_EDGE }).renderAsync();
+  const result = await image.saveAsync({ compress: QUALITY, format: SaveFormat.JPEG });
+  return result.uri;
+}
+
+/**
+ * Uploads a prepared photo to its slot, reporting progress from 0 to 1. Its small copy goes first: the full photo is
+ * what makes the listing show it.
+ */
 export async function uploadPhoto(
   listingId: string,
   slot: number,
   fileUri: string,
   onProgress: (fraction: number) => void,
 ): Promise<void> {
-  const task = putFile(ref(getStorage(), photoPath(listingId, slot)), fileUri, {
-    contentType: 'image/jpeg',
-  });
+  const path = photoPath(listingId, slot);
+  const metadata = { contentType: 'image/jpeg' };
+  await putFile(ref(getStorage(), thumbPath(path)), await prepareThumb(fileUri), metadata);
+  const task = putFile(ref(getStorage(), path), fileUri, metadata);
   task.on('state_changed', (snapshot) => {
     if (snapshot.totalBytes > 0) onProgress(snapshot.bytesTransferred / snapshot.totalBytes);
   });
@@ -58,8 +73,10 @@ export async function uploadPhoto(
   }
 }
 
-export function deletePhoto(path: string): Promise<void> {
-  return deleteObject(ref(getStorage(), path));
+export async function deletePhoto(path: string): Promise<void> {
+  await deleteObject(ref(getStorage(), path));
+  // A small copy left behind is never shown, and goes with the listing.
+  await deleteObject(ref(getStorage(), thumbPath(path))).catch(() => undefined);
 }
 
 export function photoUrl(path: string): Promise<string> {

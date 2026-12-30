@@ -85,7 +85,15 @@ describe('ListingForm', () => {
       pathname: '/add/done',
       params: { listingId: 'req0000000000000001' },
     });
-    expect(useAddDraft.getState().game).toBeNull();
+    // Kept until the success screen shows: clearing it here would redirect the form to +.
+    expect(useAddDraft.getState().game).not.toBeNull();
+  });
+
+  it('says what is still missing', async () => {
+    await render(<ListingForm uid="u1" />);
+    expect(screen.getByText('Still missing: condition')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('condition-good'));
+    expect(screen.queryByTestId('publish-missing')).toBeNull();
   });
 
   it('in Quick Add, returns the new listing to the offer composer instead of the success screen', async () => {

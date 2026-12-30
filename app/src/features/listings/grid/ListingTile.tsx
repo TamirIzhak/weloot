@@ -11,6 +11,7 @@ import { coverUrl } from '@/features/catalog/igdbImages';
 import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import { useThumbUrl } from '../usePhotoUrls';
 import { FULL_CARD_HEIGHT, TILE_INFO_HEIGHT, type Density } from './density';
 
 /** What a listing tile shows (from the listings search index, #18, or Firestore). */
@@ -21,7 +22,7 @@ export type ListingTileData = {
   platform: PlatformKey;
   coverImageId?: string;
   /** The owner's first photo, when the listing has photos (shown instead of the cover). */
-  photoUrl?: string;
+  photoPath?: string;
   hasPhotos: boolean;
   condition: Condition;
   isForTrade: boolean;
@@ -89,8 +90,8 @@ export function ListingTile({
     .filter(Boolean)
     .join(', ');
 
-  const image =
-    item.photoUrl ?? (item.coverImageId ? coverUrl(item.coverImageId, 'cover_big') : undefined);
+  const photo = useThumbUrl(item.photoPath);
+  const image = photo ?? (item.coverImageId ? coverUrl(item.coverImageId, 'cover_big') : undefined);
   const cover = (
     <View className="flex-1 overflow-hidden bg-surface-raised">
       {image ? (
