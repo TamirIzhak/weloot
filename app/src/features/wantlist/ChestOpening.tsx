@@ -22,8 +22,7 @@ const INSIDE = 0.6;
 const SPARKS = [0, 1, 2, 3, 4, 5, 6];
 
 /**
- * How far the lid is open, 0–1. It turns on a hinge at its lower left corner and never leaves the chest: swings open,
- * waits for the game, slams shut and jumps a little.
+ * How far the lid is open, 0–1: swings open, waits for the game, slams shut and jumps a little.
  */
 export function lidOpen(progress: number): number {
   'worklet';
@@ -34,7 +33,16 @@ export function lidOpen(progress: number): number {
     'clamp',
   );
 }
-export const LID_DEGREES = -64;
+
+/**
+ * The lid seen from the front, hinged at the back of the chest. As its front edge rises, its inside shows (`inside`,
+ * in units of the lid's height) and its front turns up and away (`front`, a share of its own height).
+ */
+export function lidFromFront(open: number) {
+  'worklet';
+  const angle = open * 1.2;
+  return { inside: Math.sin(angle) * 1.15, front: Math.max(0.08, Math.cos(angle)) };
+}
 
 /** The chest flattens for a moment when the lid hits it. */
 export function slam(progress: number) {
@@ -115,8 +123,13 @@ export function ChestOpening({
     return () => clearTimeout(timer);
   }, [progress, onDone]);
 
-  const lid = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${lidOpen(progress.get()) * LID_DEGREES}deg` }],
+  const lidHeight = size * 0.33;
+  const lid = useAnimatedStyle(() => {
+    const { inside, front } = lidFromFront(lidOpen(progress.get()));
+    return { transform: [{ translateY: -inside * lidHeight }, { scaleY: front }] };
+  });
+  const inside = useAnimatedStyle(() => ({
+    height: lidFromFront(lidOpen(progress.get())).inside * lidHeight,
   }));
   const chest = useAnimatedStyle(() => ({ transform: slam(progress.get()) }));
   const cover = useAnimatedStyle(() => {
@@ -139,7 +152,24 @@ export function ChestOpening({
       testID="chest-opening"
     >
       <Animated.View style={[{ position: 'absolute', top: 0, transformOrigin: '50% 90%' }, chest]}>
-        <Animated.View style={[{ transformOrigin: '8% 100%' }, lid]}>
+        {/* The lid's inside, from the back edge of the box up to the lid's front edge. */}
+        <Animated.View
+          style={[
+            {
+              position: 'absolute',
+              bottom: size * (1 - SEAM) - 1,
+              left: size * 0.1,
+              width: size * 0.8,
+              borderWidth: 0,
+              borderLeftWidth: 2,
+              borderRightWidth: 2,
+              borderColor: colors.primary,
+              backgroundColor: colors.border,
+            },
+            inside,
+          ]}
+        />
+        <Animated.View style={[{ transformOrigin: '50% 100%' }, lid]}>
           <Half progress={progress} size={size} top>
             {icon}
           </Half>
