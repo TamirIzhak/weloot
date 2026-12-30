@@ -4,6 +4,7 @@ const {
   back,
   find,
   isOpen,
+  key,
   launch,
   press,
   scrollTo,
