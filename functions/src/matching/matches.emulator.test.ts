@@ -6,6 +6,7 @@ import { matchOnListingWrite, matchOnWantWrite, recomputePair, type NewPerfect }
 import { notifyPerfectMatch } from './perfectPush';
 
 jest.mock('firebase-functions/v2/https', () => jest.requireActual('../testing/https'));
+jest.mock('firebase-functions', () => ({ logger: { warn: jest.fn() } }));
 
 const db = getFirestore(getApps()[0] ?? initializeApp());
 const now = Timestamp.fromMillis(Date.UTC(2026, 9, 25));
