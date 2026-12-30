@@ -42,6 +42,8 @@ export function Input({
         accessibilityHint={message}
         placeholderTextColor={colors['text-muted']}
         selectionColor={colors.primary}
+        // Longer texts start at the top of their taller box.
+        textAlignVertical={props.multiline ? 'top' : 'center'}
         testID={testID}
         onFocus={(e) => {
           setFocused(true);
@@ -52,7 +54,8 @@ export function Input({
           onBlur?.(e);
         }}
         className={cn(
-          'h-12 rounded-button bg-surface px-4 font-sans text-[16px] text-text-primary border-[3px]',
+          props.multiline ? 'min-h-24 py-3' : 'h-12',
+          'rounded-button bg-surface px-4 font-sans text-[16px] text-text-primary border-[3px]',
           error ? 'border-danger' : focused ? 'border-primary' : 'border-border',
         )}
         {...props}

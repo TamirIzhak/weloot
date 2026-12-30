@@ -1,3 +1,4 @@
+export { ActionSheet, type Sheet, type SheetAction } from './ActionSheet';
 export { AppErrorBoundary } from './AppErrorBoundary';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
@@ -10,7 +11,9 @@ export { EmptyState, type EmptyStateAction, type EmptyStateProps } from './Empty
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { GameIcon, mediumIcon, type GameIconName } from './GameIcon';
 export { Input, type InputProps } from './Input';
+export { KeyboardView } from './KeyboardView';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { StepSlider, stopAt, type StepSliderProps } from './StepSlider';
 export { Text, type TextProps, type TextTone, type TextVariant } from './Text';
 export { ToastProvider, useToast, type ToastTone } from './Toast';
+export { useKeyboardSpace } from './useKeyboardSpace';

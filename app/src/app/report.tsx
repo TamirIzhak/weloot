@@ -4,6 +4,7 @@ import { ScrollView } from 'react-native';
 
 import { REPORT_TARGETS, type ReportTarget } from '@weloot/shared';
 
+import { KeyboardView } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ReportScreen } from '@/features/safety/ReportScreen';
 
@@ -12,7 +13,12 @@ export default function Report() {
   const { t } = useTranslation();
   const router = useRouter();
   const auth = useAuth();
-  const { targetType, targetId } = useLocalSearchParams<{ targetType: string; targetId: string }>();
+  const { targetType, targetId, name, quote } = useLocalSearchParams<{
+    targetType: string;
+    targetId: string;
+    name?: string;
+    quote?: string;
+  }>();
   if (
     auth.status !== 'signedIn' ||
     !REPORT_TARGETS.includes(targetType as ReportTarget) ||
@@ -21,17 +27,21 @@ export default function Report() {
     return <Redirect href="/" />;
   }
   return (
-    <ScrollView
-      className="flex-1 bg-bg"
-      keyboardShouldPersistTaps="handled"
-      contentContainerClassName="px-4 py-4 pb-12"
-    >
-      <Stack.Screen options={{ title: t('safety.report.title') }} />
-      <ReportScreen
-        targetType={targetType as ReportTarget}
-        targetId={targetId}
-        onDone={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      />
-    </ScrollView>
+    <KeyboardView>
+      <ScrollView
+        className="flex-1 bg-bg"
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="px-4 py-4 pb-12"
+      >
+        <Stack.Screen options={{ title: t('safety.report.title') }} />
+        <ReportScreen
+          targetType={targetType as ReportTarget}
+          targetId={targetId}
+          {...(name ? { name } : {})}
+          {...(quote ? { quote } : {})}
+          onDone={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        />
+      </ScrollView>
+    </KeyboardView>
   );
 }

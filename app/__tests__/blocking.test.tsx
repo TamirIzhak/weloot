@@ -13,6 +13,7 @@ let mockSettings: unknown = { status: 'loading' };
 jest.mock('@/features/safety/blockApi', () => ({
   setBlocked: (...a: unknown[]) => mockSetBlocked(...a),
 }));
+jest.mock('@/features/listings/useListing', () => ({ useListing: () => ({ status: 'missing' }) }));
 jest.mock('@/features/safety/reportApi', () => ({ ReportError: Error, submitReport: jest.fn() }));
 jest.mock('@/features/profile/settingsApi', () => ({ useUserSettings: () => mockSettings }));
 jest.mock('@/features/profile/usePublicProfile', () => ({
@@ -67,6 +68,7 @@ describe('blocking', () => {
 describe('report reasons per target', () => {
   it('offers the reasons that fit a person, a message or a deal', async () => {
     await renderWith(<ReportScreen targetType="user" targetId="u2" onDone={jest.fn()} />);
+    expect(screen.getByText('user_u2')).toBeTruthy();
     expect(screen.getByTestId('report-reason-no_show')).toBeTruthy();
     expect(screen.queryByTestId('report-reason-swap_didnt_happen')).toBeNull();
     await renderWith(<ReportScreen targetType="deal" targetId="c1" onDone={jest.fn()} />);

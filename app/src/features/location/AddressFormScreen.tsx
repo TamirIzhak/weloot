@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Chip, ErrorState, Input, Text } from '@/components';
+import { Button, Card, Chip, ErrorState, Input, KeyboardView, Text } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -169,121 +169,126 @@ function AddressForm({
 
   return (
     <SafeAreaView className="flex-1 bg-bg" testID="address-form">
-      <View className="flex-row justify-end px-4 pt-2">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('auth.close')}
-          onPress={() => router.back()}
-          hitSlop={12}
-        >
-          <Ionicons name="close" size={28} color={colors['text-secondary']} />
-        </Pressable>
-      </View>
-      <ScrollView contentContainerClassName="gap-6 px-6 pb-10" keyboardShouldPersistTaps="handled">
-        <View className="gap-2">
-          <Text variant="title">
-            {t(existing ? 'location.form.editTitle' : 'location.form.addTitle')}
-          </Text>
-          <Text tone="secondary">{t('location.form.subtitle')}</Text>
+      <KeyboardView>
+        <View className="flex-row justify-end px-4 pt-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('auth.close')}
+            onPress={() => router.back()}
+            hitSlop={12}
+          >
+            <Ionicons name="close" size={28} color={colors['text-secondary']} />
+          </Pressable>
         </View>
-
-        <View className="gap-2">
-          <Text variant="label" tone="secondary">
-            {t('location.form.labelTitle')}
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            {(Object.keys(presets) as Preset[]).map((p) => (
-              <Chip
-                key={p}
-                label={presets[p]}
-                selected={preset === p}
-                onPress={() => setPreset(p)}
-                testID={`label-${p}`}
-              />
-            ))}
+        <ScrollView
+          contentContainerClassName="gap-6 px-6 pb-10"
+          keyboardShouldPersistTaps="handled"
+        >
+          <View className="gap-2">
+            <Text variant="title">
+              {t(existing ? 'location.form.editTitle' : 'location.form.addTitle')}
+            </Text>
+            <Text tone="secondary">{t('location.form.subtitle')}</Text>
           </View>
-          {preset === 'other' ? (
+
+          <View className="gap-2">
+            <Text variant="label" tone="secondary">
+              {t('location.form.labelTitle')}
+            </Text>
+            <View className="flex-row flex-wrap gap-2">
+              {(Object.keys(presets) as Preset[]).map((p) => (
+                <Chip
+                  key={p}
+                  label={presets[p]}
+                  selected={preset === p}
+                  onPress={() => setPreset(p)}
+                  testID={`label-${p}`}
+                />
+              ))}
+            </View>
+            {preset === 'other' ? (
+              <Input
+                label={t('location.form.customLabel')}
+                placeholder={t('location.form.customLabelPlaceholder')}
+                value={customLabel}
+                onChangeText={setCustomLabel}
+                maxLength={30}
+                testID="custom-label-input"
+              />
+            ) : null}
+          </View>
+
+          <View className="gap-3">
+            <Button
+              variant="secondary"
+              fullWidth
+              label={t('location.useCurrent')}
+              icon={<Ionicons name="navigate-outline" size={18} color={colors['text-primary']} />}
+              loading={busy === 'locating'}
+              disabled={busy !== null && busy !== 'locating'}
+              onPress={() => void fillFromDevice()}
+              testID="address-use-current"
+            />
             <Input
-              label={t('location.form.customLabel')}
-              placeholder={t('location.form.customLabelPlaceholder')}
-              value={customLabel}
-              onChangeText={setCustomLabel}
-              maxLength={30}
-              testID="custom-label-input"
+              label={t('location.form.addressLabel')}
+              placeholder={t('location.form.addressPlaceholder')}
+              value={address}
+              onChangeText={(value) => {
+                setAddress(value);
+                setFound(null);
+              }}
+              onSubmitEditing={() => void find()}
+              returnKeyType="search"
+              maxLength={200}
+              testID="address-input"
+            />
+            <Button
+              variant="ghost"
+              label={t('location.form.find')}
+              loading={busy === 'finding'}
+              disabled={address.trim() === '' || (busy !== null && busy !== 'finding')}
+              onPress={() => void find()}
+              testID="find-address"
+            />
+          </View>
+
+          {found ? (
+            <Card className="gap-1 p-4" testID="area-preview">
+              <Text variant="label">{t('location.form.preview', { area: areaNameOf(found) })}</Text>
+              <Text variant="caption" tone="muted">
+                {t('location.form.previewHint')}
+              </Text>
+            </Card>
+          ) : null}
+
+          {error ? (
+            <Text tone="danger" accessibilityLiveRegion="polite" testID="address-error">
+              {error}
+            </Text>
+          ) : null}
+
+          <Button
+            size="lg"
+            fullWidth
+            label={t('location.form.save')}
+            loading={busy === 'saving'}
+            disabled={!canSave}
+            onPress={() => void save()}
+            testID="save-address"
+          />
+          {existing ? (
+            <Button
+              variant="danger"
+              fullWidth
+              label={t('location.form.delete')}
+              loading={busy === 'deleting'}
+              disabled={busy !== null && busy !== 'deleting'}
+              onPress={() => void remove()}
+              testID="delete-address"
             />
           ) : null}
-        </View>
-
-        <View className="gap-3">
-          <Button
-            variant="secondary"
-            fullWidth
-            label={t('location.useCurrent')}
-            icon={<Ionicons name="navigate-outline" size={18} color={colors['text-primary']} />}
-            loading={busy === 'locating'}
-            disabled={busy !== null && busy !== 'locating'}
-            onPress={() => void fillFromDevice()}
-            testID="address-use-current"
-          />
-          <Input
-            label={t('location.form.addressLabel')}
-            placeholder={t('location.form.addressPlaceholder')}
-            value={address}
-            onChangeText={(value) => {
-              setAddress(value);
-              setFound(null);
-            }}
-            onSubmitEditing={() => void find()}
-            returnKeyType="search"
-            maxLength={200}
-            testID="address-input"
-          />
-          <Button
-            variant="ghost"
-            label={t('location.form.find')}
-            loading={busy === 'finding'}
-            disabled={address.trim() === '' || (busy !== null && busy !== 'finding')}
-            onPress={() => void find()}
-            testID="find-address"
-          />
-        </View>
-
-        {found ? (
-          <Card className="gap-1 p-4" testID="area-preview">
-            <Text variant="label">{t('location.form.preview', { area: areaNameOf(found) })}</Text>
-            <Text variant="caption" tone="muted">
-              {t('location.form.previewHint')}
-            </Text>
-          </Card>
-        ) : null}
-
-        {error ? (
-          <Text tone="danger" accessibilityLiveRegion="polite" testID="address-error">
-            {error}
-          </Text>
-        ) : null}
-
-        <Button
-          size="lg"
-          fullWidth
-          label={t('location.form.save')}
-          loading={busy === 'saving'}
-          disabled={!canSave}
-          onPress={() => void save()}
-          testID="save-address"
-        />
-        {existing ? (
-          <Button
-            variant="danger"
-            fullWidth
-            label={t('location.form.delete')}
-            loading={busy === 'deleting'}
-            disabled={busy !== null && busy !== 'deleting'}
-            onPress={() => void remove()}
-            testID="delete-address"
-          />
-        ) : null}
-      </ScrollView>
+        </ScrollView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }
