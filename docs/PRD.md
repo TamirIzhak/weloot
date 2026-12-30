@@ -134,7 +134,7 @@ Card-based feeds; game slots are framed, rounded and cover-art-first. A card sho
 
 ### 3.4 Bottom tab bar (hide-on-scroll)
 
-Custom tab bar, 5 destinations, center `+` elevated. Scrolling **down** past a 10px threshold slides it out (translateY, ~200ms); **any** upward scroll brings it back immediately. Always visible when: content is shorter than the screen, scroll is at top, keyboard is closed after input, or a screen opts out. Implemented with a shared Reanimated scroll value exposed by a `useHideOnScroll()` hook that feed screens attach to their `FlatList`/`ScrollView`. Respect safe-area insets.
+Custom tab bar, 5 destinations, center `+` elevated. The chosen tab has a gold frame and gold sign, never a gold fill: the `+` is the one gold block (owner, 2026-12-30). Scrolling **down** past a 10px threshold slides it out (translateY, ~200ms); **any** upward scroll brings it back immediately. Always visible when: content is shorter than the screen, scroll is at top, keyboard is closed after input, or a screen opts out. Implemented with a shared Reanimated scroll value exposed by a `useHideOnScroll()` hook that feed screens attach to their `FlatList`/`ScrollView`. Respect safe-area insets.
 
 ### 3.5 Localization & RTL (strict)
 

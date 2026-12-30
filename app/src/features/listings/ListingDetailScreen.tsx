@@ -188,11 +188,10 @@ function ListingDetail({ listing }: { listing: Listing }) {
               {details?.ageRating ? (
                 <Fact
                   sign={<AgeSign age={details.ageRating.minAge} />}
-                  label={t('listings.detail.age')}
-                  value={t('listings.detail.ageFrom', {
+                  label={t('listings.detail.ageFrom', {
                     age: formatNumber(details.ageRating.minAge, language),
-                    rating: isolate(`${details.ageRating.system} ${details.ageRating.label}`),
                   })}
+                  value={isolate(`${details.ageRating.system} ${details.ageRating.label}`)}
                   testID="listing-age"
                 />
               ) : null}

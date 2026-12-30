@@ -184,7 +184,7 @@ describe('ListingDetailScreen', () => {
     it('shows the age and the description from the saved copy, folded until asked', async () => {
       mockDetails.mockReturnValue({ ...DETAILS, loadedAt: at(Date.now()) });
       await renderScreen(<ListingDetailScreen listingId="l1" />);
-      expect(await screen.findByLabelText(/^Age: 16\+ · .*PEGI 16/)).toBeTruthy();
+      expect(await screen.findByLabelText(/^Age 16\+: .*PEGI 16/)).toBeTruthy();
       expect(mockDetails).toHaveBeenCalledWith('gameDetails/119133');
       expect(mockCallDetails).not.toHaveBeenCalled();
       expect(screen.getByText(DETAILS.summary).props.numberOfLines).toBe(4);
