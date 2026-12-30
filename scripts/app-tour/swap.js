@@ -1,6 +1,6 @@
 // A whole swap between two test accounts on one phone: both list a game, one offers, the other accepts, both confirm
 // and rate. The listings close with the swap, so nothing is left behind.
-const { listGame, signIn, signOut, start } = require('./actions');
+const { listGame, sendOffer, signIn, signOut, start } = require('./actions');
 const {
   find,
   hideKeyboard,
@@ -56,7 +56,7 @@ module.exports = async function swap() {
     await find('offer-composer');
   });
   await step('Two sends it', async () => {
-    await press('offer-send');
+    await sendOffer();
     await find(/^chat-messages$|permission_allow_button$/, 40);
     if (await isOpen(ALLOW)) await tap(ALLOW);
     await find('chat-messages');

@@ -81,6 +81,12 @@ async function signIn(robot) {
   });
 }
 
+/** Offers a game in return, unless a perfect match already filled one in. */
+async function sendOffer() {
+  if (!(await isOpen('offer-they-want', 5))) await tap(/^give-(?!quick)/);
+  await press('offer-send');
+}
+
 async function signOut() {
   await step(
     'sign out',
@@ -89,7 +95,7 @@ async function signOut() {
       await tap('tab-profile');
       await tap(/^(Settings|הגדרות)$/);
       await press('sign-out');
-      await sleep(3000);
+      await find('profile-guest', 30);
       await launch();
     },
     { secret: true },
@@ -134,4 +140,4 @@ async function listGame(title) {
   });
 }
 
-module.exports = { listGame, signIn, signOut, start };
+module.exports = { listGame, sendOffer, signIn, signOut, start };

@@ -1,6 +1,6 @@
 // What a signed-in user does: sign up, list a game, want one, make an offer, and the main screens in Hebrew. Listings
 // it makes are removed at the end.
-const { listGame, signIn, start } = require('./actions');
+const { listGame, sendOffer, signIn, start } = require('./actions');
 const {
   back,
   find,
@@ -46,7 +46,7 @@ module.exports = async function account() {
     await find(/^(offer-composer|chat-messages)$/);
   });
   await step('offer sent', async () => {
-    if (await isOpen('offer-composer')) await press('offer-send');
+    if (await isOpen('offer-composer')) await sendOffer();
     await find(/^chat-messages$|permission_allow_button$/, 40);
   });
   await step('chat', async () => {
