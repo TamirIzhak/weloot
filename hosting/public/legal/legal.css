@@ -1,0 +1,41 @@
+body {
+  margin: 0;
+  background: #121212;
+  color: #f5f5f5;
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+h1 {
+  font-size: 1.7rem;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 1.15rem;
+  margin-top: 2rem;
+}
+a {
+  color: #7db7ff;
+}
+li {
+  margin: 0.35rem 0;
+}
+.draft {
+  background: #3a2c00;
+  border: 1px solid #b98900;
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+mark {
+  background: #b98900;
+  color: #121212;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+nav {
+  font-size: 0.95rem;
+}
