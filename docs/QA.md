@@ -288,3 +288,7 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 - [ ] Opening the app: chest on dark, then the chest with "WeLoot"; no color flash between them.
 - [ ] Gold buttons, chips, your own chat messages and the "+" have dark text and icons; everything is readable in both languages.
 - [ ] Titles show the storybook font in Hebrew and English, with nothing cut off at larger text sizes.
+
+## Installable Android build
+- [ ] **Build Android app (cloud)** finishes on Expo, and the app installs and opens on a phone.
+- [ ] iPhone, once there is a build: the camera, photo and location permission texts are in the phone's language.
