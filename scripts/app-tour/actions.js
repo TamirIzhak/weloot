@@ -1,6 +1,7 @@
 // Steps the signed-in tours share.
 const {
   adb,
+  elements,
   find,
   hideKeyboard,
   isOpen,
@@ -140,4 +141,32 @@ async function listGame(title) {
   });
 }
 
-module.exports = { listGame, sendOffer, signIn, signOut, start };
+/** Two pictures in the phone's gallery (of its own screen). */
+function fillGallery() {
+  for (const n of [1, 2]) adb('shell', 'screencap', '-p', `/sdcard/Pictures/tour${n}.png`);
+  adb(
+    ...['shell', 'content', 'call', '--method', 'scan_volume'],
+    ...['--uri', 'content://media', '--arg', 'external_primary'],
+  );
+}
+
+/** On the photos screen: picks `count` pictures and waits until each is on the listing, or says it failed. */
+async function pickPhotos(count, slots) {
+  await press('photos-library');
+  const picture = /icon_thumbnail$/;
+  await find(picture, 30);
+  const pictures = elements().filter((e) => picture.test(e.id));
+  for (const { x, y } of pictures.slice(0, count)) {
+    adb('shell', 'input', 'tap', String(x), String(y));
+    await sleep(800);
+  }
+  if (await isOpen(/^(Add|Done)( \(\d+\))?$|button_add$/, 5))
+    await tap(/^(Add|Done)( \(\d+\))?$|button_add$/);
+  await find('photos-screen', 30);
+  for (const slot of slots) {
+    await find(new RegExp(`^photo-${slot}$|^photos-upload-failed$`), 90);
+    if (await isOpen('photos-upload-failed', 1)) throw new Error('the upload was refused');
+  }
+}
+
+module.exports = { fillGallery, listGame, pickPhotos, sendOffer, signIn, signOut, start };

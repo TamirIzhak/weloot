@@ -1,6 +1,6 @@
 // What a signed-in user does: sign up, list a game, want one, make an offer, and the main screens in Hebrew. Listings
 // it makes are removed at the end.
-const { listGame, sendOffer, signIn, start } = require('./actions');
+const { fillGallery, listGame, pickPhotos, sendOffer, signIn, start } = require('./actions');
 const {
   back,
   find,
@@ -19,7 +19,35 @@ const ALLOW = 'com.android.permissioncontroller:id/permission_allow_button';
 module.exports = async function account() {
   await start();
   await signIn(1);
+  fillGallery();
   await listGame('Elden Ring');
+  await step('photos right after publishing', async () => {
+    await press('add-photos');
+    await pickPhotos(2, [0, 1]);
+  });
+  await step('then the listing with its photos', async () => {
+    await press('photos-done');
+    await find('listing-gallery', 30);
+  });
+  await step('my listings shows the photo', async () => {
+    await launch();
+    await tap('tab-profile');
+    await tap('my-listings');
+    await find(/^my-listing-/);
+    await sleep(3000);
+  });
+  await step('remove a photo later', async () => {
+    await tap(/^my-listing-/);
+    await press('action-photos');
+    await tap('photo-remove-0', 30);
+    await sleep(2000);
+    if (await isOpen('photo-0', 1)) throw new Error('the removed photo is still there');
+  });
+  await step('add one later', async () => {
+    await sleep(8000); // The server frees the slot.
+    await pickPhotos(1, [0]);
+    await press('photos-done');
+  });
   await step('want list from search', async () => {
     await launch();
     await tap('tab-search');

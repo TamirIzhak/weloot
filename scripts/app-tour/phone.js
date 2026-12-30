@@ -150,6 +150,7 @@ function finish() {
 module.exports = {
   adb,
   back,
+  elements,
   find,
   finish,
   hideKeyboard,

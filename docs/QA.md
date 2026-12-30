@@ -1,295 +1,48 @@
-# QA script
+# Test plan
 
-Manual checks for the end-of-MVP QA round. Each merged issue adds its steps here. Run every flow in **Hebrew (RTL)** and **English (LTR)**, on the Android dev build against the emulators (README "Running the app on your phone") unless a step says otherwise.
+How each scenario is checked:
 
-Get sign-in codes from the Auth emulator: `curl http://127.0.0.1:9099/emulator/v1/projects/demo-weloot/verificationCodes`
+- **Auto**: tests that run on every change (CI).
+- **Phone**: the App tour, a real Android system running the app against the dev server.
+- **Together**: needs a real phone and people.
 
-## Foundation (#4–#7)
-- [ ] The app opens to Home without asking to sign in.
-- [ ] Profile → language switch: the app restarts and the whole layout mirrors (tab bar, text, icons); switching back works.
-- [ ] Tab bar hides when scrolling down a long list and comes back on any scroll up; it stays visible on short screens.
+A scenario counts as passed only once it ran after the latest change to it. Results of each tour are in its run on GitHub.
 
-## Sign-in and profile setup (#8, #9)
-- [ ] As a guest, tap **+**: the sign-in sheet opens with "Sign in to list your game". Closing it returns to where you were.
-- [ ] Phone sign-in: invalid numbers are explained; a valid code signs in; a wrong code is explained and cleared; "Resend" unlocks after 30 s.
-- [ ] First sign-in shows profile setup:
-  - [ ] Username: "✓ Available" for a free name, "taken" for a used one, an explanation for Hebrew letters, spaces or symbols.
-  - [ ] First and last name: letters in any language; digits are explained after leaving the field.
-  - [ ] Email: an invalid address is explained after leaving the field.
-  - [ ] The promotions box starts unticked; "Continue" stays disabled until the terms box is ticked.
-  - [ ] No yellow autofill highlight on Android (needs the build from 2026-10-24 or later).
-- [ ] After Continue, the sheet closes and the original action continues.
-- [ ] Close the sheet during profile setup: Profile shows "Finish setting up"; its button reopens setup.
-- [ ] Profile shows the username; Sign out returns to guest mode.
+## Adding a game (PRD W2)
 
-## Social sign-in (#64)
-Needs `docs/OWNER-TODO.md` items 1–3 and a dev build made after them. Until then, development builds show each unset method as "not set up yet".
-- [ ] The sign-in sheet opens on the methods: Google, Facebook, Discord, phone. "Continue with phone" leads to the number; "Other ways to sign in" goes back.
-- [ ] **Google:** pick an account → a first sign-in shows profile setup with name and email filled in; the original action continues afterwards.
-- [ ] **Facebook:** the browser opens, approve → back in the app (no "Unmatched route" screen) → profile setup prefilled.
-- [ ] **Discord:** the browser opens Discord, approve → back in the app → profile setup prefilled with the Discord name (and email when it's verified on Discord).
-- [ ] Backing out of any provider screen leaves the sheet as it was, with no error.
-- [ ] The same email already used with another method shows "This email already has an account with another sign-in method".
-- [ ] Sign out, then sign in again with the same method: no profile setup the second time.
+### When the game shows, and where
 
-## One-time phone verification (#65)
-- [ ] Sign in with Google (or Facebook/Discord) and finish profile setup. Adding to the want list or an alert works without any phone step.
-- [ ] Tap **+** (or Make an offer / Ask a question once they exist): the sheet asks "Verify your phone"; after the SMS code the original action continues.
-- [ ] Do another trading action: no phone step again (also after closing and reopening the app).
-- [ ] Verify with a number that already belongs to another account (e.g. a phone-only account): "This number already belongs to another WeLoot account…".
-- [ ] Sign in with phone only: trading actions never ask for the phone again.
+| Moment                                             | My listings                        | Search and Home of others              |
+| -------------------------------------------------- | ---------------------------------- | -------------------------------------- |
+| Before Publish                                     | No. Nothing is saved until Publish | No                                     |
+| Publish succeeded ("Your game is listed")          | At once, with the game's cover     | Within about 10 seconds                |
+| A photo finished uploading                         | The photo within seconds           | The photo within about 10 seconds more |
+| A photo is still uploading, or failed              | The cover                          | The cover                              |
+| Every photo removed                                | Back to the cover                  | Back to the cover                      |
+| Paused, or reserved in a deal                      | Yes, with its status               | No                                     |
+| Removed or closed                                  | Yes, with its status               | No                                     |
 
-## Browsing location and saved addresses (#66)
-Needs the dev build with the native modules (#63) for location.
-- [ ] Profile setup no longer asks for a city.
-- [ ] Home and Search show "Choose your area". Tap it → "Use my current location" → allow → the chip shows "Near: <your city>".
-- [ ] Deny location permission → a message suggests choosing a city; searching "חיפה" or "haifa" and tapping it sets "Near: Haifa".
-- [ ] Close and reopen the app: the chip keeps the place (also as a guest).
-- [ ] Signed in: in the location picker, saved addresses appear under "Your addresses"; picking one shows its name on the chip.
-- [ ] Add an address (from the picker or later from the Add flow): "Use my current location" fills the street; "Others will see: <area>" appears; the first address is named Home by default.
-- [ ] Type an address with its city → "Find this address" → the area preview appears. A made-up address shows "We couldn't find that address".
-- [ ] Edit an address (pencil): change its name, save; delete it.
-- [ ] Hebrew and English: all texts translated; the chip and lists mirror in RTL.
+### Scenarios
 
-## Profile tab and Settings (#10)
-- [ ] Guest: Profile shows "Join WeLoot" and a Settings button; Settings has language, browsing location, support, legal and version, but no account section.
-- [ ] Signed in: Profile shows the username, "Member since <month year>", "No ratings yet" and 0 completed swaps; My listings, Want list and Alerts open placeholder pages.
-- [ ] Settings → Language: tap the other language → the app restarts mirrored (RTL ↔ LTR) and stays that way after reopening.
-- [ ] Settings → Account shows the sign-in method (Google/Facebook/Discord/phone). A social account shows Phone "Verify" → the verify sheet → afterwards "Verified ✓".
-- [ ] Settings → Saved addresses: lists addresses; tap one to edit; "Add an address" works.
-- [ ] The distance bar under "Show games within" can be dragged and tapped, says the distance while it moves (from the right in Hebrew), and stays after reopening Settings.
-- [ ] News and offers switch: on/off sticks after reopening.
-- [ ] Support → WhatsApp opens a chat with support with "My user ID: …" filled in (needs `EXPO_PUBLIC_SUPPORT_WHATSAPP`).
-- [ ] Terms and Privacy show "Coming soon" until their URLs are set.
-- [ ] Sign out returns to the Profile tab as a guest.
-
-## Delete account (#11)
-Needs the functions running (emulators) or deployed (OWNER-TODO 6).
-- [ ] Settings → Account → Delete account: the screen lists what's deleted; the button stays disabled until the box is ticked.
-- [ ] Delete → back on Home as a guest with "Your account was deleted".
-- [ ] Sign in again with the same method → a brand-new account (profile setup again); the old username can be taken.
-- [ ] In the Emulator UI (Firestore): `users/<old uid>` shows `deleted_user` with `deletedAt`; its `private/settings` and `locations` are gone.
-- [ ] With no connection, Delete shows "Couldn't delete your account…" and nothing changes.
-
-## Game catalog sync (#12)
-Needs the Twitch credentials (OWNER-TODO 4).
-- [ ] Emulator: trigger `catalogSyncNow?mode=full` (README "Game catalog"); it answers with counts (thousands of games) within a few minutes.
-- [ ] Emulator UI → Firestore → `games`: e.g. Elden Ring has title, cover image id, platforms (only PS4/PS5/Xbox), genres and similar game ids; no DLC or bundles appear.
-- [ ] Run it again without `mode=full`: it finishes fast with few or no writes.
-- [ ] Without the credentials, the trigger answers `notConfigured` (503).
-
-## Game search (#13)
-Needs Algolia (OWNER-TODO 5) and a catalog sync (#12).
-- [ ] Search tab: typing "zelda" shows Zelda games with covers, years and platform chips within about a second.
-- [ ] Typos work: "eldn ring" still finds Elden Ring; Hebrew or Japanese alternative names find the game when IGDB has them.
-- [ ] Platform chips filter the results (tap again to clear); "Switch" only shows Switch games.
-- [ ] A nonsense query shows "No games found".
-- [ ] Without the Algolia keys, the tab says game search isn't set up yet.
-
-## Identify a game: barcode and search (#14)
-Needs the dev build with the camera (#63), the functions running, a catalog (#12) and Algolia (#13).
-- [ ] Tap **+** (signed in, phone verified): "Which game?" with Scan barcode / Search.
-- [ ] First time: the camera permission prompt; deny → "Allow camera" and "Search instead"; deny permanently → "Open settings".
-- [ ] Scan a game case: "Looking up the barcode…". An unknown barcode → "We don't know this barcode yet" → Search → pick the game → pick the console → Continue.
-- [ ] Scan the same barcode again (any account): "Is this your game?" with that game; "Yes" preselects the console.
-- [ ] A game on several consoles needs a console choice before Continue; a single-console game is chosen automatically.
-- [ ] Search mode alone works without scanning.
-- [ ] Leaving the + tab turns the camera off (no camera indicator).
-
-## Location, details and publish (#16)
-Needs the functions running and at least one game in the catalog.
-- [ ] After choosing the game and console: "Your listing" shows the game, then "Where you swap from" with the first saved address pre-selected (or "Add an address" if none).
-- [ ] Publish stays disabled until a condition is chosen and Trade and/or Sale is on.
-- [ ] Sale: a price under ₪10 or over ₪1,000 is explained; letters can't be typed.
-- [ ] Publish → "Your game is listed!" with the photo nudge; "List another game" returns to a fresh Identify step.
-- [ ] Emulator UI → `listings/<id>`: status `active`, game title, cover, condition, the area (rounded lat/lng, area name) and **no** address text or exact coordinates.
-- [ ] Double-tapping Publish creates one listing.
-- [ ] Delete account (#11) afterwards: the listing's status becomes `removed`.
-
-## Listing photos (#15)
-Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
-- [ ] After publishing, "Add photos" opens Photos. A listing can stay without photos ("Done").
-- [ ] Take a photo and choose several from the gallery: each shows a progress bar, then the photo; at most 6 (buttons disable at 6).
-- [ ] "Real photos" badge appears once a photo is stored; removing all photos removes it (Emulator UI: `hasPhotos`, `photoPaths`).
-- [ ] Airplane mode during an upload → the tile shows a retry icon; retry after reconnecting works.
-- [ ] Download a stored photo from the Storage emulator and check its metadata: no GPS/EXIF, long edge ≤ 1600 px.
-- [ ] Refuse gallery permission → a message explains it.
-
-## My listings (#17)
-- [ ] Profile → My listings: every listing with its status badge (Active, Paused, Swapped, Sold, Removed), price/trade and "Real photos" when it has photos. No listings → "List a game".
-- [ ] Tap a listing: Photos, Pause, Swapped (trade listings), Sold (sale listings), Remove.
-- [ ] Pause → badge Paused and the listing is hidden from others (Emulator UI status); Resume brings it back.
-- [ ] Swapped → "Who with?" → "Someone outside WeLoot" → badge Swapped; no actions left on it.
-- [ ] Remove asks first, then shows Removed.
-
-## Adaptive listing grid (#57)
-Dev build: Home → "Listing grid preview (dev)" (150 sample tiles; development only). Real feeds use it from #18/#22.
-- [ ] Starts at 2 per row. The toggle (list / grid / apps icons) switches 1 ↔ 2 ↔ 3.
-- [ ] Pinch out → bigger tiles (fewer per row); pinch in → more per row; one step per pinch.
-- [ ] After switching, the list stays near the same games (doesn't jump to the top).
-- [ ] 1 per row: full card with condition, area and distance; 2: cover, title, platform, price/Trade, "Real photos"; 3: cover with a color strip and price/Trade.
-- [ ] Scrolling at 3 per row stays smooth to the end.
-- [ ] Close and reopen the app: the chosen density is kept.
-- [ ] Hebrew: columns start from the right; TalkBack reads title, console, condition, price/trade and distance on every density.
-
-## Search tab (#18)
-Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideally from a second account).
-- [ ] With nothing typed: recent searches (tap one to search again, × removes it, Clear empties the list), "Popular near you" games with real counts, and "See all listings near you".
-- [ ] Typing shows skeleton tiles, then results in the grid (1/2/3 toggle and pinch work); "Results: N" matches.
-- [ ] Your own listings never show; neither do listings of a user you blocked (once blocking exists, #38).
-- [ ] Filters: console, trade/sale, condition (several), price from/to (only listings for sale), distance (5–100 km or anywhere). The Filters button shows how many are set; Clear filters resets them.
-- [ ] Without a browsing location the distance filter asks you to choose one, and tiles show no distance.
-- [ ] Distances on tiles look right from the browsing location; nearer listings come first, with real-photo ones first among similar distances.
-- [ ] Pause a listing in My listings → it disappears from search within ~10 s; resume → it comes back. Closing (Swapped/Sold) or removing does the same.
-- [ ] A new listing shows up in search within ~10 s of publishing; adding photos moves it up.
-- [ ] Nothing matches → "No listings match" with Search all of Israel / Clear filters / Choose your location.
-- [ ] Scroll a long result list: more results load at the end, with no duplicates.
-- [ ] Hebrew: filters, chips and results read right to left; area names show in Hebrew.
-
-## Game page and reporting (#19)
-- [ ] Search → tap a result: the game page opens with photos (swipe; "2/3" counter) or the cover, title, console, Real photos badge, Trade/price, condition, case, area with distance, listed date and the owner's notes.
-- [ ] Signed out, the page shows everything (nothing hidden for guests).
-- [ ] Owner card: username, ★ rating (or "No ratings yet"), completed trades, member since (month and year).
-- [ ] Your own listing: "This is your listing" with Manage my listings, and no Report button. Paused listings still open for you, with a Paused badge.
-- [ ] Another user pauses or closes a listing while you have it open → "This listing isn't available anymore" → Search for other copies.
-- [ ] Report listing as a guest → sign-in sheet ("Sign in to report it"), then the report screen. No phone verification is asked.
-- [ ] Report: Send stays disabled until a reason is picked; sending shows "Thanks. We'll look into it." and closes. The report appears in Firestore `reports` (console). Reporting the same listing again updates that report.
-- [ ] Hebrew: the page and the report screen read right to left; the username and numbers stay readable.
-
-## Want list (#20)
-- [ ] Search results: ♡ on each tile; tap → "Elden Ring is on your want list" and the heart fills; tap again → removed.
-- [ ] As a guest, ♡ opens the sign-in sheet ("Sign in to save your want list", no phone step); after signing in the game is added.
-- [ ] Game page: "Add to my want list" → "On my want list ✓" (tap again removes). Not shown on your own listing.
-- [ ] Profile → Want list: games newest first with their console (or "Any console"), "N of 100 games", ♥ removes one; empty list → Find games.
-- [ ] The same game on another console is a separate item; adding the same one twice keeps one.
-- [ ] Delete account → the want list is gone too (Firestore console: `wantlist/{uid}`).
-- [ ] Hebrew: labels and hearts sit correctly in RTL.
-
-## Matching (#21)
-Background only (Home shows matches with #22). Check in the Firestore console (`matches/{uid}/items/{otherUid}`), with two accounts A and B.
-- [ ] A wants Elden Ring (PS5); B lists Elden Ring PS5 → within seconds A has a match doc about B (`perfect: false`); B has none.
-- [ ] B also wants a game A lists (same console) → both docs say `perfect: true` with both listing IDs.
-- [ ] B pauses or closes the listing → A's doc goes (and B's turns one-way or goes).
-- [ ] A removes the game from the want list → the docs go.
-- [ ] A want list item for "any console" matches a listing on any console; a PS4 want doesn't match a PS5 listing.
-
-## Home feed (#22)
-Needs Algolia, and two accounts with listings and want lists for the match carousels.
-- [ ] Guest: "New on WeLoot" (or "New near you" with a location) with cards from the last two weeks, plus a "Find your matches / Join WeLoot" card. No match carousels.
-- [ ] Signed in with no want list: "Has games you want" invites to "Find games to want" (opens Search). Perfect matches is hidden while there are none.
-- [ ] With matches: "Perfect matches" shows mutual ones; "Has games you want" shows the rest. Cards open the game page; ♡ works.
-- [ ] Your own listings never appear in New near you.
-- [ ] "See all" on each carousel opens the full list in the grid (1/2/3 toggle, pinch); New near you loads more at the end.
-- [ ] "Wanted near you": without a location it asks for one; with one, it shows "N near you want <game> (<console>)" for your listed games (count real wanters with an address or listing within your radius, at least 5 km), or a nudge to list games.
-- [ ] Pause a listing that's in someone's match → it disappears from their carousels after a refresh.
-- [ ] Loading shows card-sized skeletons; Hebrew: carousels scroll from the right; titles and "See all" sit correctly.
-
-## Smart empty search (#48)
-Run the catalog sync once after this deploys (index settings changed: console counts).
-- [ ] Search a game nobody listed: "No one has <game> listed yet" with Add to my want list (adds on the chosen console filter, or any).
-- [ ] Filter by a console where the game isn't listed but it is on another: "Listed on other consoles: PS4 · 3" → tapping switches the filter and shows them.
-- [ ] Similar games that are listed appear as cards (only real listings; none → the row is hidden).
-- [ ] With a small radius: "12 results if you widen to 50 km" (or "anywhere in Israel" past 50 km) → tapping widens it. With filters on: "5 results without filters" → clears them.
-- [ ] Gibberish search: "Did you mean" titles or "Available now, nearest first"; with nothing listed anywhere, "Try searching for" with games to tap, plus Search all of Israel / Choose your location, and List a game.
-- [ ] **+** → Search → "elden ring ps5 disc" finds Elden Ring; gibberish offers "Search all consoles" (console chosen) and games to tap.
-- [ ] Every empty search shows at least one action.
-
-## Alerts and New for you (#49) — v0.4.0 (M3 complete)
-Pushes need the device registration from #27; until then alerts land in New for you only (check `pushed: false` in Firestore).
-- [ ] Empty search for a game → "Notify me when it's listed" → "We'll let you know ✓"; as a guest it asks you to sign in first (no phone step). Tap again turns it off.
-- [ ] Profile → Alerts lists it with its console and "Within N km" (or "Anywhere in Israel" without a location); Remove works. The note explains that want list games alert too and the push limits.
-- [ ] From a second account, list that game nearby → within seconds Home shows "New for you" with it (also for want list games within your radius). Tapping opens the game page.
-- [ ] Not delivered: your own listings, another console than the alert's, outside the radius, blocked users either way.
-- [ ] Pausing and resuming a listing counts as "new" again for people who haven't got it yet; it never shows twice.
-- [ ] (After #27) at most one push per alert per 6 hours and 5 a day; the rest only in New for you. Push text is in your app language.
-- [ ] Delete account → alerts and New for you are gone.
-
-## Conversations, offers and deal model (#23)
-Server side only; checked through the screens in #24 (offer composer), #25 (chat) and #47 (deals). In the Firestore console after those: one `conversations/{listingId}_{uid}` per listing and interested user, offers under it with `pending` → `accepted`/`declined`/`withdrawn`/`superseded`/`expired`, and listings `reserved` when an offer is accepted.
-
-## Offer composer and game-page openers (#24)
-Two accounts: A owns a listing, B browses it.
-- [ ] B (not signed in) on A's game page: "Make an offer" (primary) and "Ask a question". Each asks to sign in, then for the phone once, then continues.
-- [ ] Ask a question → type → Send → the chat opens (placeholder until #25); back on the game page the buttons became "Open chat".
-- [ ] Make an offer: A's game is preselected under "You get"; pick yours under "You give"; "List a game" runs the add flow and comes back with the new game selected.
-- [ ] Cash: No cash / I add cash / They add cash, whole ₪1–₪2,000 (₪2,500 shows an error and disables Send). The hint says it's paid in person or by Bit.
-- [ ] Cash alone for a trade-only game shows "Cash alone works only for games that are for sale"; for a For Sale game it sends.
-- [ ] A game that just went away (paused by its owner) → "One of these games isn't available anymore."
-- [ ] Hebrew: both pickers scroll from the right; labels and the amount field read correctly.
-
-## Chat (#25)
-Two accounts A (owner) and B, after B made an offer or asked a question.
-- [ ] Messages appear live on both phones; mine on the end side in the accent colour, theirs on the start side. Opening the chat clears the unread count.
-- [ ] Offer cards: "Your offer" / "Offer from <name>", You give / You get with covers, the cash line ("+ ₪50 paid by you") and the note, a status badge.
-- [ ] The recipient of the latest pending offer sees Accept / Counter / Decline; the sender sees Withdraw; older offers have no buttons.
-- [ ] Counter opens the composer prefilled; sending replaces the old offer ("Replaced").
-- [ ] Accept → "Offer accepted. It's a deal!", the safety tips card, a deal header ("Deal agreed", what each side gives, cash), and the offer button is disabled. The games disappear from search.
-- [ ] Decline / Withdraw / an offer left 72 h → the right system line, in each phone's language.
-- [ ] Hebrew: bubbles and offer cards mirror; the send arrow points left.
-
-## Deals: Swapped, confirm, dispute, cancel (#47)
-Two accounts after an accepted offer.
-- [ ] Chat header: "Deal agreed: meet and swap" with what each side gives, plus Swapped and Cancel deal.
-- [ ] Cancel deal asks for a reason; then both games are back in search ("The deal was cancelled").
-- [ ] A taps Swapped → A's game closes at once; B sees "Did you swap … with A?" Yes / No. A sees "Waiting for B to confirm".
-- [ ] B taps Yes → "Swap completed!"; B's game closes too; both profiles show one more completed trade.
-- [ ] Instead, B taps No → "reported as not happening"; a report appears in Firestore `reports`; no trade counted.
-- [ ] My listings → Swapped → "Who with?" lists the deal partner first ("your deal"), then people you chatted with about it in the last 30 days, then "Someone outside WeLoot". Choosing a person does the same as Swapped in the chat.
-- [ ] Agreed in chat without an accepted offer: My listings → Swapped → pick the chat partner → they get "Did you swap…?".
-- [ ] After 2 days with the deal still agreed: "Did the swap happen?" in the chat. Waiting for a confirmation: reminders after 1 and 3 days, and after 7 days "wasn't confirmed… doesn't count".
-
-## Inbox (#26)
-- [ ] Inbox tab (signed in): groups "Needs action" (offers waiting for your answer, swaps to confirm), "Active deals", "Chats", "Completed"; empty groups are hidden.
-- [ ] Each row: the other person's username, the game (also after it's reserved or closed), a line (last message, or what's needed), and an unread count; tap opens the chat and the count clears.
-- [ ] The Inbox tab icon shows the total unread (99+ above 99) and updates live; TalkBack reads "Inbox, 3 unread".
-- [ ] No conversations → "No conversations yet" with Find games.
-- [ ] Hebrew: rows and badges mirror.
-
-## Push notifications (#27): v0.5.0 (M4 complete)
-Needs a new dev build only if messaging wasn't in the last one (it is, since #63). Two phones, A and B.
-- [ ] After B's first offer or question (or turning on an alert) the system asks to allow notifications; nothing is asked at launch.
-- [ ] A gets "New offer from B" / "B asked about <game>" / chat messages ("B: text"); several messages from one chat replace each other.
-- [ ] Tapping a push opens that chat (or, for an alert, the game page) from a closed app and from the background.
-- [ ] With the app open, a push shows as a toast instead.
-- [ ] Accept / decline / withdraw / expiry, "Did you swap…?", completed, cancelled and the deal reminders each reach the right person, in their app language.
-- [ ] Settings → Notifications: switching off Messages stops chat pushes but not offers; all kinds start on.
-- [ ] Sign out on a phone → it stops getting that account's pushes.
-
-## Ratings (#36)
-- [ ] After a completed swap the push says "Tap to rate them"; the chat shows "How was the swap with <name>?" with 5 stars and an optional comment; Send is off until a star is picked.
-- [ ] After sending: "Thanks for rating…"; the card doesn't come back. The other trader's profile and owner card show the new average (★ 4.5 (2 ratings)).
-- [ ] No rating card for cancelled, unconfirmed or disputed deals.
-
-## Report and block (#37)
-- [ ] Chat → ⋯ → Report this person → reasons for a person (scam, offensive, spam, didn't show up, other) → sent; a report doc `reporter_user_<id>` appears.
-- [ ] Long-press the other person's message → Report message → reasons for a message → sent. Your own messages can't be reported.
-- [ ] Chat → ⋯ → Block → confirmation → "dana is blocked"; the message bar is replaced by "You blocked dana" with Unblock.
-- [ ] After blocking, each of you stops seeing the other's listings in Search and Home, and new offers or messages between you are refused. Matches between you disappear.
-- [ ] Settings → Blocked users lists them with Unblock; unblocking brings listings back.
-
-## Sharing (#50)
-Needs a new dev build (link config changed) and Hosting deployed (`npx firebase deploy --only hosting,functions -P dev`).
-- [ ] Game page → Share → the share sheet with "<game> (<console>) is up for grabs on WeLoot: https://…/l/<id>"; your own listing says "I'm offering…". My listings → Share too.
-- [ ] Want list → Share my want list → "Looking for: …".
-- [ ] Open the link on a phone with the app: it goes straight to the game page (after OWNER-TODO §10; before that, the landing page's "Open in WeLoot").
-- [ ] Open it in a desktop browser: cover, title, console, condition, "Listed by <username> · <area>", in Hebrew for a Hebrew browser; no notes, phone, address or photos.
-- [ ] Pause or close the listing → the link shows "This listing isn't available anymore".
-
-## Rate limits (#38)
-- [ ] A brand-new account can start 5 conversations a day (config/limits.newAccountConversationsPerDay); the 6th shows "You're doing that a lot. Take a short break…". Accounts older than 7 days get 30.
-- [ ] Sending ~60 messages within 10 minutes, or 40 offers in an hour, hits the same message.
-
-## Deleting an account with open deals (#101)
-- [ ] With two accounts, agree a deal, then delete one account: the other person sees the deal as cancelled and their game is listed again.
-- [ ] With a pending offer, delete either account: the offer shows as declined and leaves "Needs action" in the Inbox.
-- [ ] Sign-up: the terms line mentions a parent's permission for under-18s, in both languages.
-
-## Branding
-- [ ] New build: the home-screen icon is the gold chest on red, also with Android's themed icons on.
-- [ ] Opening the app: chest on dark, then the chest with "WeLoot"; no color flash between them.
-- [ ] Gold buttons, chips, your own chat messages and the "+" have dark text and icons; everything is readable in both languages.
-- [ ] Titles show the storybook font in Hebrew and English, with nothing cut off at larger text sizes.
-
-## Installable Android build
-- [ ] **Build Android app (cloud)** finishes on Expo, and the app installs and opens on a phone.
-- [ ] iPhone, once there is a build: the camera, photo and location permission texts are in the phone's language.
+| #   | Scenario                                                             | Expected                                                    | Checked by       |
+| --- | -------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------- |
+| A1  | Publish without photos                                               | Success screen; the listing shows with its cover            | Auto, Phone      |
+| A2  | Publish is off                                                       | The form says what's missing                                | Auto             |
+| A3  | Double tap on Publish, or a retry after a lost connection            | One listing                                                 | Auto             |
+| A4  | Success → Add photos → two at once → Done                            | Both stay; the listing opens with them                      | Auto, Phone      |
+| A5  | Success → See my listing                                             | The new listing opens                                       | Auto             |
+| A6  | Success → List another game                                          | An empty search; nothing left of the last game              | Auto             |
+| A7  | Later: My listings → Photos → add                                    | The photo joins the others; Done goes back to My listings   | Phone            |
+| A8  | Six photos                                                           | Adding is off                                               | Auto             |
+| A9  | Remove a photo                                                       | Gone at once, on cards too                                  | Auto, Phone      |
+| A10 | Remove the first photo, then add another                             | The new picture shows, not the old one                      | Phone            |
+| A11 | Upload fails (no connection)                                         | It says so; retry or drop it; the listing stays             | Auto, Together   |
+| A12 | Done during an upload                                                | Waits, then leaves                                          | Auto             |
+| A13 | Leave with the phone's back button during an upload                  | The photo still arrives                                     | Together         |
+| A14 | Camera, including refusing the permission                            | The photo is added; a refusal says what to do               | Auto, Together   |
+| A15 | Android closes the app while the camera is open (little memory)      | The listing stays; the photo has to be taken again (known)  | Together         |
+| A16 | Photos on a paused listing                                           | Allowed; only the owner sees them                           | Auto             |
+| A17 | Photos on someone else's, a closed or a missing listing              | Refused by the server                                       | Auto             |
+| A18 | Very large photo, or one with a location inside                      | Made smaller; the location is gone                          | Auto             |
+| A19 | Quick add from an offer                                              | Back to the offer with the new game chosen                  | Auto             |
+| A20 | Hebrew: the whole flow                                               | Right to left, nothing cut off                              | Phone, Together  |
