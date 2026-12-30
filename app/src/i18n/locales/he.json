@@ -544,9 +544,6 @@
       "case": "קופסה",
       "caseYes": "כולל קופסה מקורית",
       "caseNo": "בלי קופסה",
-      "area": "אזור",
-      "listed": "פורסם",
-      "listedOn": "{{date}}",
       "notes": "מהמפרסם",
       "rating": "★ {{avg}} ({{count}} דירוגים)",
       "noRatings": "עדיין אין דירוגים",
@@ -557,8 +554,11 @@
       "coverLabel": "עטיפה של {{title}}",
       "photoLabel": "תמונה {{n}} מתוך {{total}}",
       "photoCount": "{{n}}/{{total}}",
-      "closeness": "קרבה",
-      "matchTitle": "התאמה מושלמת"
+      "matchTitle": "התאמה מושלמת",
+      "distance": "מרחק",
+      "genre": "ז׳אנר",
+      "orTrade": "או החלפה",
+      "listedIn": "{{area}} · פורסם {{date}}"
     }
   },
   "search": {
@@ -568,25 +568,23 @@
     },
     "filters": {
       "button": "סינון",
-      "buttonCount": "סינון ({{count}})",
+      "buttonCount": "סינון, {{count}} פעילים",
       "platform": "קונסולה",
       "any": "הכול",
       "genre": "ז׳אנר",
       "mine": "בשבילך",
-      "wanted": "ברשימת המשאלות שלי",
-      "mode": "החלפה או מכירה",
-      "trade": "להחלפה",
-      "sale": "למכירה",
+      "wanted": "מהסטאש שלי",
+      "mode": "איך",
+      "trade": "החלפה",
+      "sale": "קנייה",
       "condition": "מצב",
-      "price": "מחיר (₪)",
-      "min": "מ־",
-      "max": "עד",
+      "price": "מחיר",
       "priceHint": "סינון לפי מחיר מציג רק מודעות למכירה.",
       "distance": "מרחק",
       "anywhere": "בכל הארץ",
       "distanceNeedsLocation": "כדי לסנן לפי מרחק, בחרו מיקום (בראש המסך).",
       "show": "הצגת תוצאות",
-      "reset": "ניקוי הסינון",
+      "reset": "לנקות הכול",
       "sort": "סדר התוצאות",
       "sortBy": {
         "near": "הכי קרוב",
@@ -594,8 +592,21 @@
         "price": "הכי זול",
         "best": "הכי מתאים"
       },
-      "swappable": "אפשר להחליף במשחק שלי",
-      "withPhotos": "עם תמונות אמיתיות"
+      "swappable": "מתאים להחלפה איתי",
+      "withPhotos": "תמונות אמיתיות",
+      "title": "סינון",
+      "upTo": "עד {{value}}",
+      "anyPrice": "כל מחיר",
+      "conditionHint": "ומעלה",
+      "several": "אפשר כמה",
+      "genresHint": "אפשר לבחור כמה.",
+      "allGenres": "הכול",
+      "showCount": "להציג {{count}} משחקים",
+      "showOne": "להציג משחק אחד",
+      "showNone": "אין כאלה. מה כן יש?",
+      "remove": "להסיר סינון: {{filter}}",
+      "conditionUp": "{{condition}} ומעלה",
+      "sealed": "חדש"
     },
     "recent": {
       "title": "חיפושים אחרונים",
@@ -610,7 +621,8 @@
     "browseAll": "לכל המודעות",
     "browseNearYou": "לכל המודעות לידך",
     "results": {
-      "count": "תוצאות: {{count}}"
+      "count": "{{count}} משחקים",
+      "one": "משחק אחד"
     },
     "empty": {
       "title": "אין מודעות שמתאימות",

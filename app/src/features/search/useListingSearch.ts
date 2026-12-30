@@ -1,5 +1,5 @@
 import { getAnalytics, logEvent } from '@react-native-firebase/analytics';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
   listingFilters,
@@ -42,6 +42,8 @@ export type ListingSearchState =
 
 /** Wait this long after the last keystroke or filter change before searching. */
 export const LISTING_SEARCH_DELAY_MS = 250;
+/** The same while choosing filters: several quick choices make one search (the free plan counts them). */
+export const FILTER_COUNT_DELAY_MS = 600;
 export const LISTINGS_PER_PAGE = 30;
 /**
  * Newest and cheapest are sorted on the device, so all results come at once (still one search). The most Algolia
@@ -92,7 +94,8 @@ async function fetchPage(params: ListingSearchParams, page: number) {
   };
 }
 
-function logSearch(params: ListingSearchParams, total: number) {
+/** Counts a search the user looked at (not every change made while choosing filters). */
+export function logSearch(params: ListingSearchParams, total: number) {
   try {
     const analytics = getAnalytics();
     // No search text: queries can contain anything (PRD §11, no PII in events).
@@ -111,19 +114,27 @@ function logSearch(params: ListingSearchParams, total: number) {
 /**
  * Listing search over the Algolia `listings` index (PRD W4): only active listings, filtered and limited to a
  * distance around the browsing location. Debounced; pages load with `loadMore`. Hits that don't match the record
- * shape are dropped.
+ * shape are dropped. Without `params` it waits.
  */
-export function useListingSearch(params: ListingSearchParams): ListingSearchState {
-  const key = JSON.stringify(params);
+export function useListingSearch(
+  params: ListingSearchParams | null,
+  delayMs = LISTING_SEARCH_DELAY_MS,
+): ListingSearchState {
+  const key = params ? JSON.stringify(params) : '';
   const [pages, setPages] = useState<Pages | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** The page in `pages`. */
+  const loaded = useRef('');
   // `attempt` re-runs a failed page: "Try again", or the end of the list reached again.
   const [wanted, setWanted] = useState({ key: '', page: 0, attempt: 0 });
   const page = wanted.key === key ? wanted.page : 0;
   const attempt = wanted.key === key ? wanted.attempt : 0;
 
   useEffect(() => {
-    if (!isSearchConfigured()) return;
+    if (!isSearchConfigured() || key === '') return;
+    // Only the wait changed (the filter screen closed), and the answer is already here.
+    const wantedPage = `${key}#${page}#${attempt}`;
+    if (loaded.current === wantedPage) return;
     const request: ListingSearchParams = JSON.parse(key);
     let cancelled = false;
     // Only the first page waits for typing to settle; "load more" is fetched at once.
@@ -132,7 +143,7 @@ export function useListingSearch(params: ListingSearchParams): ListingSearchStat
         fetchPage(request, page).then(
           (result) => {
             if (cancelled) return;
-            if (page === 0) logSearch(request, result.total);
+            loaded.current = wantedPage;
             setPages((current) => ({
               key,
               page,
@@ -155,15 +166,16 @@ export function useListingSearch(params: ListingSearchParams): ListingSearchStat
           },
         );
       },
-      page === 0 ? LISTING_SEARCH_DELAY_MS : 0,
+      page === 0 ? delayMs : 0,
     );
     return () => {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [key, page, attempt]);
+  }, [key, page, attempt, delayMs]);
 
   if (!isSearchConfigured()) return { status: 'notConfigured' };
+  if (!params) return { status: 'loading' };
   const current = pages?.key === key ? pages : null;
   if (!current || current.page < page) {
     if (failed === `${key}#${page}`) {

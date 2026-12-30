@@ -110,17 +110,20 @@ describe('listingFilters', () => {
   });
 
   it('combines platform, trade/sale and conditions', () => {
-    expect(listingFilters({ platform: 'switch', mode: 'trade', conditions: ['new_sealed'] })).toBe(
-      'platform:switch AND isForTrade:true AND condition:new_sealed',
-    );
+    expect(
+      listingFilters({ platforms: ['switch'], mode: 'trade', conditions: ['new_sealed'] }),
+    ).toBe('platform:switch AND isForTrade:true AND condition:new_sealed');
     expect(listingFilters({ mode: 'sale', conditions: ['like_new', 'good'] })).toBe(
       'isForSale:true AND (condition:like_new OR condition:good)',
     );
   });
 
   it('filters by genre and by a set of games', () => {
-    expect(listingFilters({ genre: 'rpg', gameIds: [1, 2] })).toBe(
+    expect(listingFilters({ genres: ['rpg'], gameIds: [1, 2] })).toBe(
       'genres:rpg AND (igdbGameId:1 OR igdbGameId:2)',
+    );
+    expect(listingFilters({ platforms: ['ps5', 'switch'], genres: ['rpg', 'puzzle'] })).toBe(
+      '(platform:ps5 OR platform:switch) AND (genres:rpg OR genres:puzzle)',
     );
     expect(listingFilters({ gameIds: [7] })).toBe('igdbGameId:7');
     expect(listingFilters({ gameIds: [] })).toBe('');

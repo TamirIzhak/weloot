@@ -118,8 +118,10 @@ export function toListingRecord(id: string, listing: ListingDoc): ListingRecord 
 
 /** Search tab filters (PRD W4). A price range only matches listings for sale (trade-only ones have no price). */
 export type ListingFilters = {
-  platform?: PlatformKey;
-  genre?: GenreKey;
+  /** Any of these consoles. */
+  platforms?: readonly PlatformKey[];
+  /** Any of these genres. */
+  genres?: readonly GenreKey[];
   /** Only these catalog games (the searcher's want list). */
   gameIds?: readonly number[];
   /** Only these people's games to trade: they want a game of the searcher's. */
@@ -149,17 +151,16 @@ export const MAX_SWAP_PARTNERS = 50;
 /** Algolia `filters` string for listing search, e.g. `platform:ps5 AND isForTrade:true AND NOT userId:u1`. */
 export function listingFilters(filters: ListingFilters): string {
   const parts: string[] = [];
-  if (filters.platform) parts.push(`platform:${filters.platform}`);
-  if (filters.genre) parts.push(`genres:${filters.genre}`);
-  if (filters.gameIds && filters.gameIds.length > 0) {
-    const any = filters.gameIds.map((id) => `igdbGameId:${id}`).join(' OR ');
-    parts.push(filters.gameIds.length > 1 ? `(${any})` : any);
-  }
+  const anyOf = (field: string, values: readonly (string | number)[] = []) => {
+    if (values.length === 0) return;
+    const any = values.map((value) => `${field}:${value}`).join(' OR ');
+    parts.push(values.length > 1 ? `(${any})` : any);
+  };
+  anyOf('platform', filters.platforms);
+  anyOf('genres', filters.genres);
+  anyOf('igdbGameId', filters.gameIds);
   const partners = filters.swapWithUserIds ?? [];
-  if (partners.length > 0) {
-    const any = partners.map((uid) => `userId:${quoted(uid)}`).join(' OR ');
-    parts.push(partners.length > 1 ? `(${any})` : any);
-  }
+  anyOf('userId', partners.map(quoted));
   if (filters.withPhotos) parts.push('hasPhotos:true');
   if (filters.mode === 'trade' || partners.length > 0) parts.push('isForTrade:true');
   const priced = filters.minPriceAgorot !== undefined || filters.maxPriceAgorot !== undefined;
@@ -169,10 +170,7 @@ export function listingFilters(filters: ListingFilters): string {
     const max = filters.maxPriceAgorot ?? Number.MAX_SAFE_INTEGER;
     parts.push(`askingPriceAgorot:${min} TO ${max}`);
   }
-  if (filters.conditions && filters.conditions.length > 0) {
-    const any = filters.conditions.map((c) => `condition:${c}`).join(' OR ');
-    parts.push(filters.conditions.length > 1 ? `(${any})` : any);
-  }
+  anyOf('condition', filters.conditions);
   if (filters.listedAfterMs !== undefined)
     parts.push(`createdAtMs > ${Math.floor(filters.listedAfterMs)}`);
   for (const uid of (filters.excludeUserIds ?? []).slice(0, MAX_EXCLUDED_USERS)) {

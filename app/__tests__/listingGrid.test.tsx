@@ -56,10 +56,10 @@ describe('density', () => {
   it('computes fixed tile and row sizes per density', () => {
     const two = gridLayout(358, 2, 12);
     expect(two.tileWidth).toBe(173);
-    expect(two.rowHeight).toBeCloseTo((173 * 4) / 3 + 80 + 12);
+    expect(two.rowHeight).toBeCloseTo((173 * 4) / 3 + 98 + 12);
     const three = gridLayout(358, 3, 12);
     expect(three.tileHeight).toBeCloseTo((three.tileWidth * 4) / 3);
-    expect(gridLayout(358, 1, 12).tileHeight).toBe(136);
+    expect(gridLayout(358, 1, 12).tileHeight).toBe(148);
   });
 });
 

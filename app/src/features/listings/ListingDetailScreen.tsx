@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState, type ComponentProps } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { distanceKm, findCity, PLATFORMS, type Condition } from '@weloot/shared';
+import { distanceKm, findCity, PLATFORMS } from '@weloot/shared';
 
 import {
   Badge,
@@ -15,9 +15,11 @@ import {
   ConsoleName,
   EmptyState,
   ErrorState,
+  GameIcon,
+  mediumIcon,
   Skeleton,
-  StatBar,
   Text,
+  type GameIconName,
 } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
@@ -41,16 +43,6 @@ import { colors } from '@/theme/tokens';
 
 import { useListing, type Listing } from './useListing';
 import { usePhotoUrls } from './usePhotoUrls';
-
-/** How full the condition bar is, of 10. */
-const CONDITION_LEVEL: Record<Condition, number> = {
-  new_sealed: 10,
-  like_new: 8,
-  good: 6,
-  acceptable: 4,
-};
-/** How full the closeness bar is: a block less for every 10 km, never empty. */
-const closeness = (km: number) => Math.max(1, 10 - Math.floor(km / 10));
 
 /**
  * Game page (PRD W5/§9-C, #19): everything a listing holds, for guests too (photos or cover, condition, case,
@@ -115,17 +107,12 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const city = listing.location.cityId ? findCity(listing.location.cityId) : undefined;
   const area = city?.[language] ?? listing.location.areaName;
   const km = browsing ? Math.max(1, Math.round(distanceKm(browsing, listing.location))) : null;
-  const offer = [
-    listing.isForTrade ? t('listings.form.forTrade') : null,
+  const distance =
+    km === null ? null : t('listings.tile.distance', { km: formatNumber(km, language) });
+  const price =
     listing.isForSale && listing.askingPriceAgorot !== undefined
       ? formatPrice(listing.askingPriceAgorot, language)
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  const listedOn = t('listings.detail.listedOn', {
-    date: formatDate(listing.createdAt.toMillis(), language),
-  });
+      : null;
 
   return (
     <View className="flex-1">
@@ -154,6 +141,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
               )}
             </View>
             <View className="flex-row flex-wrap items-center gap-1.5">
+              <GameIcon name={mediumIcon(listing.platform)} color={colors['text-secondary']} />
               <ConsoleName label={PLATFORMS[listing.platform].label} />
               {listing.hasPhotos ? (
                 <Badge tone="accent" label={t('listings.photos.badge')} />
@@ -162,14 +150,26 @@ function ListingDetail({ listing }: { listing: Listing }) {
                 <Badge tone="warning" label={t(`listings.status.${listing.status}`)} />
               ) : null}
             </View>
-            <Text variant="title" tone="accent" testID="listing-offer">
-              {offer}
-            </Text>
+            <View className="gap-1" testID="listing-offer">
+              {price ? (
+                <Text variant="title" tone="accent">
+                  {price}
+                </Text>
+              ) : null}
+              {listing.isForTrade ? (
+                <View className="flex-row items-center gap-2">
+                  <GameIcon name="trade" size={price ? 20 : 26} />
+                  <Text variant={price ? 'body' : 'title'} tone={price ? 'primary' : 'accent'}>
+                    {t(price ? 'listings.detail.orTrade' : 'listings.form.forTrade')}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
           </View>
 
           {theyWant && listing.isForTrade ? (
             <Card className="flex-row items-center gap-3 border-primary p-4" testID="listing-match">
-              <Ionicons name="swap-horizontal" size={26} color={colors.primary} />
+              <GameIcon name="trade" size={26} />
               <View className="flex-1">
                 <Text variant="subheading" tone="accent">
                   {t('listings.detail.matchTitle')}
@@ -179,27 +179,39 @@ function ListingDetail({ listing }: { listing: Listing }) {
             </Card>
           ) : null}
 
-          <Card className="gap-3 p-4">
-            <StatBar
-              label={t('listings.form.condition')}
-              level={CONDITION_LEVEL[listing.condition]}
-              value={t(`listings.condition.${listing.condition}`)}
-            />
-            {km === null ? null : (
-              <StatBar
-                label={t('listings.detail.closeness')}
-                level={closeness(km)}
-                value={t('listings.tile.distance', { km: formatNumber(km, language) })}
+          <View className="gap-2">
+            <View className="flex-row flex-wrap gap-2.5">
+              <Fact
+                icon={listing.condition}
+                label={t('listings.form.condition')}
+                value={t(`listings.condition.${listing.condition}`)}
               />
-            )}
-            <Fact
-              icon="cube-outline"
-              label={t('listings.detail.case')}
-              value={t(listing.hasCase ? 'listings.detail.caseYes' : 'listings.detail.caseNo')}
-            />
-            <Fact icon="location-outline" label={t('listings.detail.area')} value={area} />
-            <Fact icon="calendar-outline" label={t('listings.detail.listed')} value={listedOn} />
-          </Card>
+              {distance ? (
+                <Fact icon="distance" label={t('listings.detail.distance')} value={distance} />
+              ) : null}
+              {listing.genres[0] ? (
+                <Fact
+                  icon={listing.genres[0]}
+                  label={t('listings.detail.genre')}
+                  value={listing.genres
+                    .slice(0, 2)
+                    .map((genre) => t(`genres.${genre}`))
+                    .join(', ')}
+                />
+              ) : null}
+              <Fact
+                icon="case"
+                label={t('listings.detail.case')}
+                value={t(listing.hasCase ? 'listings.detail.caseYes' : 'listings.detail.caseNo')}
+              />
+            </View>
+            <Text variant="caption" tone="secondary">
+              {t('listings.detail.listedIn', {
+                area,
+                date: formatDate(listing.createdAt.toMillis(), language),
+              })}
+            </Text>
+          </View>
 
           {listing.notes ? (
             <View className="gap-1.5">
@@ -289,6 +301,7 @@ function Openers({ listingId }: { listingId: string }) {
           <Button
             size="lg"
             className="flex-1 px-2"
+            icon={<GameIcon name="trade" size={24} color={colors['on-primary']} />}
             label={t('offers.makeOffer')}
             onPress={() =>
               requireAuth('offer', () =>
@@ -316,26 +329,23 @@ function Openers({ listingId }: { listingId: string }) {
   );
 }
 
-function Fact({
-  icon,
-  label,
-  value,
-}: {
-  icon: ComponentProps<typeof Ionicons>['name'];
-  label: string;
-  value: string;
-}) {
+/** One thing about the game, in a frame: two side by side, or the whole row when it's the last and alone. */
+function Fact({ icon, label, value }: { icon: GameIconName; label: string; value: string }) {
   return (
     <View
-      className="flex-row items-center gap-3"
+      className="min-w-[46%] flex-1 flex-row items-center gap-2.5 rounded-card border-[3px] border-border bg-surface px-3 py-2.5"
       accessible
       accessibilityLabel={`${label}: ${value}`}
     >
-      <Ionicons name={icon} size={18} color={colors['text-muted']} />
-      <Text tone="secondary" className="w-24">
-        {label}
-      </Text>
-      <Text className="flex-1">{value}</Text>
+      <GameIcon name={icon} size={28} />
+      <View className="flex-1">
+        <Text variant="caption" tone="secondary">
+          {label}
+        </Text>
+        <Text className="font-medium" numberOfLines={2}>
+          {value}
+        </Text>
+      </View>
     </View>
   );
 }

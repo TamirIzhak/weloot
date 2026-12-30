@@ -544,9 +544,6 @@
       "case": "Case",
       "caseYes": "Original case included",
       "caseNo": "No case",
-      "area": "Area",
-      "listed": "Listed",
-      "listedOn": "{{date}}",
       "notes": "From the owner",
       "rating": "★ {{avg}} ({{count}} ratings)",
       "noRatings": "No ratings yet",
@@ -557,8 +554,11 @@
       "coverLabel": "Cover of {{title}}",
       "photoLabel": "Photo {{n}} of {{total}}",
       "photoCount": "{{n}}/{{total}}",
-      "closeness": "Nearby",
-      "matchTitle": "A perfect match"
+      "matchTitle": "A perfect match",
+      "distance": "Distance",
+      "genre": "Genre",
+      "orTrade": "or trade",
+      "listedIn": "{{area}} · listed {{date}}"
     }
   },
   "search": {
@@ -568,25 +568,23 @@
     },
     "filters": {
       "button": "Filters",
-      "buttonCount": "Filters ({{count}})",
+      "buttonCount": "Filters, {{count}} on",
       "platform": "Console",
       "any": "Any",
       "genre": "Genre",
       "mine": "For you",
-      "wanted": "On my want list",
-      "mode": "Trade or sale",
+      "wanted": "In my stash",
+      "mode": "How",
       "trade": "Trade",
-      "sale": "For sale",
+      "sale": "Buy",
       "condition": "Condition",
-      "price": "Price (₪)",
-      "min": "From",
-      "max": "Up to",
+      "price": "Price",
       "priceHint": "A price shows only listings for sale.",
       "distance": "Distance",
       "anywhere": "Anywhere",
       "distanceNeedsLocation": "Choose a location (top of the screen) to filter by distance.",
       "show": "Show results",
-      "reset": "Clear filters",
+      "reset": "Clear all",
       "sort": "Sort by",
       "sortBy": {
         "near": "Nearest",
@@ -594,8 +592,21 @@
         "price": "Cheapest",
         "best": "Best match"
       },
-      "swappable": "Can be swapped for my game",
-      "withPhotos": "With real photos"
+      "swappable": "I can swap for it",
+      "withPhotos": "Real photos",
+      "title": "Filters",
+      "upTo": "Up to {{value}}",
+      "anyPrice": "Any price",
+      "conditionHint": "and better",
+      "several": "Pick any",
+      "genresHint": "Pick as many as you like.",
+      "allGenres": "All",
+      "showCount": "Show {{count}} games",
+      "showOne": "Show 1 game",
+      "showNone": "No matches. See what there is",
+      "remove": "Remove filter: {{filter}}",
+      "conditionUp": "{{condition}} or better",
+      "sealed": "New"
     },
     "recent": {
       "title": "Recent searches",
@@ -610,7 +621,8 @@
     "browseAll": "See all listings",
     "browseNearYou": "See all listings near you",
     "results": {
-      "count": "Results: {{count}}"
+      "count": "{{count}} games",
+      "one": "1 game"
     },
     "empty": {
       "title": "No listings match",

@@ -8,13 +8,14 @@ import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { ListingSearchScreen } from '@/features/search/ListingSearchScreen';
 import { MAX_RECENT_SEARCHES, useRecentSearches } from '@/features/search/recentSearches';
 import {
-  activeFilterCount,
+  activeFilters,
   EMPTY_FILTERS,
   parseShekels,
   toListingFilters,
   toTile,
 } from '@/features/search/searchFilters';
 import {
+  FILTER_COUNT_DELAY_MS,
   LISTING_SEARCH_DELAY_MS,
   LISTINGS_PER_PAGE,
   SORTED_RESULTS,
@@ -157,37 +158,46 @@ describe('search filters', () => {
     expect(parseShekels('1,000')).toBe(1000);
   });
 
-  it('counts the filters that are set', () => {
-    expect(activeFilterCount(EMPTY_FILTERS)).toBe(0);
-    expect(
-      activeFilterCount({
-        ...EMPTY_FILTERS,
-        platform: 'ps5',
-        conditions: ['good', 'like_new'],
-        maxShekels: '200',
-        radiusKm: null,
-      }),
-    ).toBe(4);
+  it('lists the filters that are set, each with a way to take it off', () => {
+    expect(activeFilters({ ...EMPTY_FILTERS, sort: 'new' })).toEqual([]);
+    const state = {
+      ...EMPTY_FILTERS,
+      platforms: ['ps5' as const, 'switch' as const],
+      minCondition: 'good' as const,
+      maxShekels: 200,
+      radiusKm: null,
+    };
+    const filters = activeFilters(state);
+    expect(filters.map((f) => f.key)).toEqual(['platforms', 'radius', 'price', 'condition']);
+    expect(filters[0]?.cleared).toEqual({ ...state, platforms: [] });
   });
 
-  it('turns the panel into index filters, in agorot, the range the right way round', () => {
+  it('turns the choices into index filters: any of several, this condition or better', () => {
     expect(
-      toListingFilters({ ...EMPTY_FILTERS, mode: 'sale', minShekels: '300', maxShekels: '100' }, [
-        'me',
-      ]),
+      toListingFilters(
+        {
+          ...EMPTY_FILTERS,
+          platforms: ['switch', 'ps5'],
+          genres: ['rpg', 'puzzle'],
+          minCondition: 'like_new',
+          maxShekels: 150,
+        },
+        ['me'],
+      ),
     ).toEqual({
-      mode: 'sale',
-      minPriceAgorot: 10000,
-      maxPriceAgorot: 30000,
+      platforms: ['ps5', 'switch'],
+      genres: ['puzzle', 'rpg'],
+      conditions: ['new_sealed', 'like_new'],
+      maxPriceAgorot: 15000,
       excludeUserIds: ['me'],
     });
     expect(toListingFilters(EMPTY_FILTERS, [])).toEqual({});
   });
 
-  it('filters by genre and by the want list, once per game', () => {
-    const state = { ...EMPTY_FILTERS, genre: 'rpg' as const, wanted: true };
-    expect(activeFilterCount(state)).toBe(2);
-    expect(toListingFilters(state, [], [9, 3, 9])).toEqual({ genre: 'rpg', gameIds: [3, 9] });
+  it('filters by the want list, once per game', () => {
+    expect(toListingFilters({ ...EMPTY_FILTERS, wanted: true }, [], [9, 3, 9])).toEqual({
+      gameIds: [3, 9],
+    });
   });
 
   it('shows a hit with its area in the reader’s language and the distance', () => {
@@ -245,7 +255,7 @@ describe('Search tab', () => {
       { indexName: 'listings', query: 'elden', page: 0, hitsPerPage: LISTINGS_PER_PAGE },
     ]);
     expect(screen.getByTestId('listing-tile-l1')).toBeTruthy();
-    expect(screen.getByText('Results: 1')).toBeTruthy();
+    expect(screen.getByText('1 game')).toBeTruthy();
     expect(mockLogEvent).toHaveBeenCalledWith({}, 'search_performed', {
       has_query: true,
       filtered: false,
@@ -314,9 +324,13 @@ describe('Search tab', () => {
     await drag(slider, 0, 300);
     await fireEvent.press(screen.getByTestId('filter-platform-switch'));
     await fireEvent.press(screen.getByTestId('filter-condition-new_sealed'));
-    await fireEvent.changeText(screen.getByTestId('filter-price-max'), '200');
-    expect(screen.getByText('Filters (4)')).toBeTruthy();
+    // The fourth of six stops: up to ₪200.
+    const price = screen.getByTestId('filter-price');
+    await fireEvent(price, 'layout', { nativeEvent: { layout: { width: 300 } } });
+    await drag(price, 290, 190);
+    expect(screen.getByTestId('filter-price-value').props.children).toBe('Up to ₪200');
     await fireEvent.press(screen.getByTestId('filters-done'));
+    expect(screen.getByTestId('filter-count')).toHaveTextContent('4');
     await settle();
     const last = listingRequests().at(-1)!;
     expect(last).not.toHaveProperty('aroundRadius');
@@ -366,12 +380,13 @@ describe('Search tab', () => {
       ]),
     );
     await render(<ListingSearchScreen />);
-    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
-    await fireEvent.press(screen.getByTestId('filter-sort-price'));
-    await fireEvent.press(screen.getByTestId('filters-done'));
+    await fireEvent.press(screen.getByTestId('search-browse-all'));
     await settle();
-    expect(listingRequests()).toHaveLength(1);
-    expect(listingRequests()[0]).toMatchObject({
+    await fireEvent.press(screen.getByTestId('search-sort'));
+    await fireEvent.press(screen.getByTestId('filter-sort-price'));
+    await settle();
+    expect(listingRequests()).toHaveLength(2);
+    expect(listingRequests()[1]).toMatchObject({
       hitsPerPage: SORTED_RESULTS,
       filters: expect.stringContaining('isForSale:true'),
     });
@@ -379,12 +394,38 @@ describe('Search tab', () => {
     expect(tiles).toEqual(['listing-tile-cheap', 'listing-tile-dear']);
   });
 
+  it('says how many games match, in the same search as the results, and takes filters off', async () => {
+    mockSearch.mockResolvedValue(page([RECORD], { nbHits: 9 }));
+    await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    // Nothing chosen: nothing searched.
+    expect(screen.getByText('Show results')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('filter-platform-ps5'));
+    await fireEvent.press(screen.getByTestId('filter-platform-switch'));
+    await act(async () => {
+      jest.advanceTimersByTime(FILTER_COUNT_DELAY_MS);
+    });
+    expect(screen.getByText('Show 9 games')).toBeTruthy();
+    expect(mockLogEvent).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('filters-done'));
+    await settle();
+    expect(listingRequests()).toHaveLength(1);
+    expect(listingRequests()[0]).toMatchObject({ filters: '(platform:ps5 OR platform:switch)' });
+    expect(mockLogEvent).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('9 games')).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Remove filter: PS5, Switch'));
+    expect(screen.queryByTestId('active-filters')).toBeNull();
+  });
+
   it('explores by genre and by the want list', async () => {
     mockAuthState = { status: 'signedIn', user: { uid: 'me' } };
     mockSettings = { status: 'ready', settings: { blockedUserIds: [], searchRadiusKm: 10 } };
     await render(<ListingSearchScreen />);
     await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    await fireEvent.press(screen.getByTestId('filter-genres-open'));
     await fireEvent.press(screen.getByTestId('filter-genre-rpg'));
+    await fireEvent.press(screen.getByTestId('genres-back'));
     await fireEvent.press(screen.getByTestId('filter-wanted'));
     await fireEvent.press(screen.getByTestId('filters-done'));
     await settle();
