@@ -16,6 +16,7 @@ import {
   ToastProvider,
   useToast,
 } from '@/components';
+import { textClasses } from '@/components/Text';
 
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -215,5 +216,22 @@ describe('AppErrorBoundary', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(retry).toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('textClasses', () => {
+  it('uses the variant and tone by default', () => {
+    expect(textClasses('caption', 'muted')).toBe(
+      'font-sans text-[13px] leading-[18px] text-text-muted',
+    );
+  });
+
+  it('drops a default the caller overrides, so only one class sets each thing', () => {
+    expect(textClasses('label', 'primary', 'text-on-primary')).toBe(
+      'font-medium text-[14px] leading-[20px] text-on-primary',
+    );
+    expect(textClasses('title', 'accent', 'text-[44px] leading-[56px] text-center')).toBe(
+      'font-display text-accent text-[44px] leading-[56px] text-center',
+    );
   });
 });
