@@ -8,7 +8,7 @@ on:
       job:
         description: What to do
         type: choice
-        options: [check, load-games]
+        options: [check, load-games, app-build]
         default: check
 
 permissions:
@@ -26,7 +26,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Show the last app build
+        if: inputs.job == 'app-build'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node scripts/dev-jobs/app-build.js
       - name: Sign in to the dev project
+        if: inputs.job != 'app-build'
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
         run: |
@@ -36,6 +42,7 @@ jobs:
           fi
           gcloud auth activate-service-account --key-file=<(printf '%s' "$SERVICE_ACCOUNT") --quiet
       - name: Run the job
+        if: inputs.job != 'app-build'
         env:
           JOB: ${{ inputs.job }}
           ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
