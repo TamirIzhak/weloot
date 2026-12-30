@@ -106,4 +106,16 @@ describe('unregisterPush', () => {
     await push.unregisterPush();
     expect(mockCall).toHaveBeenCalledWith('unregisterPushToken', { token: 'device-token' });
   });
+
+  it('lets go after a few seconds when the server doesn’t answer', async () => {
+    jest.useFakeTimers();
+    mockCall.mockReturnValueOnce(new Promise(() => undefined));
+    const done = jest.fn();
+    void push.unregisterPush().then(done);
+    await jest.advanceTimersByTimeAsync(push.UNREGISTER_WAIT_MS - 1);
+    expect(done).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(done).toHaveBeenCalled();
+    jest.useRealTimers();
+  });
 });

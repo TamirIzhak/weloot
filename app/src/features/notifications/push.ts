@@ -56,16 +56,29 @@ export async function registerForPush(ask: boolean): Promise<boolean> {
   }
 }
 
-/** Before signing out: this device stops getting the account's pushes. */
+/** The longest signing out waits for the account to forget this device. */
+export const UNREGISTER_WAIT_MS = 5000;
+
+/**
+ * Before signing out: this device stops getting the account's pushes. The device's own token is dropped too, so that
+ * holds even when the server can't be reached. Never throws, and never holds up signing out for long.
+ */
 export async function unregisterPush(): Promise<void> {
-  try {
-    const messaging = getMessaging();
-    const token = await getToken(messaging);
-    await callable('unregisterPushToken')({ token });
-    await deleteToken(messaging);
-  } catch {
-    // Signing out never waits on this.
-  }
+  const messaging = getMessaging();
+  const forget = async () => {
+    try {
+      await callable('unregisterPushToken')({ token: await getToken(messaging) });
+    } catch {
+      // Dropping the token below is enough.
+    }
+    await deleteToken(messaging).catch(() => undefined);
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const enough = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, UNREGISTER_WAIT_MS);
+  });
+  await Promise.race([forget(), enough]);
+  clearTimeout(timer);
 }
 
 /** Keeps the registration current when the push service rotates this device's token. */
