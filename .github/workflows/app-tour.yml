@@ -1,7 +1,7 @@
 name: App tour
 
-# Installs the latest finished WeLoot Dev build on a virtual Android phone, taps through it as a guest and saves
-# screenshots (docs/CLOUD.md). The results are public: test data only, never a real account.
+# Installs the latest finished WeLoot Dev build on a virtual Android phone, taps through it as a guest and with a
+# test account, and saves screenshots (docs/CLOUD.md). The results are public: test data only, never a real account.
 on:
   workflow_dispatch:
   push:
@@ -16,6 +16,10 @@ concurrency:
 
 jobs:
   tour:
+    strategy:
+      fail-fast: false
+      matrix:
+        tour: [guest, account]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -26,6 +30,14 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: node scripts/app-tour/download.js "$RUNNER_TEMP/app.apk"
+      - name: Find a test account
+        if: matrix.tour == 'account'
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
+        run: |
+          gcloud auth activate-service-account --key-file=<(printf '%s' "$SERVICE_ACCOUNT") --quiet
+          ACCESS_TOKEN=$(gcloud auth print-access-token) node scripts/app-tour/robots.js
+          gcloud auth revoke --all --quiet
       - name: Start a virtual phone
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
@@ -47,10 +59,17 @@ jobs:
       - name: Tour
         run: |
           adb install -r "$RUNNER_TEMP/app.apk"
-          node scripts/app-tour/tour.js tour
+          node scripts/app-tour/tour.js ${{ matrix.tour }} tour
+      - name: Small copies of the screenshots
+        if: always()
+        run: |
+          command -v convert >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null; }
+          for shot in tour/*.png; do
+            echo "SHOT $(basename "$shot" .png) $(convert "$shot" -resize 420x -quality 55 jpg:- | base64 -w0)"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tour
+          name: tour-${{ matrix.tour }}
           path: tour
           retention-days: 7
