@@ -23,7 +23,13 @@ function elements() {
   return [...xml.matchAll(/<node [^>]*>/g)].map(([node]) => {
     const get = (name) => node.match(new RegExp(` ${name}="([^"]*)"`))?.[1] ?? '';
     const [x1, y1, x2, y2] = (get('bounds').match(/\d+/g) ?? [0, 0, 0, 0]).map(Number);
-    return { id: get('resource-id'), text: get('text'), x: (x1 + x2) >> 1, y: (y1 + y2) >> 1 };
+    return {
+      id: get('resource-id'),
+      text: get('text'),
+      x: (x1 + x2) >> 1,
+      y: (y1 + y2) >> 1,
+      top: y1,
+    };
   });
 }
 
@@ -62,11 +68,17 @@ async function search(text) {
   await type('search-input', text);
   key(66);
 }
-/** Scrolls down until something is on screen. */
+/** Whether the tab bar or its raised + covers an element: a tap there would open another tab. */
+function isCovered({ y }) {
+  const bar = elements().find((e) => e.id === 'tab-bar');
+  return bar !== undefined && y > bar.top - 110;
+}
+/** Scrolls down until something is on screen, clear of the tab bar. */
 async function scrollTo(target) {
   hideKeyboard();
   for (let i = 0; i < 8; i++) {
-    if (await isOpen(target, 2)) return;
+    const element = await find(target, 2).catch(() => null);
+    if (element && !isCovered(element)) return;
     adb('shell', 'input', 'swipe', '540', '1500', '540', '800', '400');
     await sleep(700);
   }
