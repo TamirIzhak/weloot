@@ -90,3 +90,14 @@ export function distanceKm(
 
 /** Search radius for a new user until they change it in Settings (PRD §9-D). */
 export const DEFAULT_SEARCH_RADIUS_KM = 25;
+/** Stops on the distance bar (Settings and search filters). */
+export const RADIUS_STOPS_KM: readonly number[] = [5, 10, 15, 20, 25, 30, 40, 50, 75, 100];
+
+/** The stop closest to a distance: stored values can be any whole km. */
+export function nearestRadiusStop(km: number): number {
+  return RADIUS_STOPS_KM.reduce(
+    (best, stop, i) =>
+      Math.abs(stop - km) < Math.abs((RADIUS_STOPS_KM[best] ?? Infinity) - km) ? i : best,
+    0,
+  );
+}

@@ -50,6 +50,15 @@
     },
     "newForYou": {
       "title": "חדש בשבילך"
+    },
+    "categories": {
+      "ps5": "משחקי PS5",
+      "switch": "משחקי Nintendo Switch",
+      "bargains": "עד ₪100",
+      "xboxSeries": "משחקי Xbox Series X|S",
+      "sealed": "חדשים באריזה",
+      "ps4": "משחקי PS4",
+      "xboxOne": "משחקי Xbox One"
     }
   },
   "kitchenSink": {

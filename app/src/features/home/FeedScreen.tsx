@@ -13,11 +13,19 @@ import { currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { MATCHES_SHOWN } from './homeData';
-import { useMatchFeed, useNewNearYou, type FeedKind, type MatchFeed } from './feeds';
+import {
+  useCategoryFeed,
+  useMatchFeed,
+  useNewNearYou,
+  type Category,
+  type FeedKind,
+  type MatchFeed,
+} from './feeds';
 
 /** "See all" from a Home carousel (PRD W3): the full list in the adaptive grid. */
 export function FeedScreen({ kind }: { kind: FeedKind }) {
-  return kind === 'new' ? <NewFeed /> : <MatchList kind={kind} />;
+  if (kind === 'perfect' || kind === 'wanted') return <MatchList kind={kind} />;
+  return kind === 'new' ? <NewFeed /> : <CategoryFeed category={kind} />;
 }
 
 function Grid({
@@ -82,9 +90,16 @@ function MatchList({ kind }: { kind: MatchFeed }) {
 }
 
 function NewFeed() {
+  return <SearchFeed {...useNewNearYou()} />;
+}
+
+function CategoryFeed({ category }: { category: Category }) {
+  return <SearchFeed {...useCategoryFeed(category)} />;
+}
+
+function SearchFeed({ search, pending, browsing }: ReturnType<typeof useNewNearYou>) {
   const { t } = useTranslation();
   const language = currentLanguage();
-  const { search, pending, browsing } = useNewNearYou();
   if (pending || search.status === 'loading') {
     return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
   }

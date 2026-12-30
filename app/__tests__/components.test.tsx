@@ -12,6 +12,7 @@ import {
   ErrorState,
   Input,
   Skeleton,
+  stopAt,
   Text,
   ToastProvider,
   useToast,
@@ -233,5 +234,17 @@ describe('textClasses', () => {
     expect(textClasses('title', 'accent', 'text-[44px] leading-[56px] text-center')).toBe(
       'font-display text-accent text-[44px] leading-[56px] text-center',
     );
+  });
+});
+
+describe('stopAt', () => {
+  it('snaps to the nearest stop, from the right in Hebrew', () => {
+    expect(stopAt(0, 100, 5, false)).toBe(0);
+    expect(stopAt(30, 100, 5, false)).toBe(1);
+    expect(stopAt(-20, 100, 5, false)).toBe(0);
+    expect(stopAt(140, 100, 5, false)).toBe(4);
+    expect(stopAt(100, 100, 5, true)).toBe(0);
+    expect(stopAt(0, 100, 5, true)).toBe(4);
+    expect(stopAt(50, 0, 5, false)).toBe(0);
   });
 });

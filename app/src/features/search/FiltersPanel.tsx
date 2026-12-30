@@ -2,12 +2,19 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { CONDITIONS, PLATFORM_KEYS, PLATFORMS, type Condition } from '@weloot/shared';
+import {
+  CONDITIONS,
+  nearestRadiusStop,
+  PLATFORM_KEYS,
+  PLATFORMS,
+  RADIUS_STOPS_KM,
+  type Condition,
+} from '@weloot/shared';
 
-import { Button, Chip, Input, Text } from '@/components';
+import { Button, Chip, Input, StepSlider, Text } from '@/components';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 
-import { DISTANCE_OPTIONS_KM, EMPTY_FILTERS, type SearchFilterState } from './searchFilters';
+import { EMPTY_FILTERS, type SearchFilterState } from './searchFilters';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -131,17 +138,17 @@ export function FiltersPanel({
         </Text>
       </View>
       {hasLocation ? (
-        <Section title={t('search.filters.distance')}>
-          {DISTANCE_OPTIONS_KM.map((km) => (
-            <Chip
-              key={km ?? 'any'}
-              label={km === null ? t('search.filters.anywhere') : t('common.km', { value: km })}
-              selected={radius === km}
-              onPress={() => set({ radiusKm: km })}
-              testID={`filter-distance-${km ?? 'any'}`}
-            />
-          ))}
-        </Section>
+        <StepSlider
+          label={t('search.filters.distance')}
+          stops={[
+            ...RADIUS_STOPS_KM.map((km) => t('common.km', { value: km })),
+            t('search.filters.anywhere'),
+          ]}
+          index={radius === null ? RADIUS_STOPS_KM.length : nearestRadiusStop(radius)}
+          // Past the last distance: anywhere in Israel.
+          onChange={(i) => set({ radiusKm: RADIUS_STOPS_KM[i] ?? null })}
+          testID="filter-distance"
+        />
       ) : (
         <Text variant="caption" tone="muted">
           {t('search.filters.distanceNeedsLocation')}

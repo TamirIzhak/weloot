@@ -1,8 +1,11 @@
 import { useState } from 'react';
 
+import type { ListingFilters, ListingRecord } from '@weloot/shared';
+
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { listingToTile } from '@/features/listings/tileData';
+import { toTile } from '@/features/search/searchFilters';
 import { useListingSearch } from '@/features/search/useListingSearch';
 import { useViewer } from '@/features/search/useViewer';
 import { currentLanguage } from '@/i18n';
@@ -10,8 +13,38 @@ import { currentLanguage } from '@/i18n';
 import { useListingsByIds, useMatches } from './homeData';
 
 export type MatchFeed = 'perfect' | 'wanted';
-export type FeedKind = MatchFeed | 'new';
-export const FEED_KINDS: readonly FeedKind[] = ['perfect', 'wanted', 'new'];
+
+/**
+ * Home's categories, in display order: listings that match `filters`, nearest first, from anywhere in Israel. Facts
+ * about real listings only (PRD §1.2): "hot" or "trending" needs real demand data first.
+ */
+export const CATEGORIES = {
+  ps5: { platform: 'ps5' },
+  switch: { platform: 'switch' },
+  bargains: { maxPriceAgorot: 100_00 },
+  xboxSeries: { platform: 'xbox_series' },
+  sealed: { conditions: ['new_sealed'] },
+  ps4: { platform: 'ps4' },
+  xboxOne: { platform: 'xbox_one' },
+} as const satisfies Record<string, ListingFilters>;
+export type Category = keyof typeof CATEGORIES;
+export const CATEGORY_KINDS = Object.keys(CATEGORIES) as Category[];
+
+export type FeedKind = MatchFeed | 'new' | Category;
+export const FEED_KINDS: readonly FeedKind[] = ['perfect', 'wanted', 'new', ...CATEGORY_KINDS];
+/** Titles of the feeds that search (Home rows and their "See all"). */
+export const FEED_TITLE_KEYS: Record<FeedKind, string> = {
+  perfect: 'home.perfect.title',
+  wanted: 'home.wanted.title',
+  new: 'home.new.title',
+  ps5: 'home.categories.ps5',
+  switch: 'home.categories.switch',
+  bargains: 'home.categories.bargains',
+  xboxSeries: 'home.categories.xboxSeries',
+  sealed: 'home.categories.sealed',
+  ps4: 'home.categories.ps4',
+  xboxOne: 'home.categories.xboxOne',
+};
 
 /** How far back "New near you" looks. */
 export const NEW_LISTING_DAYS = 14;
@@ -60,4 +93,60 @@ export function useNewNearYou() {
     area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: viewer.radiusKm } : null,
   });
   return { search, pending: viewer.pending, browsing };
+}
+
+function useExcluded() {
+  const viewer = useViewer();
+  return { excludeUserIds: [...viewer.excludedUserIds].sort(), pending: viewer.pending };
+}
+
+/** One category in full, nearest first ("See all"). */
+export function useCategoryFeed(category: Category) {
+  const { excludeUserIds, pending } = useExcluded();
+  const browsing = useBrowsingLocation((s) => s.location);
+  const search = useListingSearch({
+    query: '',
+    filters: { ...CATEGORIES[category], excludeUserIds },
+    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
+  });
+  return { search, pending, browsing };
+}
+
+/** Listings loaded to fill all of Home's categories. */
+export const CATEGORY_POOL = 100;
+/** Keeps Home light: the first categories with enough listings. */
+export const MAX_CATEGORY_ROWS = 5;
+/** Fewer listings than this don't make a row. */
+export const MIN_CATEGORY_LISTINGS = 2;
+
+/** Whether a listing is in a category: the same rules as `listingFilters` for the filters used above. */
+export function inCategory(hit: ListingRecord, category: Category): boolean {
+  const { platform, maxPriceAgorot, conditions }: ListingFilters = CATEGORIES[category];
+  if (platform && hit.platform !== platform) return false;
+  if (conditions && !conditions.includes(hit.condition)) return false;
+  if (maxPriceAgorot === undefined) return true;
+  return hit.isForSale && (hit.askingPriceAgorot ?? Infinity) <= maxPriceAgorot;
+}
+
+/**
+ * Home's category rows from **one** search, split on the phone: a search per row would use up Algolia's monthly
+ * allowance seven times as fast (docs/COSTS.md). `null` while loading; a failed search shows no rows.
+ */
+export function useCategoryRows(max: number) {
+  const { excludeUserIds, pending } = useExcluded();
+  const browsing = useBrowsingLocation((s) => s.location);
+  const search = useListingSearch({
+    query: '',
+    filters: { excludeUserIds },
+    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
+    perPage: CATEGORY_POOL,
+  });
+  if (pending || search.status === 'loading') return null;
+  if (search.status !== 'ready') return [];
+  const language = currentLanguage();
+  return CATEGORY_KINDS.flatMap((category) => {
+    const hits = search.hits.filter((hit) => inCategory(hit, category));
+    if (hits.length < MIN_CATEGORY_LISTINGS) return [];
+    return [{ category, items: hits.slice(0, max).map((hit) => toTile(hit, browsing, language)) }];
+  }).slice(0, MAX_CATEGORY_ROWS);
 }

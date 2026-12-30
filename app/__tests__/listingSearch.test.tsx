@@ -194,6 +194,14 @@ describe('recent searches', () => {
   });
 });
 
+/** One finger on a bar that starts 20 points into the page. */
+async function drag(bar: Parameters<typeof fireEvent>[0], from: number, to: number) {
+  const touch = (x: number) => ({ nativeEvent: { locationX: x, pageX: x + 20 } });
+  await fireEvent(bar, 'responderGrant', touch(from));
+  await fireEvent(bar, 'responderMove', touch(to));
+  await fireEvent(bar, 'responderRelease', touch(to));
+}
+
 describe('Search tab', () => {
   it('shows recent searches and real popular games when nothing is typed', async () => {
     useRecentSearches.setState({ queries: ['Mario Kart'] });
@@ -282,7 +290,10 @@ describe('Search tab', () => {
     ).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('search-filters-toggle'));
-    await fireEvent.press(screen.getByTestId('filter-distance-any'));
+    // Drag from the start of the bar to its end: anywhere.
+    const slider = screen.getByTestId('filter-distance');
+    await fireEvent(slider, 'layout', { nativeEvent: { layout: { width: 300 } } });
+    await drag(slider, 0, 300);
     await fireEvent.press(screen.getByTestId('filter-platform-switch'));
     await fireEvent.press(screen.getByTestId('filter-condition-new_sealed'));
     await fireEvent.changeText(screen.getByTestId('filter-price-max'), '200');
