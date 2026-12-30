@@ -318,7 +318,9 @@ function BestSwap({ tile, onOpen }: { tile: MatchTile; onOpen: () => void }) {
           />
         </Pressable>
         <Text variant="caption" tone="secondary" className="text-center">
-          {[t('home.swap.why'), distance].filter(Boolean).join(' · ')}
+          {[t('home.swap.why'), tile.areaName && isolate(tile.areaName), distance]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
         <Button
           size="lg"
