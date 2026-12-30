@@ -1,6 +1,6 @@
 import * as Location from 'expo-location';
 
-import { distanceKm, nearestCity, searchCities, type City } from '@weloot/shared';
+import { cityInAddress, distanceKm, nearestCity, searchCities, type City } from '@weloot/shared';
 
 // Device location and geocoding, all on the device (Android/iOS platform geocoders via expo-location): no address
 // is sent to a third-party API by the app.
@@ -58,10 +58,16 @@ export async function describePoint(point: Point): Promise<{ address: string; ci
   return { address, city };
 }
 
-/** Finds a typed address in Israel; null when nothing (in Israel) matches. */
+/**
+ * Finds a typed address in Israel; null when nothing (in Israel) matches. Android's geocoder refuses to run without
+ * location permission, and some phones have none: then the center of the locality in the address is used. Listings
+ * only show the area, so typing an address never needs the permission.
+ */
 export async function findAddress(text: string): Promise<Point | null> {
   const query = /israel|ישראל/i.test(text) ? text : `${text}, Israel`;
   const hits = await Location.geocodeAsync(query).catch(() => []);
   const hit = hits.map((h) => ({ lat: h.latitude, lng: h.longitude })).find(inIsrael);
-  return hit ?? null;
+  if (hit) return hit;
+  const city = cityInAddress(text);
+  return city ? { lat: city.lat, lng: city.lng } : null;
 }

@@ -91,3 +91,35 @@ export function searchCities(query: string, language: 'en' | 'he'): City[] {
   }
   return tiers.flat();
 }
+
+/** Names an address may use for a locality: the full name, or the part before or after the dash ("Tel Aviv - Yafo"). */
+const BY_NAME = new Map<string, City>();
+for (const city of CITIES) {
+  for (const name of [city.he, city.en]) {
+    for (const part of [name, ...name.split(' - ')]) {
+      const key = normalize(part);
+      if (key !== '' && !BY_NAME.has(key)) BY_NAME.set(key, city); // Larger places come first.
+    }
+  }
+}
+
+/**
+ * The locality a typed address ends with ("Dizengoff 50, Tel Aviv", "הרצל 5 חיפה"), or undefined. The last part
+ * wins, so a street named after a city doesn't.
+ */
+export function cityInAddress(address: string): City | undefined {
+  const parts = address
+    .split(/[,\n]/)
+    .map((part) => part.trim())
+    .filter((part) => part !== '' && !/^(israel|ישראל)$/i.test(part))
+    .reverse();
+  for (const part of parts) {
+    const words = part.split(/\s+/);
+    for (let i = 0; i < words.length; i++) {
+      const name = words.slice(i).join(' ');
+      const city = /\d/.test(name) ? undefined : BY_NAME.get(normalize(name));
+      if (city) return city;
+    }
+  }
+  return undefined;
+}
