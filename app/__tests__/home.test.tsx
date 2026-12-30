@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -8,7 +8,14 @@ import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 const mockGetDoc = jest.fn();
 const mockPush = jest.fn();
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: () => undefined,
+}));
+let mockWants: unknown[] = [];
+jest.mock('@/features/wantlist/wantlistApi', () => ({
+  useWantlist: () => ({ status: 'ready', items: mockWants }),
+}));
 
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
@@ -32,13 +39,12 @@ const SAFE_AREA = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 
-function renderHome(ui: ReactElement = <Home />) {
-  return render(
-    <SafeAreaProvider initialMetrics={SAFE_AREA}>
-      <TabBarVisibilityProvider>{ui}</TabBarVisibilityProvider>
-    </SafeAreaProvider>,
-  );
-}
+const wrap = (ui: ReactElement) => (
+  <SafeAreaProvider initialMetrics={SAFE_AREA}>
+    <TabBarVisibilityProvider>{ui}</TabBarVisibilityProvider>
+  </SafeAreaProvider>
+);
+const renderHome = (ui: ReactElement = <Home />) => render(wrap(ui));
 
 describe('Home tab', () => {
   beforeEach(() => {
@@ -53,7 +59,7 @@ describe('Home tab', () => {
     expect(screen.getByTestId('home-feed')).toBeTruthy();
   });
 
-  it('opens the want list from the heart, for signed-in users only', async () => {
+  it('opens the stash from the chest, for signed-in users only', async () => {
     mockUid = undefined;
     const guest = await renderHome();
     expect(screen.queryByTestId('home-wantlist')).toBeNull();
@@ -66,6 +72,26 @@ describe('Home tab', () => {
       params: { section: 'wantlist' },
     });
     mockUid = undefined;
+  });
+
+  it('shows how many games are in the stash, and nothing for an empty one', async () => {
+    mockUid = 'me';
+    mockWants = [];
+    const page = await renderHome();
+    expect(screen.queryByTestId('stash-count')).toBeNull();
+    mockWants = [{}, {}, {}];
+    await act(async () => page.rerender(wrap(<Home />)));
+    expect(screen.getByTestId('stash-count')).toHaveTextContent('3');
+    mockUid = undefined;
+  });
+
+  it('opens Search ready to type from the search box', async () => {
+    await renderHome();
+    await fireEvent.press(screen.getByTestId('home-search'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/search',
+      params: { type: expect.any(String) },
+    });
   });
 
   it('shows a successful Firestore read in development', async () => {

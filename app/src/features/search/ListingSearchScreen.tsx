@@ -2,7 +2,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  View,
+  type TextInputInstance,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { ListingFilters, ListingSort, PlatformKey } from '@weloot/shared';
@@ -48,12 +54,19 @@ import { useViewer } from './useViewer';
  * condition, price, distance from the browsing location) and results in the adaptive grid. An empty query with no
  * filters shows recent searches and popular games. The searcher's own and blocked users' listings never show.
  */
-export function ListingSearchScreen() {
+export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const { t } = useTranslation();
   const viewer = useViewer();
   const browsing = useBrowsingLocation((s) => s.location);
   const addRecent = useRecentSearches((s) => s.add);
 
+  const input = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (!typeRequest) return;
+    // Once the tab is in front: the keyboard doesn't open for a screen still on its way.
+    const timer = setTimeout(() => input.current?.focus(), 150);
+    return () => clearTimeout(timer);
+  }, [typeRequest]);
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<SearchFilterState>(EMPTY_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -100,6 +113,7 @@ export function ListingSearchScreen() {
         </View>
         <View className="flex-row items-center gap-2.5">
           <Input
+            ref={input}
             hideLabel
             label={t('search.input.label')}
             placeholder={t('search.input.placeholder')}
@@ -261,6 +275,7 @@ function Results({
           <WantChest
             wanted={want.isWanted(item.igdbGameId, item.platform)}
             title={item.gameTitle}
+            coverImageId={item.coverImageId}
             onPress={() =>
               want.toggle({
                 igdbGameId: item.igdbGameId,

@@ -3,6 +3,8 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
+import type { PlatformKey } from '@weloot/shared';
+
 import { EmptyState, ErrorState } from '@/components';
 import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
@@ -23,9 +25,13 @@ import {
 } from './feeds';
 
 /** "See all" from a Home carousel (PRD W3): the full list in the adaptive grid. */
-export function FeedScreen({ kind }: { kind: FeedKind }) {
+export function FeedScreen({ kind, platform }: { kind: FeedKind; platform?: PlatformKey }) {
   if (kind === 'perfect' || kind === 'wanted') return <MatchList kind={kind} />;
-  return kind === 'new' ? <NewFeed /> : <CategoryFeed category={kind} />;
+  return kind === 'new' ? (
+    <NewFeed platform={platform} />
+  ) : (
+    <CategoryFeed category={kind} platform={platform} />
+  );
 }
 
 function Grid({
@@ -63,6 +69,7 @@ function Grid({
           <WantChest
             wanted={want.isWanted(item.igdbGameId, item.platform)}
             title={item.gameTitle}
+            coverImageId={item.coverImageId}
             onPress={() =>
               want.toggle({
                 igdbGameId: item.igdbGameId,
@@ -89,15 +96,21 @@ function MatchList({ kind }: { kind: MatchFeed }) {
   return <Grid items={items} />;
 }
 
-function NewFeed() {
-  return <SearchFeed {...useNewNearYou()} />;
+function NewFeed({ platform }: { platform: PlatformKey | undefined }) {
+  return <SearchFeed {...useNewNearYou(platform)} />;
 }
 
-function CategoryFeed({ category }: { category: Category }) {
-  return <SearchFeed {...useCategoryFeed(category)} />;
+function CategoryFeed({
+  category,
+  platform,
+}: {
+  category: Category;
+  platform: PlatformKey | undefined;
+}) {
+  return <SearchFeed {...useCategoryFeed(category, platform)} />;
 }
 
-function SearchFeed({ search, pending, browsing }: ReturnType<typeof useNewNearYou>) {
+function SearchFeed({ search, pending, browsing }: ReturnType<typeof useCategoryFeed>) {
   const { t } = useTranslation();
   const language = currentLanguage();
   if (pending || search.status === 'loading') {

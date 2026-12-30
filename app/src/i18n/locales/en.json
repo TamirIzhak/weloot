@@ -18,7 +18,6 @@
     "message": "Try again. If it keeps happening, contact support from Settings."
   },
   "home": {
-    "stash": "Stash",
     "kitchenSink": "Component kitchen sink",
     "seeAll": "All",
     "listGame": "List a game",
@@ -26,44 +25,61 @@
       "title": "Perfect matches"
     },
     "wanted": {
-      "title": "Has games you want",
-      "empty": "Add games to your want list and we’ll show who has them.",
-      "buildWantlist": "Find games to want"
+      "title": "Has games you want"
     },
     "new": {
-      "title": "Dropped near you",
-      "titleAnywhere": "Just dropped",
+      "title": "New near you",
+      "titleAnywhere": "New",
       "empty": "Nothing new nearby yet. Be the first: list a game you’ve finished."
     },
     "wantedNear": {
       "title": "Wanted near you",
-      "line": "{{count}} near you want {{title}} ({{platform}})",
-      "empty": "No one nearby wants your listed games yet. More listings, more chances.",
-      "needsLocation": "Choose your location to see who nearby wants your games."
+      "line": "{{count}} near you want {{title}} ({{platform}})"
     },
     "join": {
-      "title": "Find your matches",
-      "body": "Join to build a want list and see who has the games you want, and who wants yours.",
-      "cta": "Join WeLoot"
+      "title": "Finished a game? Swap it",
+      "body": "Swap games you’ve finished for games you want, with people near you.",
+      "cta": "Join for free"
     },
     "feed": {
       "emptyTitle": "Nothing here right now",
       "emptyBody": "Listings come and go. Search for a game, or check back later.",
       "search": "Search games"
     },
-    "newForYou": {
-      "title": "New for you"
-    },
     "categories": {
       "ps5": "PS5 games",
       "switch2": "Nintendo Switch 2 games",
       "switch": "Nintendo Switch games",
-      "bargains": "Up to ₪100",
+      "bargains": "Bargains up to ₪100",
       "xboxSeries": "Xbox Series X|S games",
       "sealed": "New and sealed",
       "ps4": "PS4 games",
       "xboxOne": "Xbox One games"
-    }
+    },
+    "stashLabel": "My stash, {{total}} games",
+    "search": "Which game are you looking for? e.g. Zelda",
+    "consoles": "Console",
+    "allConsoles": "All",
+    "waiting": {
+      "more": "And {{more}} more waiting for you",
+      "open": "Open"
+    },
+    "swap": {
+      "title": "The best swap for you",
+      "yours": "Yours",
+      "theirs": "From {{name}}",
+      "why": "You each want the other’s game",
+      "cta": "Make an offer",
+      "addTitle": "What have you finished?",
+      "addBody": "List a game you’re done with, and we’ll find people to swap it with.",
+      "wantTitle": "What do you want to play next?",
+      "wantBody": "Put games in your stash. When someone who has one wants yours, the swap shows up here."
+    },
+    "forYou": "For you",
+    "genres": "By genre",
+    "nothing": "No {{platform}} games right now.",
+    "everything": "Show all consoles",
+    "wantedStep": "Find games"
   },
   "kitchenSink": {
     "title": "Kitchen sink",
@@ -700,7 +716,7 @@
   "wantlist": {
     "add": "Add {{title}} to my want list",
     "remove": "Remove {{title}} from my want list",
-    "added": "{{title}} is on your want list",
+    "added": "{{title}} is in your stash ({{total}})",
     "anyConsole": "Any console",
     "count": "{{count}} of {{max}} games",
     "emptyTitle": "Your want list is empty",

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { TextInput, View, type TextInputProps } from 'react-native';
+import { useState, type Ref } from 'react';
+import { TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { colors } from '@/theme/tokens';
 
@@ -14,6 +14,7 @@ export type InputProps = Omit<TextInputProps, 'style' | 'placeholderTextColor'> 
   /** Leaves the label to screen readers, where the placeholder says enough. */
   hideLabel?: boolean;
   className?: string;
+  ref?: Ref<TextInputInstance>;
 };
 
 /** Labeled text field with helper and error text. Text aligns to the start side, so it follows RTL. */

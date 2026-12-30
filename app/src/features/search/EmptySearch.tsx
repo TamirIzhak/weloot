@@ -6,8 +6,10 @@ import { PLATFORMS, type ListingFilters, type PlatformKey } from '@weloot/shared
 
 import { Button, Chip, EmptyState, Skeleton, Text } from '@/components';
 import { useNotifyMe } from '@/features/alerts/useNotifyMe';
-import { Carousel } from '@/features/home/Carousel';
+import { Shelf } from '@/features/home/cards';
+import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
+import { WantChest } from '@/features/wantlist/WantChest';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 
@@ -45,6 +47,20 @@ export function EmptySearch({
   const language = currentLanguage();
   const bottomInset = useTabBarInset();
   const want = useWantToggle();
+  const chest = (item: ListingTileData) => (
+    <WantChest
+      wanted={want.isWanted(item.igdbGameId, item.platform)}
+      title={item.gameTitle}
+      coverImageId={item.coverImageId}
+      onPress={() =>
+        want.toggle({
+          igdbGameId: item.igdbGameId,
+          platform: item.platform,
+          gameTitle: item.gameTitle,
+        })
+      }
+    />
+  );
   const notify = useNotifyMe();
   const viewer = useViewer();
   const suggestions = useEmptySuggestions({ query, filters, area });
@@ -185,23 +201,25 @@ export function EmptySearch({
       </View>
 
       {similar.length > 0 ? (
-        <Carousel
+        <Shelf
           title={t('search.empty.similar')}
           items={similar.map((hit) => toTile(hit, area, language))}
           onPressItem={(item) =>
             router.push({ pathname: '/listings/[id]', params: { id: item.id } })
           }
+          renderChest={chest}
           testID="empty-similar"
         />
       ) : null}
 
       {available.length > 0 ? (
-        <Carousel
+        <Shelf
           title={t(area ? 'search.empty.availableNear' : 'search.empty.available')}
           items={available.map((hit) => toTile(hit, area, language))}
           onPressItem={(item) =>
             router.push({ pathname: '/listings/[id]', params: { id: item.id } })
           }
+          renderChest={chest}
           testID="empty-available"
         />
       ) : null}

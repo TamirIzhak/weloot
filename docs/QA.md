@@ -173,16 +173,19 @@ Background only (Home shows matches with #22). Check in the Firestore console (`
 - [ ] A removes the game from the want list → the docs go.
 - [ ] A want list item for "any console" matches a listing on any console; a PS4 want doesn't match a PS5 listing.
 
-## Home feed (#22)
-Needs Algolia, and two accounts with listings and want lists for the match carousels.
-- [ ] Guest: "New on WeLoot" (or "New near you" with a location) with cards from the last two weeks, plus a "Find your matches / Join WeLoot" card. No match carousels.
-- [ ] Signed in with no want list: "Has games you want" invites to "Find games to want" (opens Search). Perfect matches is hidden while there are none.
-- [ ] With matches: "Perfect matches" shows mutual ones; "Has games you want" shows the rest. Cards open the game page; ♡ works.
-- [ ] Your own listings never appear in New near you.
-- [ ] "See all" on each carousel opens the full list in the grid (1/2/3 toggle, pinch); New near you loads more at the end.
-- [ ] "Wanted near you": without a location it asks for one; with one, it shows "N near you want <game> (<console>)" for your listed games (count real wanters with an address or listing within your radius, at least 5 km), or a nudge to list games.
-- [ ] Pause a listing that's in someone's match → it disappears from their carousels after a refresh.
-- [ ] Loading shows card-sized skeletons; Hebrew: carousels scroll from the right; titles and "See all" sit correctly.
+## Home feed (#22, #155)
+Needs Algolia, and two accounts with listings and want lists for the matches.
+- [ ] Guest: the gold "Finished a game? Swap it" card, then New, Bargains up to ₪100 and By genre. No chest at the top, no matches.
+- [ ] The search box stays at the top while scrolling; tapping it opens Search with the keyboard up.
+- [ ] Choose a console: every part shows only its games, also after closing and reopening the app. A console with nothing offers "Show all consoles".
+- [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and an empty stash: "What do you want to play next?" leads to Search.
+- [ ] With a mutual match: "The best swap for you" shows your game and theirs; the button opens the offer with both filled in. Other matches are under "For you". No listing shows twice, and never your own.
+- [ ] Receive an offer: a gold line appears and opens the chat; it goes once you answer.
+- [ ] Tap a small chest: it opens, the cover drops in, it closes gold with sparks; the big chest opens and its number grows. Tap again: the number drops, no animation.
+- [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
+- [ ] Phone's "Remove animations" on: neither the chest nor the names move.
+- [ ] "Wanted near you" appears only with a location and real counts.
+- [ ] Hebrew: rows scroll from the right, the chest is on the left with its number at the bottom right.
 
 ## Smart empty search (#48)
 Run the catalog sync once after this deploys (index settings changed: console counts).

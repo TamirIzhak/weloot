@@ -237,7 +237,7 @@ _As a collector, I see people who have what I want and want what I have._
 
 - Users add games to their Want List from search results, a game page, or an empty search (W4) (game + optional platform).
 - **Perfect Match** = user B has an _active_ listing for a game on A's want list **and** A has an _active_ listing for a game on B's want list (same platform). **One-way match** = B has something A wants. Computed by Cloud Functions on listing/wantlist writes, stored in `matches/{userId}/items/{otherUserId}` with listing IDs and a score (shorter distance first, then more mutual games and photos). **Owner, 2026-12-30:** only games open to trade make a perfect match (one for sale only is still "has a game you want"); Home's matches keep to the chosen distance; Home, the game page and the offer say which of your games the other person wants ("Wants your Zelda"), and the offer starts with it; when someone's want list creates a new perfect match, the other side gets a push, which counts as an alert (W8 limits and setting, own search radius).
-- Home: carousels **Perfect Matches**, **Has games you want**, **New near you**, plus **"Wanted near you"** (real counts of nearby users who want games the user owns, e.g. "4 people near you want Zelda TOTK"). Below them, up to six rows by category: consoles, genres, up to ₪100, new and sealed (owner, 2026-12-30); guests see these too. "Hot" and "trending" rows wait for real demand data (§1.2). "See all" on a carousel opens the full list in the adaptive listing grid (§3.3).
+- Home (owner, 2026-12-30, from a mock-up), the most useful first and each listing once: one row with the name, the area and the stash (with how many games are in it); a search box that stays while scrolling; a console choice for the whole page, remembered; a gold line only when an offer or a swap waits for the user; **the best swap** as my game for theirs (without one, the next step to it); **For you** (alerts, then matches); **New near you**; up to three **bargains up to ₪100**; **"Wanted near you"** (real counts of nearby users who want games the user owns, hidden without any); genres that somebody lists. Guests get what WeLoot is and "Join for free" instead of the personal parts. All of it from two searches, whatever is chosen. A game that goes into the stash opens the chest; long game names scroll through once, one at a time; both stay still with reduced motion. "Hot" and "trending" rows wait for real demand data (§1.2). "See all" opens the full list in the adaptive listing grid (§3.3).
 - Exclude everywhere: own listings, blocked users, listings not `active`.
 
 ### W4 — Search & never a dead end
@@ -403,7 +403,7 @@ Composite indexes live in `firestore.indexes.json`. Security rules are tested fo
 
 **B. Tabs (custom hide-on-scroll bar):**
 
-1. `Home`: Perfect Matches, Has games you want, New near you, Wanted near you, New for you (alerts).
+1. `Home`: the best swap, For you (alerts and matches), New near you, bargains, Wanted near you, genres.
 2. `Search`: query + filters, list view, smart empty states (W4).
 3. `Add` (center `+`, sign-in required; guests get the sign-in sheet): `Identify (Scan | Search)` → `Location` (saved addresses / add one) → `Details` → `Photos (optional)` → success (share prompt).
 4. `Inbox` (sign-in required; guests get the sign-in sheet): conversations grouped as Needs action (offers to answer, confirmations) / Active deals / Chats / Completed; unread badges.
