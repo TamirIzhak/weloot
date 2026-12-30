@@ -1,6 +1,7 @@
 import { getAuth, signOut, type User } from '@react-native-firebase/auth';
 import Constants from 'expo-constants';
 import { Stack, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, Switch, View } from 'react-native';
 
@@ -358,16 +359,22 @@ function SignOutButton() {
   const { t } = useTranslation();
   const toast = useToast();
   const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
   return (
     <Button
       variant="secondary"
       fullWidth
       label={t('auth.signOut')}
+      loading={leaving}
       onPress={() => {
+        setLeaving(true);
         unregisterPush()
           .then(() => signOut(getAuth()))
           .then(() => router.back())
-          .catch(() => toast.show(t('auth.errors.generic'), 'error'));
+          .catch(() => {
+            setLeaving(false);
+            toast.show(t('auth.errors.generic'), 'error');
+          });
       }}
       testID="sign-out"
     />

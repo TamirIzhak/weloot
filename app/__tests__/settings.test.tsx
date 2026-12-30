@@ -271,6 +271,18 @@ describe('Settings', () => {
     expect(unregisterPush).toHaveBeenCalled();
   });
 
+  it('shows that signing out is under way', async () => {
+    const { unregisterPush } = jest.requireMock('@/features/notifications/push') as {
+      unregisterPush: jest.Mock;
+    };
+    unregisterPush.mockReturnValueOnce(new Promise(() => undefined));
+    mockAuthState = signedIn();
+    await render(withSafeArea(<SettingsScreen />));
+    await fireEvent.press(screen.getByTestId('sign-out'));
+    expect(screen.getByTestId('sign-out-loading')).toBeTruthy();
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
   it('signs out and goes back', async () => {
     mockAuthState = signedIn();
     await render(withSafeArea(<SettingsScreen />));
