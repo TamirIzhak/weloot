@@ -1,0 +1,43 @@
+name: Dev jobs
+
+# Routine jobs on the dev Firebase project without Cloud Shell (docs/CLOUD.md). Only the fixed jobs below can run.
+# This repository is public, and so are these logs: jobs print counts and error types, never messages or user data.
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: What to do
+        type: choice
+        options: [check, load-games]
+        default: check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-jobs
+
+jobs:
+  run:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Sign in to the dev project
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_DEV_SERVICE_ACCOUNT is not set (docs/CLOUD.md)"
+            exit 1
+          fi
+          gcloud auth activate-service-account --key-file=<(printf '%s' "$SERVICE_ACCOUNT") --quiet
+      - name: Run the job
+        env:
+          JOB: ${{ inputs.job }}
+          ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
+          ALGOLIA_SEARCH_KEY: ${{ vars.ALGOLIA_SEARCH_KEY }}
+        run: bash scripts/dev-jobs/run.sh "$JOB"

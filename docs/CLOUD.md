@@ -21,12 +21,7 @@ The `cloud` build has the same app ID as the `development` build, so it replaces
 
    It asks you to sign in to GitHub, asks for the keys (hidden as you type), and does the rest: the automatic $5 shutoff, photo storage, secrets, the deploy account and its GitHub key, then the first deploy and app build. It is safe to run again, for example to add a key you skipped.
 4. **Install the app:** when the build finishes on [expo.dev](https://expo.dev/accounts/tamiri/projects/weloot/builds), open it on the phone and install.
-5. **Fill the game catalog** (needs the Twitch keys), once **Deliver to dev** is green. In Cloud Shell, find the nightly sync and run it now:
-
-   ```bash
-   gcloud scheduler jobs list --location me-west1 --project development-1c64a
-   gcloud scheduler jobs run <job> --location me-west1 --project development-1c64a
-   ```
+5. **Load the game list** (needs the Twitch keys), once **Deliver to dev** is green: run the `load-games` job below.
 
 If the very first deploy fails, wait a few minutes for Google to set up permissions, then GitHub → **Actions → Deliver to dev → Run workflow**.
 
@@ -51,6 +46,15 @@ Google has no overall spending limit, so `scripts/billing-shutoff` adds one to t
 3. Choose **Blaze** again in Firebase.
 
 To check or repair it: `bash weloot/scripts/billing-shutoff/setup.sh` in Cloud Shell. To remove it, delete the `billing-shutoff` function, then the budget.
+
+## Dev jobs
+
+GitHub → **Actions → Dev jobs → Run workflow**, also from a phone:
+
+- `check`: billing and the last spending report, functions, game counts, and problems in the last day.
+- `load-games`: loads new and changed games now instead of at 03:00, and reports how many there are.
+
+They use the deploy account, on the dev project only. The results are public, so they show counts and error types, never messages or user data. Keep it that way when adding a job.
 
 ## Every day
 
