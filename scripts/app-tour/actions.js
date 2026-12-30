@@ -127,7 +127,10 @@ async function listGame(title) {
   });
   await step('published', async () => {
     await press('publish');
-    await find('add-done', 40);
+    // The first listing asks for notifications, over the "listed" screen.
+    await find(/^add-done$|permission_allow_button$/, 40);
+    if (await isOpen(/permission_allow_button$/)) await tap(/permission_allow_button$/);
+    await find('add-done');
   });
 }
 
