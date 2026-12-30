@@ -7,6 +7,8 @@ const {
   key,
   launch,
   press,
+  resume,
+  screens,
   sleep,
   step,
   tap,
@@ -39,7 +41,12 @@ async function signIn(robot) {
       await press('sign-in-phone');
       await type('phone-input', process.env[`ROBOT${robot}_PHONE`]);
       key(66); // Enter sends the code.
-      await find('code-input', 60); // A browser check may come first.
+      // A browser check may come first. If the phone doesn't come back to the app by itself, say so and go on.
+      if (!(await isOpen('code-input', 60))) {
+        console.log(`Not back from the browser check. Open: ${screens()}`);
+        resume();
+        await find('code-input', 30);
+      }
       await type('code-input', process.env[`ROBOT${robot}_CODE`]);
       await find(/^(profile-step|identify)$/, 40);
     },

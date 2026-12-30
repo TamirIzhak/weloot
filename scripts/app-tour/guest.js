@@ -1,5 +1,5 @@
 // Everything a guest can do.
-const { adb, back, find, launch, search, sleep, step, tap } = require('./phone');
+const { adb, back, find, launch, press, scrollTo, search, sleep, step, tap } = require('./phone');
 
 module.exports = async function guest() {
   await step('first start', launch);
@@ -15,7 +15,15 @@ module.exports = async function guest() {
     await tap(/^browse-city.*-5000$/);
     await find('tab-bar');
   });
-  await step('search', () => tap('tab-search'));
+  await step('home further down', () => scrollTo(/^home-(rpg|switch|bargains)$/));
+  await step('whole category', async () => {
+    await press(/^home-(ps5|rpg|switch|bargains)-all$/);
+    await find('feed-grid');
+  });
+  await step('search', async () => {
+    await launch();
+    await tap('tab-search');
+  });
   await step('search Elden Ring', async () => {
     await search('elden ring');
     await find('search-results');
@@ -34,8 +42,15 @@ module.exports = async function guest() {
     await find(/^(empty-available|empty-did-you-mean|suggested-games)$/);
   });
   await step('filters', () => tap('search-filters-toggle'));
+  await step('filter by genre', async () => {
+    await press('filter-genre-rpg');
+    await press('filter-distance');
+  });
+  await step('genre results', async () => {
+    await press('filters-done');
+    await find(/^search-(results|empty)$/);
+  });
   await step('add as a guest', async () => {
-    await tap('filters-done');
     await tap(/^tab-add/);
     await find('methods-step');
   });

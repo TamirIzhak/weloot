@@ -57,7 +57,7 @@ Needs the dev build with the native modules (#63) for location.
 - [ ] Settings → Language: tap the other language → the app restarts mirrored (RTL ↔ LTR) and stays that way after reopening.
 - [ ] Settings → Account shows the sign-in method (Google/Facebook/Discord/phone). A social account shows Phone "Verify" → the verify sheet → afterwards "Verified ✓".
 - [ ] Settings → Saved addresses: lists addresses; tap one to edit; "Add an address" works.
-- [ ] Search radius chips change the selection and stay after reopening Settings.
+- [ ] The distance bar under "Show games within" can be dragged and tapped, says the distance while it moves (from the right in Hebrew), and stays after reopening Settings.
 - [ ] News and offers switch: on/off sticks after reopening.
 - [ ] Support → WhatsApp opens a chat with support with "My user ID: …" filled in (needs `EXPO_PUBLIC_SUPPORT_WHATSAPP`).
 - [ ] Terms and Privacy show "Coming soon" until their URLs are set.

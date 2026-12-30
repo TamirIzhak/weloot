@@ -72,10 +72,28 @@ async function scrollTo(target) {
   }
   throw new Error(`not found by scrolling: ${target}`);
 }
+/** Scrolls to something and taps it once the list has stopped: a tap on a moving list only stops it. */
 async function press(target) {
   await scrollTo(target);
+  for (let before = await find(target); ;) {
+    await sleep(600);
+    const now = await find(target);
+    if (now.x === before.x && now.y === before.y) break;
+    before = now;
+  }
   await tap(target);
 }
+/** The open screens of all apps, by component name only (nothing private), front first. */
+const screens = () =>
+  adb('shell', 'dumpsys', 'activity', 'activities')
+    .toString()
+    .split('\n')
+    .filter((line) => /topResumedActivity|Hist +#/.test(line))
+    .map((line) => line.match(/ ([\w.]+\/[\w.$]+)/)?.[1] ?? '?')
+    .join(', ');
+/** Brings the app back to the front without restarting it. */
+const resume = () =>
+  adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1');
 async function launch() {
   adb('shell', 'am', 'force-stop', APP);
   adb('shell', 'monkey', '-p', APP, '-c', 'android.intent.category.LAUNCHER', '1');
@@ -126,6 +144,8 @@ module.exports = {
   key,
   launch,
   press,
+  resume,
+  screens,
   scrollTo,
   search,
   sleep,

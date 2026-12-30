@@ -26,6 +26,16 @@ module.exports = async function account() {
     await search('hogwarts');
     await tap(/^want-/);
   });
+  await step('want list from home', async () => {
+    await launch();
+    await tap('home-wantlist');
+    await sleep(2000);
+  });
+  await step('back to the search', async () => {
+    await launch();
+    await tap('tab-search');
+    await search('hogwarts');
+  });
   await step('game page', async () => {
     hideKeyboard();
     await tap(/^listing-tile-/);
@@ -49,6 +59,10 @@ module.exports = async function account() {
   await step('settings', async () => {
     await tap(/^(Settings|הגדרות)$/);
     await find('settings');
+  });
+  await step('distance bar', async () => {
+    await press('radius');
+    await sleep(1000);
   });
   await step('home in Hebrew', async () => {
     await press('language-he');
@@ -77,8 +91,8 @@ module.exports = async function account() {
   await step('my listings', async () => {
     back();
     await tap('tab-profile');
-    await tap(/^המודעות שלי$/);
-    await find('my-listings');
+    await tap('my-listings');
+    await find(/^my-listing-/);
   });
   await step('listing removed', async () => {
     await tap(/^my-listing-/);

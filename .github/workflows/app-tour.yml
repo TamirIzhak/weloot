@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: app-tour
+  group: app-tour-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tour: [members]
+        tour: [guest, members]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -37,7 +37,6 @@ jobs:
         run: |
           gcloud auth activate-service-account --key-file=<(printf '%s' "$SERVICE_ACCOUNT") --quiet
           export ACCESS_TOKEN=$(gcloud auth print-access-token)
-          node scripts/dev-jobs/signature.js "$RUNNER_TEMP/app.apk"
           node scripts/app-tour/robots.js
           gcloud auth revoke --all --quiet
       - name: Start a virtual phone
