@@ -123,6 +123,14 @@ describe('device location', () => {
     mockGeocode.mockResolvedValueOnce([{ latitude: 48.85, longitude: 2.35 }]);
     await expect(findAddress('Rue de Rivoli, Paris')).resolves.toBeNull();
   });
+
+  it('uses the city in the address when the phone refuses to look it up', async () => {
+    mockGeocode.mockRejectedValueOnce(new Error('Not authorized to use location services'));
+    const point = await findAddress('Dizengoff 50, Tel Aviv');
+    expect(point && localityFor(point).id).toBe('5000');
+    mockGeocode.mockRejectedValueOnce(new Error('Not authorized to use location services'));
+    await expect(findAddress('Dizengoff 50')).resolves.toBeNull();
+  });
 });
 
 describe('browsing location', () => {
