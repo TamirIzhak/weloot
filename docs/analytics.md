@@ -14,6 +14,8 @@ search text, names, phone numbers, emails or locations. Crash reports and analyt
 | `search_performed` | `has_query`, `filtered`, `results` | `features/search/useListingSearch.ts` |
 | `search_no_results` | same as `search_performed` | `features/search/useListingSearch.ts` |
 | `alert_created` | `igdb_game_id`, `platform` | `features/alerts/alertsApi.ts` |
+| `quick_match_answered` | `answer` (want, have, skip), `igdb_game_id` | `features/quickMatch/Round.tsx` |
+| `quick_match_finished` | `swaps` | `features/quickMatch/Summary.tsx` |
 | `alert_notified` | `igdb_game_id`, `pushed` (first time a New for you item is shown) | `features/alerts/alertsApi.ts` |
 | `alert_opened` | `igdb_game_id` (from New for you) or `listing_id`, `from: push` | `features/alerts/alertsApi.ts`, `features/monitoring/crash.ts` |
 | `conversation_started` | `opener` (offer, question) | `features/offers/offersApi.ts` |

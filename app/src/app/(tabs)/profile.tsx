@@ -111,12 +111,26 @@ function ProfileScreen({ profile }: { profile: UserProfile }) {
             testID="my-wantlist"
           />
           <SettingsRow
+            icon="library-outline"
+            label={t('profile.games.library')}
+            onPress={() =>
+              router.push({ pathname: '/me/[section]', params: { section: 'library' } })
+            }
+            testID="my-library"
+          />
+          <SettingsRow
             icon="notifications-outline"
             label={t('profile.games.alerts')}
             onPress={() =>
               router.push({ pathname: '/me/[section]', params: { section: 'alerts' } })
             }
             testID="my-alerts"
+          />
+          <SettingsRow
+            icon="game-controller-outline"
+            label={t('profile.games.consoles')}
+            onPress={() => router.push({ pathname: '/quick-match', params: { setup: '1' } })}
+            testID="my-consoles"
           />
         </SettingsSection>
         <SettingsSection>

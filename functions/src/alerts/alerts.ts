@@ -147,10 +147,7 @@ export async function alertOnListingWrite(
     let candidate: Candidate | null = null;
     if (kind === 'alerts') {
       const alert = alertSchema.safeParse(d.data());
-      if (
-        alert.success &&
-        wantsListing(alert.data, { ...listing, id: listingId, ...listing.location })
-      ) {
+      if (alert.success && wantsListing(alert.data, listing)) {
         candidate = {
           alertKey: `a_${d.id}`,
           radiusKm: alert.data.radiusKm,
@@ -161,10 +158,7 @@ export async function alertOnListingWrite(
       }
     } else if (kind === 'wantlist') {
       const want = wantlistItemSchema.safeParse(d.data());
-      if (
-        want.success &&
-        wantsListing(want.data, { ...listing, id: listingId, ...listing.location })
-      ) {
+      if (want.success && wantsListing(want.data, listing)) {
         candidate = { alertKey: `w_${d.id}` };
       }
     }

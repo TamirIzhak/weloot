@@ -156,6 +156,13 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Report: Send stays disabled until a reason is picked; sending shows "Thanks. We'll look into it." and closes. The report appears in Firestore `reports` (console). Reporting the same listing again updates that report.
 - [ ] Hebrew: the page and the report screen read right to left; the username and numbers stay readable.
 
+## Quick Match (#181)
+- [ ] Home → Quick Match: the first time it explains itself and asks for consoles; the info button shows that again.
+- [ ] Swipe right → in the stash; swipe left → gone for good; "Have it" → in Profile → My library. Undo takes the last one back.
+- [ ] In Hebrew, right is still "want" and the buttons are in the same places.
+- [ ] After ten games: possible swaps open the listing; without any, it says so.
+- [ ] My library: "Offer it" opens the listing form filled in; "Remove" asks first.
+
 ## Want list (#20)
 - [ ] Search results: ♡ on each tile; tap → "Elden Ring is on your want list" and the heart fills; tap again → removed.
 - [ ] As a guest, ♡ opens the sign-in sheet ("Sign in to save your want list", no phone step); after signing in the game is added.

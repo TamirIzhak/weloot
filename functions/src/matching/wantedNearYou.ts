@@ -8,7 +8,6 @@ import {
   wantedNearYouInputSchema,
   wantsListing,
   wantlistItemSchema,
-  type MatchWant,
   type PlatformKey,
   type WantedNearYouResult,
 } from '@weloot/shared';
@@ -28,7 +27,8 @@ export const MIN_WANTED_RADIUS_KM = 5;
 
 type Point = { lat: number; lng: number };
 
-async function placesOf(db: Firestore, uid: string): Promise<Point[]> {
+/** Where someone may swap: their saved addresses and their active listings, on the area grid. */
+export async function placesOf(db: Firestore, uid: string): Promise<Point[]> {
   const [locations, listings] = await Promise.all([
     db.collection('users').doc(uid).collection('locations').get(),
     db.collection('listings').where('userId', '==', uid).where('status', '==', 'active').get(),
@@ -109,14 +109,8 @@ export async function handleWantedNearYou(
       if (owner.id === uid || blocked.has(owner.id)) continue;
       const parsed = wantlistItemSchema.safeParse(d.data());
       if (!parsed.success) continue;
-      const want: MatchWant = {
-        igdbGameId: parsed.data.igdbGameId,
-        platform: parsed.data.platform,
-        exactConsole: parsed.data.exactConsole,
-      };
       // The same game isn't "wanted" for a copy that doesn't play on their console.
-      if (!wantsListing(want, { ...game, id: '', hasPhotos: false, isForTrade: true, ...here }))
-        continue;
+      if (!wantsListing(parsed.data, game)) continue;
       wanters.add(owner.id);
     }
     let count = 0;
