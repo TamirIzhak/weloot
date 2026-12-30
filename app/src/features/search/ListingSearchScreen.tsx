@@ -12,6 +12,7 @@ import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
+import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { WantHeart } from '@/features/wantlist/WantHeart';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
@@ -52,6 +53,8 @@ export function ListingSearchScreen() {
   const area: SearchArea | null = browsing
     ? { lat: browsing.lat, lng: browsing.lng, radiusKm }
     : null;
+  const wants = useWantlist(viewer.uid);
+  const wantedIds = wants.status === 'ready' ? wants.items.map((want) => want.igdbGameId) : [];
   const filterCount = activeFilterCount(filters);
   const searching = query.trim() !== '' || filterCount > 0 || browseAll;
 
@@ -101,6 +104,7 @@ export function ListingSearchScreen() {
           onChange={setFilters}
           defaultRadiusKm={viewer.radiusKm}
           hasLocation={browsing !== null}
+          hasWants={wantedIds.length > 0}
           onDone={() => setFiltersOpen(false)}
         />
       ) : searching && viewer.pending ? (
@@ -108,7 +112,7 @@ export function ListingSearchScreen() {
       ) : searching ? (
         <Results
           query={query}
-          filters={toListingFilters(filters, viewer.excludedUserIds)}
+          filters={toListingFilters(filters, viewer.excludedUserIds, wantedIds)}
           area={area}
           onClearFilters={() => setFilters(EMPTY_FILTERS)}
           onPlatform={(platform) => setFilters({ ...filters, platform })}

@@ -9,6 +9,7 @@ export * from './cities';
 export * from './conversations';
 export * from './enums';
 export * from './firebase';
+export * from './genres';
 export * from './geo';
 export * from './matching';
 export * from './machines';

@@ -558,6 +558,9 @@
       "buttonCount": "Filters ({{count}})",
       "platform": "Console",
       "any": "Any",
+      "genre": "Genre",
+      "mine": "For you",
+      "wanted": "On my want list",
       "mode": "Trade or sale",
       "trade": "Trade",
       "sale": "For sale",
@@ -849,5 +852,19 @@
     "listingText": "{{game}} ({{platform}}) is up for grabs on WeLoot: {{link}}",
     "mineText": "I’m offering {{game}} ({{platform}}) on WeLoot. Want it? {{link}}",
     "wantlistText": "Looking for: {{games}}. Got one? Let’s swap on WeLoot: {{link}}"
+  },
+  "genres": {
+    "adventure": "Adventure",
+    "rpg": "RPG",
+    "shooter": "Shooters",
+    "sport": "Sports",
+    "racing": "Racing",
+    "platformer": "Platformers",
+    "fighting": "Action and fighting",
+    "strategy": "Strategy",
+    "simulator": "Simulators",
+    "puzzle": "Puzzles",
+    "party": "Party and arcade",
+    "indie": "Indie"
   }
 }

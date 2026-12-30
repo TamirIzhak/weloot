@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CONDITIONS, PLATFORM_KEYS, type Condition, type PlatformKey } from './enums';
+import type { GenreKey } from './genres';
 import type { Game, ListingDoc } from './schemas';
 
 // Algolia indexes (PRD §5.2): written only by Cloud Functions, searched by the app with the search-only key.
@@ -36,6 +37,28 @@ export function toGameRecord(id: string, game: Game): GameRecord {
   };
 }
 
+const plain = (title: string) =>
+  title
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+const EDITION = /\b(edition|bundle|collection|set|pack)\b/;
+
+/**
+ * Catalog hits with the exact title first, then other games, then special editions ("Collector's Edition"), each in
+ * Algolia's order. Algolia puts newer games first among titles with the same words, which buries the game itself.
+ */
+export function rankGames<T extends { title: string }>(hits: readonly T[], query: string): T[] {
+  const wanted = plain(query);
+  const rank = (title: string) => {
+    const name = plain(title);
+    if (name === wanted) return 0;
+    return EDITION.test(name) && !EDITION.test(wanted) ? 2 : 1;
+  };
+  return [...hits].sort((a, b) => rank(a.title) - rank(b.title));
+}
+
 /** Algolia filter for one platform, e.g. `platforms:ps5`. */
 export function platformFilter(platform: PlatformKey): string {
   return `platforms:${platform}`;
@@ -52,6 +75,7 @@ export const listingRecordSchema = z.object({
   gameTitle: z.string().min(1),
   platform: z.enum(PLATFORM_KEYS as [PlatformKey, ...PlatformKey[]]),
   coverImageId: z.string().optional(),
+  genres: z.array(z.string()).default([]),
   condition: z.enum(CONDITIONS),
   isForTrade: z.boolean(),
   isForSale: z.boolean(),
@@ -74,6 +98,7 @@ export function toListingRecord(id: string, listing: ListingDoc): ListingRecord 
     gameTitle: listing.gameTitle,
     platform: listing.platform,
     ...(listing.coverImageId ? { coverImageId: listing.coverImageId } : {}),
+    genres: listing.genres,
     condition: listing.condition,
     isForTrade: listing.isForTrade,
     isForSale: listing.isForSale,
@@ -91,6 +116,9 @@ export function toListingRecord(id: string, listing: ListingDoc): ListingRecord 
 /** Search tab filters (PRD W4). A price range only matches listings for sale (trade-only ones have no price). */
 export type ListingFilters = {
   platform?: PlatformKey;
+  genre?: GenreKey;
+  /** Only these catalog games (the searcher's want list). */
+  gameIds?: readonly number[];
   /** Trade only, sale only, or either. */
   mode?: 'trade' | 'sale';
   conditions?: readonly Condition[];
@@ -109,6 +137,11 @@ export const MAX_EXCLUDED_USERS = 100;
 export function listingFilters(filters: ListingFilters): string {
   const parts: string[] = [];
   if (filters.platform) parts.push(`platform:${filters.platform}`);
+  if (filters.genre) parts.push(`genres:${filters.genre}`);
+  if (filters.gameIds && filters.gameIds.length > 0) {
+    const any = filters.gameIds.map((id) => `igdbGameId:${id}`).join(' OR ');
+    parts.push(filters.gameIds.length > 1 ? `(${any})` : any);
+  }
   if (filters.mode === 'trade') parts.push('isForTrade:true');
   const priced = filters.minPriceAgorot !== undefined || filters.maxPriceAgorot !== undefined;
   if (filters.mode === 'sale' || priced) parts.push('isForSale:true');

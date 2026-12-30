@@ -3,6 +3,7 @@ import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
   gameSchema,
+  genreKeys,
   listingMachine,
   publishListingInputSchema,
   savedLocationSchema,
@@ -67,6 +68,7 @@ export async function handlePublishListing(
     platform: listing.platform,
     gameTitle: game.data.title,
     ...(game.data.coverImageId ? { coverImageId: game.data.coverImageId } : {}),
+    genres: genreKeys(game.data.genres),
     condition: listing.condition,
     hasCase: listing.hasCase,
     notes: listing.notes.trim(),

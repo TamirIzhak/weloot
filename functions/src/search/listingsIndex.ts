@@ -16,6 +16,7 @@ export const LISTINGS_INDEX_SETTINGS = {
   attributesForFaceting: [
     // Facet counts per console: "also on PS4 (3)" when a search finds nothing (#48).
     'platform',
+    'filterOnly(genres)',
     'filterOnly(condition)',
     'filterOnly(isForTrade)',
     'filterOnly(isForSale)',

@@ -213,12 +213,12 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 *As a collector, I see people who have what I want and want what I have.*
 - Users add games to their Want List from search results, a game page, or an empty search (W4) (game + optional platform).
 - **Perfect Match** = user B has an *active* listing for a game on A's want list **and** A has an *active* listing for a game on B's want list (same platform). **One-way match** = B has something A wants. Computed by Cloud Functions on listing/wantlist writes, stored in `matches/{userId}/items/{otherUserId}` with listing IDs and a score (more mutual games + shorter distance + photos = higher).
-- Home: carousels **Perfect Matches**, **Has games you want**, **New near you**, plus **"Wanted near you"** (real counts of nearby users who want games the user owns, e.g. "4 people near you want Zelda TOTK"). Below them, a row per category: each console, up to ₪100, new and sealed (owner, 2026-12-30); guests see these too. "Hot" and "trending" rows wait for real demand data (§1.2). "See all" on a carousel opens the full list in the adaptive listing grid (§3.3).
+- Home: carousels **Perfect Matches**, **Has games you want**, **New near you**, plus **"Wanted near you"** (real counts of nearby users who want games the user owns, e.g. "4 people near you want Zelda TOTK"). Below them, up to six rows by category: consoles, genres, up to ₪100, new and sealed (owner, 2026-12-30); guests see these too. "Hot" and "trending" rows wait for real demand data (§1.2). "See all" on a carousel opens the full list in the adaptive listing grid (§3.3).
 - Exclude everywhere: own listings, blocked users, listings not `active`.
 
 ### W4 — Search & never a dead end
 *As a gamer, I search for a game and always get something useful.*
-- Search tab: Algolia `listings`; filters: platform, trade/sale, condition, price range, distance (area-level geo, from the browsing location). Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
+- Search tab: Algolia `listings`; filters: platform, genre, games on the user's want list, trade/sale, condition, price range, distance (area-level geo, from the browsing location). Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
 - Instant results with skeletons while loading; recent searches and popular games when the query is empty.
 - **When nothing matches**, show in order (all real data):
   1. "No one has it yet" plus **"Notify me when it's listed"** (creates a saved search / alert, W8) and **"Add to my want list"**.

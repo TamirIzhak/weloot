@@ -43,6 +43,7 @@ describe('syncListingRecord', () => {
       areaName: 'Tel Aviv',
       _geoloc: { lat: 32.08, lng: 34.78 },
       hasPhotos: false,
+      genres: [],
     });
     expect(body).not.toHaveProperty('notes');
     expect(body).not.toHaveProperty('photoPaths');
