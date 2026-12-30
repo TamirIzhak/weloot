@@ -233,7 +233,8 @@
       "discord": "Continue with Discord",
       "phone": "Continue with phone",
       "notSetUp": "Not set up yet (development build).",
-      "phoneNote": "We’ll also ask to verify your phone once, the first time you make an offer, send a message or post a game."
+      "phoneNote": "We’ll also ask to verify your phone once, the first time you make an offer, send a message or post a game.",
+      "or": "or"
     },
     "verifyPhone": {
       "title": "Verify your phone",
