@@ -14,7 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Text } from '@/components';
-import { CHEST_OPENING_MS, lidLift } from '@/features/wantlist/ChestOpening';
+import { CHEST_OPENING_MS, LID_DEGREES, lidOpen, slam } from '@/features/wantlist/ChestOpening';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber } from '@/i18n';
 
@@ -24,7 +24,7 @@ const SIZE = 52;
 /** After the game's own small chest has closed on it. */
 const WAIT_MS = 450;
 
-/** The stash in Home's corner: how many games are in it. Its lid opens when one goes in. */
+/** The stash in Home's corner: how many games are in it. Its lid swings open and slams shut when one goes in. */
 export function StashButton({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -47,9 +47,18 @@ export function StashButton({ uid }: { uid: string }) {
     );
   }, [openings, calm, progress]);
   const lid = useAnimatedStyle(() => {
-    const up = lidLift(progress.get());
-    return { transform: [{ translateY: -up * 8 }, { rotate: `${-12 * up}deg` }] };
+    const open = lidOpen(progress.get());
+    // The lid is drawn a little wider than the box: its corner settles on the box's corner as it opens.
+    const seat = open * SIZE * 0.05;
+    return {
+      transform: [
+        { translateX: seat },
+        { translateY: seat },
+        { rotate: `${open * LID_DEGREES}deg` },
+      ],
+    };
   });
+  const chest = useAnimatedStyle(() => ({ transform: slam(progress.get()) }));
   const number = useAnimatedStyle(() => ({
     transform: [{ scale: interpolate(progress.get(), [0.6, 0.75, 1], [1, 1.5, 1], 'clamp') }],
   }));
@@ -68,15 +77,17 @@ export function StashButton({ uid }: { uid: string }) {
       className="active:opacity-80"
       testID="home-wantlist"
     >
-      {/* The dark inside, seen under the open lid. */}
-      <View
-        className="absolute bg-on-primary"
-        style={{ left: SIZE * 0.14, top: SIZE * 0.36, width: SIZE * 0.72, height: SIZE * 0.18 }}
-      />
-      <Animated.View style={[image, { transformOrigin: '10% 47%' }, lid]}>
-        <Image source={LID} style={{ width: SIZE, height: SIZE }} accessible={false} />
+      <Animated.View style={[image, { transformOrigin: '50% 86%' }, chest]}>
+        {/* The dark inside, seen under the open lid. */}
+        <View
+          className="absolute bg-on-primary"
+          style={{ left: SIZE * 0.14, top: SIZE * 0.46, width: SIZE * 0.72, height: SIZE * 0.08 }}
+        />
+        <Animated.View style={[image, { transformOrigin: '10% 47%' }, lid]}>
+          <Image source={LID} style={{ width: SIZE, height: SIZE }} accessible={false} />
+        </Animated.View>
+        <Image source={BODY} style={image} accessible={false} />
       </Animated.View>
-      <Image source={BODY} style={image} accessible={false} />
       {count ? (
         <Animated.View style={[{ position: 'absolute', bottom: 0, right: -4 }, number]}>
           <View className="h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-text-primary px-[3px]">
