@@ -9,6 +9,7 @@ import {
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
+  chatFilePath,
   chatPhotoPath,
   conversationIdFor,
   limitsConfigSchema,
@@ -97,13 +98,24 @@ type NewMessage = {
   type: 'text' | 'offer' | 'system' | 'safety_tips';
   text?: string;
   photoPaths?: string[];
+  file?: { path: string; name: string; size: number };
   offerId?: string;
   event?: SystemEvent;
 };
 
-/** A message in one line, for the inbox and notifications: photos are a camera sign, in any language. */
-export const messagePreview = (message: { text?: string; photoPaths?: readonly string[] }) =>
-  [message.photoPaths ? '📷' : '', message.text ?? ''].filter(Boolean).join(' ');
+/** A message in one line, for the inbox and notifications: photos are a camera sign, a file its name. */
+export const messagePreview = (message: {
+  text?: string;
+  photoPaths?: readonly string[];
+  file?: { name: string };
+}) =>
+  [
+    message.photoPaths ? '📷' : '',
+    message.file ? `📎 ${message.file.name}` : '',
+    message.text ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
 /** Appends a message and updates the conversation's preview, time and the recipients' unread counts. */
 function writeMessage(
@@ -330,7 +342,8 @@ export async function handleStartConversation(
 export async function handleSendMessage(
   auth: CallableRequest['auth'],
   data: unknown,
-  deps: Deps & { fileExists(path: string): Promise<boolean> },
+  /** `fileSize` in bytes; null when there's no such file. */
+  deps: Deps & { fileSize(path: string): Promise<number | null> },
 ): Promise<{ ok: true }> {
   const uid = requireTrader(auth);
   const parsed = sendMessageInputSchema.safeParse(data);
@@ -339,12 +352,14 @@ export async function handleSendMessage(
   const ref = conversations(db).doc(parsed.data.conversationId);
   const other = otherParticipant(conversationOf(await ref.get()), uid);
   await assertNotBlocked(db, uid, other);
-  const { conversationId, text, photoIds } = parsed.data;
+  const { conversationId, text, photoIds, file } = parsed.data;
   // The paths are built here, so a message can only show its sender's own uploads to this conversation.
   const photoPaths = photoIds?.map((photoId) => chatPhotoPath(conversationId, uid, photoId));
-  if (photoPaths && !(await Promise.all(photoPaths.map(deps.fileExists))).every(Boolean)) {
-    fail('invalid-argument', 'invalidInput');
-  }
+  const photoSizes = await Promise.all((photoPaths ?? []).map((path) => deps.fileSize(path)));
+  if (photoSizes.includes(null)) fail('invalid-argument', 'invalidInput');
+  const filePath = file ? chatFilePath(conversationId, uid, file.id) : null;
+  const size = filePath ? await deps.fileSize(filePath) : null;
+  if (filePath && size === null) fail('invalid-argument', 'invalidInput');
   await db.runTransaction(async (tx) => {
     otherParticipant(conversationOf(await tx.get(ref)), uid);
     const now = Timestamp.fromDate(deps.now?.() ?? new Date());
@@ -353,6 +368,9 @@ export async function handleSendMessage(
       type: 'text' as const,
       ...(text ? { text } : {}),
       ...(photoPaths ? { photoPaths } : {}),
+      ...(file && filePath && size !== null
+        ? { file: { path: filePath, name: file.name, size } }
+        : {}),
     };
     writeMessage(tx, ref, message, now, [other]);
   });

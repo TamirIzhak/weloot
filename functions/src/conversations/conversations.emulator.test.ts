@@ -19,7 +19,7 @@ jest.mock('firebase-functions/v2/https', () => jest.requireActual('../testing/ht
 const db = getFirestore(getApps()[0] ?? initializeApp());
 const sendDeps = (...files: string[]) => ({
   ...deps(),
-  fileExists: async (path: string) => files.includes(path),
+  fileSize: async (path: string) => (files.includes(path) ? 2048 : null),
 });
 const NOW = new Date('2026-10-25T12:00:00Z');
 const HOUR = 3_600_000;
@@ -439,6 +439,24 @@ describe('messages and read state', () => {
     for (const data of [{ photoIds: ['zzzzzzzz'] }, { photoIds: ['../x/y'] }, {}]) {
       await expect(send(data)).rejects.toMatchObject({ details: { reason: 'invalidInput' } });
     }
+  });
+
+  it('sends a file with its name and real size', async () => {
+    const path = `conversations/${CONV}/owner/f1f2f3f4`;
+    const send = (id: string) =>
+      handleSendMessage(
+        trader('owner'),
+        { conversationId: CONV, file: { id, name: 'receipt.pdf' } },
+        sendDeps(path),
+      );
+    await send('f1f2f3f4');
+    expect(await conv()).toMatchObject({ lastMessagePreview: '📎 receipt.pdf' });
+    const sent = await db
+      .collection(`conversations/${CONV}/messages`)
+      .where('file.path', '==', path)
+      .get();
+    expect(sent.docs[0]?.get('file')).toEqual({ path, name: 'receipt.pdf', size: 2048 });
+    await expect(send('zzzzzzzz')).rejects.toMatchObject({ details: { reason: 'invalidInput' } });
   });
 
   it('deletes the photos someone sent when their account goes', async () => {

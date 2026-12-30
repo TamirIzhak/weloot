@@ -1,6 +1,6 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider, useKeyboardSpace } from '@/components';
@@ -49,6 +49,12 @@ jest.mock('@/features/listings/photos', () => ({
     if (path.includes('gone')) throw new Error('not found');
     return `https://photos.test/${path}`;
   },
+}));
+const mockPickFile = jest.fn();
+const mockUploadFile = jest.fn();
+jest.mock('@/features/chat/pickChatFile', () => ({
+  pickFile: () => mockPickFile(),
+  uploadChatFile: (...args: unknown[]) => mockUploadFile(...args),
 }));
 const mockUpload = jest.fn();
 jest.mock('@/features/chat/uploadChatPhotos', () => ({
@@ -150,8 +156,7 @@ beforeEach(() => {
 describe('photos in a chat (#167)', () => {
   async function pick(...uris: string[]) {
     mockPickPhotos.mockResolvedValue(uris.map((uri) => ({ uri, width: 10, height: 10 })));
-    await fireEvent.press(screen.getByTestId('chat-photos'));
-    expect(screen.getByText(/cover your address and card number/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chat-attach'));
     await fireEvent.press(screen.getByTestId('chat-photos-library'));
     await act(async () => undefined);
   }
@@ -198,6 +203,58 @@ describe('photos in a chat (#167)', () => {
     expect(screen.getByTestId('photo-viewer')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('photo-close'));
     expect(screen.queryByTestId('photo-viewer')).toBeNull();
+  });
+});
+
+describe('files in a chat (#167)', () => {
+  const PDF = { uri: 'content://r', name: 'receipt.pdf', size: 300_000, type: 'application/pdf' };
+  async function pickFile(file: object | null) {
+    mockPickFile.mockResolvedValue(file);
+    await fireEvent.press(screen.getByTestId('chat-attach'));
+    await fireEvent.press(screen.getByTestId('chat-attach-file'));
+    await act(async () => undefined);
+  }
+
+  it('sends any file', async () => {
+    mockUploadFile.mockResolvedValue('file1');
+    await renderChat();
+    await pickFile(PDF);
+    expect(screen.getByText('293 KB')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    await act(async () => undefined);
+    expect(mockUploadFile).toHaveBeenCalledWith('l1_me', 'me', PDF);
+    expect(mockSendMessage).toHaveBeenCalledWith({
+      conversationId: 'l1_me',
+      file: { id: 'file1', name: 'receipt.pdf' },
+    });
+    expect(screen.queryByTestId('chat-file-to-send')).toBeNull();
+  });
+
+  it('refuses a file over 10 MB, and does nothing when canceled', async () => {
+    await renderChat();
+    await pickFile(null);
+    expect(screen.queryByTestId('chat-file-to-send')).toBeNull();
+    await pickFile({ ...PDF, size: 10 * 1024 * 1024 + 1 });
+    expect(screen.getByText('The file is too big. The limit is 10 MB.')).toBeTruthy();
+    expect(screen.queryByTestId('chat-file-to-send')).toBeNull();
+  });
+
+  it('downloads a received file', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    mockMessages = [
+      {
+        id: 'f1',
+        senderId: 'dana',
+        type: 'text',
+        file: { path: 'conversations/l1_me/dana/f1', name: 'receipt.pdf', size: 3_000_000 },
+        createdAt: at(1),
+      },
+    ];
+    await renderChat();
+    expect(screen.getByText('3 MB')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chat-file'));
+    await act(async () => undefined);
+    expect(open).toHaveBeenCalledWith('https://photos.test/conversations/l1_me/dana/f1');
   });
 });
 

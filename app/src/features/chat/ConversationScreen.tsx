@@ -7,7 +7,13 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MESSAGE_PHOTOS_MAX, MESSAGE_TEXT_MAX, messageTargetId, PLATFORMS } from '@weloot/shared';
+import {
+  MESSAGE_FILE_MAX_BYTES,
+  MESSAGE_PHOTOS_MAX,
+  MESSAGE_TEXT_MAX,
+  messageTargetId,
+  PLATFORMS,
+} from '@weloot/shared';
 
 import {
   ActionSheet,
@@ -41,6 +47,8 @@ import { currentLanguage, formatDate, formatTime, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { useMessages, useOffers, type Message } from './chatApi';
+import { FileToSend, MessageFile } from './ChatFile';
+import { pickFile, uploadChatFile, type PickedFile } from './pickChatFile';
 import { MessagePhotos, PhotosToSend } from './ChatPhotos';
 import { uploadChatPhotos } from './uploadChatPhotos';
 import { DealPanel } from './DealPanel';
@@ -81,6 +89,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
   const offers = useOffers(conversation.id);
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
+  const [file, setFile] = useState<PickedFile | null>(null);
   const [sending, setSending] = useState(false);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const keyboard = useKeyboardSpace();
@@ -107,20 +116,24 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       },
     });
 
+  const nothingToSend = text.trim() === '' && photos.length === 0 && !file;
   const send = async () => {
     const body = text.trim();
-    if (!body && photos.length === 0) return;
+    if (nothingToSend) return;
     setSending(true);
     try {
       const photoIds =
         photos.length > 0 ? await uploadChatPhotos(conversation.id, me, photos) : undefined;
+      const fileId = file ? await uploadChatFile(conversation.id, me, file) : undefined;
       await sendMessage({
         conversationId: conversation.id,
         ...(body ? { text: body } : {}),
         ...(photoIds ? { photoIds } : {}),
+        ...(file && fileId ? { file: { id: fileId, name: file.name } } : {}),
       });
       setText('');
       setPhotos([]);
+      setFile(null);
     } catch (error) {
       const reason = error instanceof OfferError ? error.reason : 'unknown';
       const key =
@@ -150,22 +163,44 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       toast.show(t('listings.photos.prepareFailed'), 'error');
     }
   };
-  const openPhotoMenu = () =>
+  const addFile = async () => {
+    try {
+      const picked = await pickFile();
+      if (!picked) return;
+      if (picked.size > MESSAGE_FILE_MAX_BYTES) {
+        toast.show(t('chat.files.tooBig'), 'error');
+        return;
+      }
+      setFile(picked);
+    } catch {
+      toast.show(t('chat.files.failed'), 'error');
+    }
+  };
+  const photosFull = photos.length >= MESSAGE_PHOTOS_MAX;
+  const photoActions: Sheet['actions'] = [
+    {
+      label: t('listings.photos.camera'),
+      icon: 'camera-outline',
+      onPress: () => void addPhotos('camera'),
+      testID: 'chat-photos-camera',
+    },
+    {
+      label: t('listings.photos.library'),
+      icon: 'images-outline',
+      onPress: () => void addPhotos('library'),
+      testID: 'chat-photos-library',
+    },
+  ];
+  const openAttachMenu = () =>
     setSheet({
-      title: t('chat.photos.title'),
-      body: t('chat.photos.tip'),
+      title: t('chat.attach'),
       actions: [
+        ...(photosFull ? [] : photoActions),
         {
-          label: t('listings.photos.camera'),
-          icon: 'camera-outline',
-          onPress: () => void addPhotos('camera'),
-          testID: 'chat-photos-camera',
-        },
-        {
-          label: t('listings.photos.library'),
-          icon: 'images-outline',
-          onPress: () => void addPhotos('library'),
-          testID: 'chat-photos-library',
+          label: t('chat.files.pick'),
+          icon: 'document-outline',
+          onPress: () => void addFile(),
+          testID: 'chat-attach-file',
         },
       ],
     });
@@ -238,7 +273,6 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
     });
 
   const listing = useListing(conversation.listingId);
-  const nothingToSend = text.trim() === '' && photos.length === 0;
   const iWroteYet = messages?.some((m) => m.type === 'text' && m.senderId === me) ?? true;
 
   return (
@@ -347,7 +381,10 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
               onRemove={(uri) => setPhotos(photos.filter((photo) => photo !== uri))}
             />
           ) : null}
-          {iWroteYet || text !== '' || photos.length > 0 ? null : (
+          {file ? (
+            <FileToSend file={file} sending={sending} onRemove={() => setFile(null)} />
+          ) : null}
+          {iWroteYet || text !== '' || photos.length > 0 || file ? null : (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -371,14 +408,14 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
           <View className="flex-row items-end gap-2 px-3">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t('chat.photos.title')}
-              onPress={openPhotoMenu}
-              disabled={sending || photos.length >= MESSAGE_PHOTOS_MAX}
+              accessibilityLabel={t('chat.attach')}
+              onPress={openAttachMenu}
+              disabled={sending}
               className={cn(
                 'h-12 w-12 items-center justify-center rounded-button border-[3px] border-border active:bg-surface-raised',
-                (sending || photos.length >= MESSAGE_PHOTOS_MAX) && 'opacity-40',
+                sending && 'opacity-40',
               )}
-              testID="chat-photos"
+              testID="chat-attach"
             >
               <Ionicons name="attach" size={24} color={colors.primary} />
             </Pressable>
@@ -554,6 +591,9 @@ function MessageRow({
         <View className="py-1">
           <MessagePhotos paths={message.photoPaths} onLongPress={onLongPress} />
         </View>
+      ) : null}
+      {message.file ? (
+        <MessageFile file={message.file} mine={mine} onLongPress={onLongPress} />
       ) : null}
       {message.text ? (
         <Text className={mine ? 'text-on-primary' : undefined}>{message.text}</Text>

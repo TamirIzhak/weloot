@@ -491,12 +491,16 @@ export const messageSchema = z
     offerId: id.optional(),
     /** Photos in Storage (`chatPhotoPath`), in a text message with or without text (#167). */
     photoPaths: z.array(z.string().min(1)).min(1).max(5).optional(),
+    /** A file in Storage (`chatFilePath`), in a text message (#167). */
+    file: z
+      .object({ path: z.string().min(1), name: z.string().min(1), size: z.number().int().min(0) })
+      .optional(),
     /** System messages: what happened (shown in each reader's language). */
     event: z.string().min(1).max(40).optional(),
     createdAt: timestampSchema,
   })
-  .refine((m) => (m.type === 'text' ? m.text !== undefined || m.photoPaths !== undefined : true), {
-    message: 'Text messages need text or photos',
+  .refine((m) => (m.type === 'text' ? Boolean(m.text ?? m.photoPaths ?? m.file) : true), {
+    message: 'Text messages need text, photos or a file',
   })
   .refine((m) => (m.type === 'offer' ? m.offerId !== undefined : true), {
     message: 'Offer messages need an offerId',
