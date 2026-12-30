@@ -11,6 +11,7 @@ import {
   type ListingFilters,
   type ListingRecord,
   type PlatformKey,
+  rankGames,
 } from '@weloot/shared';
 
 import { searchClient } from './algolia';
@@ -43,6 +44,8 @@ export function widerRadius(radiusKm: number | null): number | null | undefined 
 const SIMILAR_LISTINGS = 10;
 const SIMILAR_GAMES = 12;
 const DID_YOU_MEAN = 5;
+/** Read from the catalog, so the exact title is found behind newer editions. */
+const CATALOG_HITS = 40;
 const AVAILABLE_LISTINGS = 12;
 
 const NO_SUGGESTIONS: EmptySuggestions = {
@@ -91,20 +94,20 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
     ? (
         await client.searchForHits<Record<string, unknown>>({
           requests: [
-            { indexName: SEARCH_INDEXES.games, query: text, hitsPerPage: 1 },
+            { indexName: SEARCH_INDEXES.games, query: text, hitsPerPage: CATALOG_HITS },
             {
               indexName: SEARCH_INDEXES.games,
               query: text,
-              hitsPerPage: DID_YOU_MEAN + 1,
+              hitsPerPage: CATALOG_HITS,
               removeWordsIfNoResults: 'allOptional',
             },
           ],
         })
       ).results
     : [];
-  const game = toGames(catalog[0]?.hits)[0] ?? null;
+  const game = rankGames(toGames(catalog[0]?.hits), text)[0] ?? null;
   const typed = text.toLowerCase();
-  const didYouMean = [...new Set(toGames(catalog[1]?.hits).map((g) => g.title))]
+  const didYouMean = [...new Set(rankGames(toGames(catalog[1]?.hits), text).map((g) => g.title))]
     .filter((title) => title !== game?.title && title.toLowerCase() !== typed)
     .slice(0, DID_YOU_MEAN);
   const igdbGameId = game ? Number(game.objectID) : null;

@@ -3,6 +3,7 @@ import {
   findCity,
   shekelsToAgorot,
   type Condition,
+  type GenreKey,
   type LanguageCode,
   type ListingFilters,
   type ListingRecord,
@@ -14,6 +15,9 @@ import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 /** What the Search tab's filter panel holds (prices as typed, in whole shekels). */
 export type SearchFilterState = {
   platform?: PlatformKey;
+  genre?: GenreKey;
+  /** Only games on the user's want list. */
+  wanted?: boolean;
   mode?: 'trade' | 'sale';
   conditions: Condition[];
   minShekels: string;
@@ -35,6 +39,8 @@ export function parseShekels(text: string): number | undefined {
 export function activeFilterCount(state: SearchFilterState): number {
   return [
     state.platform !== undefined,
+    state.genre !== undefined,
+    state.wanted === true,
     state.mode !== undefined,
     state.conditions.length > 0,
     parseShekels(state.minShekels) !== undefined || parseShekels(state.maxShekels) !== undefined,
@@ -46,12 +52,17 @@ export function activeFilterCount(state: SearchFilterState): number {
 export function toListingFilters(
   state: SearchFilterState,
   excludeUserIds: readonly string[],
+  wantedGameIds: readonly number[] = [],
 ): ListingFilters {
   const min = parseShekels(state.minShekels);
   const max = parseShekels(state.maxShekels);
   const [low, high] = min !== undefined && max !== undefined && min > max ? [max, min] : [min, max];
   return {
     ...(state.platform ? { platform: state.platform } : {}),
+    ...(state.genre ? { genre: state.genre } : {}),
+    ...(state.wanted && wantedGameIds.length > 0
+      ? { gameIds: [...new Set(wantedGameIds)].sort((a, b) => a - b) }
+      : {}),
     ...(state.mode ? { mode: state.mode } : {}),
     ...(state.conditions.length > 0 ? { conditions: [...state.conditions].sort() } : {}),
     ...(low !== undefined ? { minPriceAgorot: shekelsToAgorot(low) } : {}),

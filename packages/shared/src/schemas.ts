@@ -11,6 +11,7 @@ import {
   REPORT_TARGETS,
   type PlatformKey,
 } from './enums';
+import { GENRE_KEYS, type GenreKey } from './genres';
 import { DEAL_STATUSES, LISTING_STATUSES, OFFER_STATUSES } from './machines';
 import {
   ASKING_PRICE_MAX_AGOROT,
@@ -308,6 +309,8 @@ export const listingSchema = z.object({
   platform,
   gameTitle: z.string().min(1),
   coverImageId: z.string().optional(),
+  /** From the catalog when published; listings from before genres existed have none. */
+  genres: z.array(z.enum(GENRE_KEYS as [GenreKey, ...GenreKey[]])).default([]),
   condition: z.enum(CONDITIONS),
   hasCase: z.boolean(),
   notes: z.string().max(300),

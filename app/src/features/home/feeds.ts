@@ -20,9 +20,14 @@ export type MatchFeed = 'perfect' | 'wanted';
  */
 export const CATEGORIES = {
   ps5: { platform: 'ps5' },
+  rpg: { genre: 'rpg' },
   switch: { platform: 'switch' },
   bargains: { maxPriceAgorot: 100_00 },
+  adventure: { genre: 'adventure' },
   xboxSeries: { platform: 'xbox_series' },
+  shooter: { genre: 'shooter' },
+  sport: { genre: 'sport' },
+  racing: { genre: 'racing' },
   sealed: { conditions: ['new_sealed'] },
   ps4: { platform: 'ps4' },
   xboxOne: { platform: 'xbox_one' },
@@ -38,6 +43,11 @@ export const FEED_TITLE_KEYS: Record<FeedKind, string> = {
   wanted: 'home.wanted.title',
   new: 'home.new.title',
   ps5: 'home.categories.ps5',
+  rpg: 'genres.rpg',
+  adventure: 'genres.adventure',
+  shooter: 'genres.shooter',
+  sport: 'genres.sport',
+  racing: 'genres.racing',
   switch: 'home.categories.switch',
   bargains: 'home.categories.bargains',
   xboxSeries: 'home.categories.xboxSeries',
@@ -115,14 +125,15 @@ export function useCategoryFeed(category: Category) {
 /** Listings loaded to fill all of Home's categories. */
 export const CATEGORY_POOL = 100;
 /** Keeps Home light: the first categories with enough listings. */
-export const MAX_CATEGORY_ROWS = 5;
+export const MAX_CATEGORY_ROWS = 6;
 /** Fewer listings than this don't make a row. */
 export const MIN_CATEGORY_LISTINGS = 2;
 
 /** Whether a listing is in a category: the same rules as `listingFilters` for the filters used above. */
 export function inCategory(hit: ListingRecord, category: Category): boolean {
-  const { platform, maxPriceAgorot, conditions }: ListingFilters = CATEGORIES[category];
+  const { platform, genre, maxPriceAgorot, conditions }: ListingFilters = CATEGORIES[category];
   if (platform && hit.platform !== platform) return false;
+  if (genre && !hit.genres.includes(genre)) return false;
   if (conditions && !conditions.includes(hit.condition)) return false;
   if (maxPriceAgorot === undefined) return true;
   return hit.isForSale && (hit.askingPriceAgorot ?? Infinity) <= maxPriceAgorot;
@@ -130,7 +141,7 @@ export function inCategory(hit: ListingRecord, category: Category): boolean {
 
 /**
  * Home's category rows from **one** search, split on the phone: a search per row would use up Algolia's monthly
- * allowance seven times as fast (docs/COSTS.md). `null` while loading; a failed search shows no rows.
+ * allowance ten times as fast (docs/COSTS.md). `null` while loading; a failed search shows no rows.
  */
 export function useCategoryRows(max: number) {
   const { excludeUserIds, pending } = useExcluded();

@@ -1,5 +1,11 @@
 import type { ListingDoc } from './schemas';
-import { listingFilters, listingRecordSchema, MAX_EXCLUDED_USERS, toListingRecord } from './search';
+import {
+  listingFilters,
+  listingRecordSchema,
+  MAX_EXCLUDED_USERS,
+  rankGames,
+  toListingRecord,
+} from './search';
 
 const at = (ms: number) => ({ toMillis: () => ms });
 
@@ -8,6 +14,7 @@ const LISTING: ListingDoc = {
   igdbGameId: 119133,
   platform: 'ps5',
   gameTitle: 'Elden Ring',
+  genres: ['rpg'],
   coverImageId: 'co4jni',
   condition: 'like_new',
   hasCase: true,
@@ -33,6 +40,7 @@ describe('toListingRecord', () => {
       gameTitle: 'Elden Ring',
       platform: 'ps5',
       coverImageId: 'co4jni',
+      genres: ['rpg'],
       condition: 'like_new',
       isForTrade: true,
       isForSale: true,
@@ -66,6 +74,32 @@ describe('toListingRecord', () => {
   });
 });
 
+describe('rankGames', () => {
+  const rank = (query: string, ...titles: string[]) =>
+    rankGames(
+      titles.map((title) => ({ title })),
+      query,
+    ).map((g) => g.title);
+
+  it('puts the exact title first, ignoring accents and punctuation, and editions last', () => {
+    expect(
+      rank('god of war ragnarok', 'God of War Ragnarök: Launch Edition', 'God of War Ragnarök'),
+    ).toEqual(['God of War Ragnarök', 'God of War Ragnarök: Launch Edition']);
+    expect(rank('zelda', 'Zelda B', 'Zelda - Collector’s Edition', 'Zelda A')).toEqual([
+      'Zelda B',
+      'Zelda A',
+      'Zelda - Collector’s Edition',
+    ]);
+  });
+
+  it('keeps the order when an edition is what was typed', () => {
+    expect(rank('elden deluxe edition', 'Elden X', 'Elden Deluxe Edition II')).toEqual([
+      'Elden X',
+      'Elden Deluxe Edition II',
+    ]);
+  });
+});
+
 describe('listingFilters', () => {
   it('is empty with no filters', () => {
     expect(listingFilters({})).toBe('');
@@ -78,6 +112,14 @@ describe('listingFilters', () => {
     expect(listingFilters({ mode: 'sale', conditions: ['like_new', 'good'] })).toBe(
       'isForSale:true AND (condition:like_new OR condition:good)',
     );
+  });
+
+  it('filters by genre and by a set of games', () => {
+    expect(listingFilters({ genre: 'rpg', gameIds: [1, 2] })).toBe(
+      'genres:rpg AND (igdbGameId:1 OR igdbGameId:2)',
+    );
+    expect(listingFilters({ gameIds: [7] })).toBe('igdbGameId:7');
+    expect(listingFilters({ gameIds: [] })).toBe('');
   });
 
   it('makes a price range match only listings for sale, open-ended on either side', () => {

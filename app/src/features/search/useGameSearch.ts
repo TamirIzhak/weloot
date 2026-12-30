@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import {
   gameRecordSchema,
   platformFilter,
+  rankGames,
   SEARCH_INDEXES,
   type GameRecord,
   type PlatformKey,
@@ -19,7 +20,9 @@ export type GameSearchState =
 
 /** Wait this long after the last keystroke before searching. */
 export const GAME_SEARCH_DELAY_MS = 250;
-const HITS_PER_PAGE = 20;
+const HITS_SHOWN = 20;
+/** More than shown, so the exact title is among them behind newer editions; the same one request. */
+const HITS_RANKED = 60;
 
 /**
  * Typo-tolerant game search over the Algolia `games` index (PRD §5.2), optionally on one platform. Debounced;
@@ -41,7 +44,7 @@ export function useGameSearch(query: string, platform?: PlatformKey): GameSearch
             {
               indexName: SEARCH_INDEXES.games,
               query: trimmed,
-              hitsPerPage: HITS_PER_PAGE,
+              hitsPerPage: HITS_RANKED,
               // Closest titles when no game has every word ("elden ring ps5 disc").
               removeWordsIfNoResults: 'allOptional',
               ...(platform ? { filters: platformFilter(platform) } : {}),
@@ -55,7 +58,10 @@ export function useGameSearch(query: string, platform?: PlatformKey): GameSearch
               const parsed = gameRecordSchema.safeParse(hit);
               return parsed.success ? [parsed.data] : [];
             });
-            setResult({ key, state: { status: 'ready', hits } });
+            setResult({
+              key,
+              state: { status: 'ready', hits: rankGames(hits, trimmed).slice(0, HITS_SHOWN) },
+            });
           },
           () => {
             if (!cancelled) setResult({ key, state: { status: 'error' } });

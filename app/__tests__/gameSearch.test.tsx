@@ -58,7 +58,7 @@ describe('GameSearch', () => {
         {
           indexName: 'games',
           query: 'elden',
-          hitsPerPage: 20,
+          hitsPerPage: 60,
           removeWordsIfNoResults: 'allOptional',
         },
       ],
@@ -79,7 +79,7 @@ describe('GameSearch', () => {
         {
           indexName: 'games',
           query: 'zelda',
-          hitsPerPage: 20,
+          hitsPerPage: 60,
           filters: 'platforms:switch',
           removeWordsIfNoResults: 'allOptional',
         },
@@ -96,12 +96,34 @@ describe('GameSearch', () => {
         {
           indexName: 'games',
           query: 'elden',
-          hitsPerPage: 20,
+          hitsPerPage: 60,
           filters: 'platforms:ps5',
           removeWordsIfNoResults: 'allOptional',
         },
       ],
     });
+  });
+
+  it('puts the exact title above newer special editions', async () => {
+    const title = (name: string, objectID: string) => ({ ...ELDEN_RING, title: name, objectID });
+    mockSearch.mockResolvedValue({
+      results: [
+        {
+          hits: [
+            title('Elden Ring Nightreign: Deluxe Edition', '1'),
+            title('Elden Ring Nightreign', '2'),
+            title('Elden Ring', '3'),
+          ],
+        },
+      ],
+    });
+    await render(<GameSearch />);
+    await type('elden ring');
+    expect(screen.getAllByText(/^Elden Ring/).map((node) => node.props.children)).toEqual([
+      'Elden Ring',
+      'Elden Ring Nightreign',
+      'Elden Ring Nightreign: Deluxe Edition',
+    ]);
   });
 
   it('reports the chosen game', async () => {

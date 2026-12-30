@@ -50,6 +50,12 @@ jest.mock('@/features/alerts/useNotifyMe', () => ({
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
 jest.mock('@/features/profile/settingsApi', () => ({ useUserSettings: () => mockSettings }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('@/features/wantlist/wantlistApi', () => ({
+  useWantlist: (uid?: string) => ({
+    status: 'ready',
+    items: uid ? [{ id: '119133_ps5', igdbGameId: 119133, gameTitle: 'Elden Ring' }] : [],
+  }),
+}));
 const mockGameDoc = jest.fn();
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: () => ({}),
@@ -170,6 +176,12 @@ describe('search filters', () => {
       excludeUserIds: ['me'],
     });
     expect(toListingFilters(EMPTY_FILTERS, [])).toEqual({});
+  });
+
+  it('filters by genre and by the want list, once per game', () => {
+    const state = { ...EMPTY_FILTERS, genre: 'rpg' as const, wanted: true };
+    expect(activeFilterCount(state)).toBe(2);
+    expect(toListingFilters(state, [], [9, 3, 9])).toEqual({ genre: 'rpg', gameIds: [3, 9] });
   });
 
   it('shows a hit with its area in the reader’s language and the distance', () => {
@@ -316,6 +328,21 @@ describe('Search tab', () => {
     await fireEvent.press(screen.getByTestId('filters-done'));
     await settle();
     expect(listingRequests().at(-1)).toMatchObject({ query: '', filters: 'isForTrade:true' });
+  });
+
+  it('explores by genre and by the want list', async () => {
+    mockAuthState = { status: 'signedIn', user: { uid: 'me' } };
+    mockSettings = { status: 'ready', settings: { blockedUserIds: [], searchRadiusKm: 10 } };
+    await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    await fireEvent.press(screen.getByTestId('filter-genre-rpg'));
+    await fireEvent.press(screen.getByTestId('filter-wanted'));
+    await fireEvent.press(screen.getByTestId('filters-done'));
+    await settle();
+    expect(listingRequests().at(-1)).toMatchObject({
+      query: '',
+      filters: 'genres:rpg AND igdbGameId:119133 AND NOT userId:"me"',
+    });
   });
 
   it('offers a way out when nothing matches, and logs it', async () => {

@@ -558,6 +558,9 @@
       "buttonCount": "סינון ({{count}})",
       "platform": "קונסולה",
       "any": "הכול",
+      "genre": "ז׳אנר",
+      "mine": "בשבילך",
+      "wanted": "ברשימת המשאלות שלי",
       "mode": "החלפה או מכירה",
       "trade": "להחלפה",
       "sale": "למכירה",
@@ -849,5 +852,19 @@
     "listingText": "{{game}} ({{platform}}) מחכה ב־WeLoot: {{link}}",
     "mineText": "אני מציע/ה את {{game}} ({{platform}}) ב־WeLoot. רוצים? {{link}}",
     "wantlistText": "מחפש/ת: {{games}}. יש לכם? בואו נחליף ב־WeLoot: {{link}}"
+  },
+  "genres": {
+    "adventure": "הרפתקאות",
+    "rpg": "משחקי תפקידים (RPG)",
+    "shooter": "יריות",
+    "sport": "ספורט",
+    "racing": "מרוצים",
+    "platformer": "פלטפורמה",
+    "fighting": "אקשן ומכות",
+    "strategy": "אסטרטגיה",
+    "simulator": "סימולציה",
+    "puzzle": "חשיבה",
+    "party": "מסיבה וארקייד",
+    "indie": "אינדי"
   }
 }

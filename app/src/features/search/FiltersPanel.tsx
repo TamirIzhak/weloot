@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import {
   CONDITIONS,
+  GENRE_KEYS,
   nearestRadiusStop,
   PLATFORM_KEYS,
   PLATFORMS,
@@ -33,6 +34,7 @@ export function FiltersPanel({
   onChange,
   defaultRadiusKm,
   hasLocation,
+  hasWants,
   onDone,
 }: {
   value: SearchFilterState;
@@ -41,6 +43,8 @@ export function FiltersPanel({
   defaultRadiusKm: number;
   /** Distance needs a browsing location. */
   hasLocation: boolean;
+  /** Whether the want list has games to filter by. */
+  hasWants: boolean;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -78,6 +82,33 @@ export function FiltersPanel({
           />
         ))}
       </Section>
+      <Section title={t('search.filters.genre')}>
+        <Chip
+          label={t('search.filters.any')}
+          selected={value.genre === undefined}
+          onPress={() => set({ genre: undefined })}
+          testID="filter-genre-any"
+        />
+        {GENRE_KEYS.map((key) => (
+          <Chip
+            key={key}
+            label={t(`genres.${key}`)}
+            selected={value.genre === key}
+            onPress={() => set({ genre: value.genre === key ? undefined : key })}
+            testID={`filter-genre-${key}`}
+          />
+        ))}
+      </Section>
+      {hasWants ? (
+        <Section title={t('search.filters.mine')}>
+          <Chip
+            label={t('search.filters.wanted')}
+            selected={value.wanted === true}
+            onPress={() => set({ wanted: value.wanted ? undefined : true })}
+            testID="filter-wanted"
+          />
+        </Section>
+      ) : null}
       <Section title={t('search.filters.mode')}>
         <Chip
           label={t('search.filters.any')}
