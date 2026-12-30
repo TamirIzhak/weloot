@@ -31,10 +31,6 @@ function resolveVariant(value: string | undefined): Variant {
 
 const variant = resolveVariant(process.env.APP_VARIANT);
 
-// Facebook Login redirects native apps to fb<app id>://authorize, so that scheme is registered once the Facebook
-// app exists (EXPO_PUBLIC_FACEBOOK_APP_ID, docs/OWNER-TODO.md). Changing it needs a new dev build.
-const facebookAppId = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID;
-
 // English permission texts (the default). Hebrew ones are in ./locales/he.json.
 const PERMISSIONS = {
   camera: 'WeLoot uses the camera to scan game barcodes and take photos of your games.',
@@ -53,7 +49,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   version: '0.6.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
-  scheme: facebookAppId ? ['weloot', `fb${facebookAppId}`] : 'weloot',
+  scheme: 'weloot',
   userInterfaceStyle: 'dark',
   backgroundColor: '#180E0E',
   ios: {

@@ -32,7 +32,7 @@ If the very first deploy fails, wait a few minutes for Google to set up permissi
 | `FIREBASE_DEV_SERVICE_ACCOUNT`                                                                                           | Secret   | Deploys to the dev project. Never create one for prod    |
 | `EXPO_TOKEN`                                                                                                             | Secret   | Builds and updates                                       |
 | `DEPLOY_BACKEND`, `PUBLISH_APP`                                                                                          | Variable | `true` turns each half of **Deliver to dev** on          |
-| `ALGOLIA_APP_ID`, `ALGOLIA_SEARCH_KEY`, `DISCORD_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `TERMS_URL`, `PRIVACY_URL`          | Variable | Public app settings, copied to Expo before every publish |
+| `ALGOLIA_APP_ID`, `ALGOLIA_SEARCH_KEY`, `DISCORD_CLIENT_ID`, `FACEBOOK_APP_ID`, `GOOGLE_WEB_CLIENT_ID`, `TERMS_URL`, `PRIVACY_URL`          | Variable | Public app settings, copied to Expo before every publish |
 | `ENFORCE_APP_CHECK`                                                                                                      | Variable | `true` turns on App Check for callables (OWNER-TODO §11) |
 
 ## Automatic shutoff
