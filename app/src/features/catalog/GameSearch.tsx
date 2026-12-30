@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 
 import { PLATFORM_KEYS, PLATFORMS, type GameRecord, type PlatformKey } from '@weloot/shared';
 
-import { Chip, cn, EmptyState, ErrorState, Input, Text } from '@/components';
+import { Chip, cn, ConsoleName, EmptyState, ErrorState, Input, Text } from '@/components';
 import { SuggestedGames } from '@/features/search/SuggestedGames';
 import { useGameSearch } from '@/features/search/useGameSearch';
 import { colors } from '@/theme/tokens';
@@ -170,7 +170,7 @@ export function GameRow({
             </Text>
           ) : null}
           {game.platforms.map((key) => (
-            <Chip key={key} platform={PLATFORMS[key].family} label={PLATFORMS[key].label} />
+            <ConsoleName key={key} label={PLATFORMS[key].label} />
           ))}
         </View>
       </View>

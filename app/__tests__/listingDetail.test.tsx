@@ -175,7 +175,7 @@ describe('ListingDetailScreen', () => {
 
   it('adds the game, on this console, to the want list', async () => {
     await renderScreen(<ListingDetailScreen listingId="l1" />);
-    expect(screen.getByText('Add to my want list')).toBeTruthy();
+    expect(screen.getByText('Stash it')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('listing-want'));
     expect(mockToggleWant).toHaveBeenCalledWith({
       igdbGameId: 119133,
@@ -184,7 +184,7 @@ describe('ListingDetailScreen', () => {
     });
     mockWanted = new Set(['119133_ps5']);
     await renderScreen(<ListingDetailScreen listingId="l1" />);
-    expect(screen.getByText('On my want list ✓')).toBeTruthy();
+    expect(screen.getByText('In stash')).toBeTruthy();
   });
 
   it('offers Make an offer and Ask a question behind sign-in, then Open chat once a conversation exists', async () => {

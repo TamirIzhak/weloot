@@ -94,8 +94,8 @@ describe('Chip', () => {
     expect(onPress).toHaveBeenCalled();
   });
 
-  it('renders platform chips as static labels', async () => {
-    await render(<Chip platform="nintendo" label="Switch" />);
+  it('is a static label without a press handler', async () => {
+    await render(<Chip label="Switch" />);
     expect(screen.getByText('Switch')).toBeTruthy();
     expect(screen.queryByRole('togglebutton')).toBeNull();
   });
@@ -238,7 +238,7 @@ describe('textClasses', () => {
 });
 
 describe('stopAt', () => {
-  it('snaps to the nearest stop, from the right in Hebrew', () => {
+  it('picks the block under the finger, from the right in Hebrew', () => {
     expect(stopAt(0, 100, 5, false)).toBe(0);
     expect(stopAt(30, 100, 5, false)).toBe(1);
     expect(stopAt(-20, 100, 5, false)).toBe(0);

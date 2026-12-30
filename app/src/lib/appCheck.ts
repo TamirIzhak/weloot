@@ -1,5 +1,8 @@
 import { getApp } from '@react-native-firebase/app';
-import { initializeAppCheck, ReactNativeFirebaseAppCheckProvider } from '@react-native-firebase/app-check';
+import {
+  initializeAppCheck,
+  ReactNativeFirebaseAppCheckProvider,
+} from '@react-native-firebase/app-check';
 import Constants from 'expo-constants';
 
 // App Check (PRD §12, #38): proves calls come from the genuine WeLoot app on a real device, so scripts can't hit
@@ -25,7 +28,8 @@ export function initAppCheck(): void {
   if (started) return;
   started = true;
   try {
-    const variant = (Constants.expoConfig?.extra as { appVariant?: string } | undefined)?.appVariant;
+    const variant = (Constants.expoConfig?.extra as { appVariant?: string } | undefined)
+      ?.appVariant;
     const provider = new ReactNativeFirebaseAppCheckProvider();
     provider.configure(appCheckProviders(variant));
     initializeAppCheck(getApp(), { provider, isTokenAutoRefreshEnabled: true });

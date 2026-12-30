@@ -165,7 +165,7 @@ describe('Home feed', () => {
   it('shows a guest new listings and an invitation to join, no matches', async () => {
     await renderHome();
     await settle();
-    expect(screen.getByText('New on WeLoot')).toBeTruthy();
+    expect(screen.getByText('Just dropped')).toBeTruthy();
     expect(screen.getByText('Fresh Game')).toBeTruthy();
     expect(screen.queryByTestId('home-perfect')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-join-cta'));
@@ -239,7 +239,7 @@ describe('Home feed', () => {
     expect(String(request?.filters)).toMatch(
       /^createdAtMs > \d+ AND NOT userId:"me" AND NOT userId:"troll"$/,
     );
-    expect(screen.getByText('New near you')).toBeTruthy();
+    expect(screen.getByText('Dropped near you')).toBeTruthy();
   });
 
   it('shows perfect and one-way matches separately, skipping listings no longer active', async () => {

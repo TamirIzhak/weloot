@@ -13,7 +13,7 @@ import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
-import { WantHeart } from '@/features/wantlist/WantHeart';
+import { WantChest } from '@/features/wantlist/WantChest';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
@@ -199,7 +199,7 @@ function Results({
         items={tiles}
         onPressItem={(item) => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}
         renderAccessory={(item) => (
-          <WantHeart
+          <WantChest
             wanted={want.isWanted(item.igdbGameId, item.platform)}
             title={item.gameTitle}
             onPress={() =>

@@ -16,8 +16,9 @@
     "message": "Try again. If it keeps happening, contact support from Settings."
   },
   "home": {
+    "stash": "Stash",
     "kitchenSink": "Component kitchen sink",
-    "seeAll": "See all",
+    "seeAll": "All",
     "listGame": "List a game",
     "perfect": {
       "title": "Perfect matches"
@@ -28,8 +29,8 @@
       "buildWantlist": "Find games to want"
     },
     "new": {
-      "title": "New near you",
-      "titleAnywhere": "New on WeLoot",
+      "title": "Dropped near you",
+      "titleAnywhere": "Just dropped",
       "empty": "Nothing new nearby yet. Be the first: list a game you’ve finished."
     },
     "wantedNear": {
@@ -78,7 +79,7 @@
     },
     "languageHint": "Switching restarts the app so the whole layout can flip.",
     "text": {
-      "title": "Title 28 · Rubik",
+      "title": "Title 36 · Handjet",
       "heading": "Heading 22",
       "subheading": "Subheading 18",
       "body": "Body 16. Swap the games you've finished for ones you want.",
@@ -546,7 +547,8 @@
       "report": "Report listing",
       "coverLabel": "Cover of {{title}}",
       "photoLabel": "Photo {{n}} of {{total}}",
-      "photoCount": "{{n}}/{{total}}"
+      "photoCount": "{{n}}/{{total}}",
+      "closeness": "Closeness"
     }
   },
   "search": {
@@ -662,19 +664,19 @@
   "wantlist": {
     "add": "Add {{title}} to my want list",
     "remove": "Remove {{title}} from my want list",
-    "addButton": "Add to my want list",
-    "onList": "On my want list ✓",
     "added": "{{title}} is on your want list",
     "anyConsole": "Any console",
     "count": "{{count}} of {{max}} games",
     "emptyTitle": "Your want list is empty",
-    "emptyBody": "Tap ♡ on a game in search or on a game page. We’ll match you with people who have it.",
+    "emptyBody": "Tap the chest on a game in search or on a game page. We’ll match you with people who have it.",
     "findGames": "Find games",
     "loadFailed": "Couldn’t load your want list. Check your connection.",
     "errors": {
       "saveFailed": "Couldn’t update your want list. Try again.",
       "full": "Your want list is full ({{max}} games). Remove one to add another."
-    }
+    },
+    "toStash": "Stash it",
+    "inStash": "In stash"
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",

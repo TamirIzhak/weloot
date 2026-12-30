@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
-import { Badge, Chip, cn, Text } from '@/components';
+import { Badge, ConsoleName, Text } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -29,12 +29,6 @@ export type ListingTileData = {
   askingPriceAgorot?: number;
   areaName?: string;
   distanceKm?: number;
-};
-
-const FAMILY_STRIP: Record<string, string> = {
-  ps: 'bg-ps',
-  xbox: 'bg-xbox',
-  nintendo: 'bg-nintendo',
 };
 
 /** Price, "Trade", or both ("Trade · ₪150"). */
@@ -66,7 +60,7 @@ export function ListingTile({
   density: Density;
   width: number;
   onPress?: (item: ListingTileData) => void;
-  /** A control on the tile's top-end corner (e.g. the want list heart), reachable on its own by screen readers. */
+  /** A control on the tile's top-end corner (e.g. the stash chest), reachable on its own by screen readers. */
   accessory?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -92,7 +86,7 @@ export function ListingTile({
   const image =
     item.photoUrl ?? (item.coverImageId ? coverUrl(item.coverImageId, 'cover_big') : undefined);
   const cover = (
-    <View className="flex-1 overflow-hidden rounded-card bg-surface-raised">
+    <View className="flex-1 overflow-hidden bg-surface-raised">
       {image ? (
         <Image
           source={image}
@@ -108,85 +102,72 @@ export function ListingTile({
     </View>
   );
 
+  const platform = <ConsoleName label={PLATFORMS[item.platform].label} />;
+  const price = (
+    <Text variant="subheading" tone="accent" numberOfLines={1} className="shrink text-[22px]">
+      {offer}
+    </Text>
+  );
+  const facts = (
+    <Text variant="caption" tone="secondary" numberOfLines={1}>
+      {[t(`listings.condition.${item.condition}`), distance].filter(Boolean).join(' · ')}
+    </Text>
+  );
+  // An item slot, as in a game's inventory: one frame around the cover and what it costs.
+  const slot = 'overflow-hidden rounded-card border-[3px] border-border bg-surface';
+
   let content;
   if (density === 1) {
     content = (
-      <View
-        className="flex-row gap-3 rounded-card bg-surface p-2"
-        style={{ height: FULL_CARD_HEIGHT }}
-      >
-        <View style={{ width: 90 }}>{cover}</View>
-        <View className="flex-1 justify-between py-1">
-          <View className="gap-1">
+      <View className={`${slot} flex-row`} style={{ height: FULL_CARD_HEIGHT }}>
+        <View style={{ width: 98 }}>{cover}</View>
+        <View className="flex-1 justify-between px-3 py-2">
+          <View className="gap-0.5">
             <Text className="font-medium" numberOfLines={2}>
               {item.gameTitle}
             </Text>
-            <View className="flex-row flex-wrap gap-1.5">
-              <Chip
-                platform={PLATFORMS[item.platform].family}
-                label={PLATFORMS[item.platform].label}
-              />
-              {item.hasPhotos ? <Badge tone="accent" label={t('listings.photos.badge')} /> : null}
-            </View>
-            <Text variant="caption" tone="secondary">
-              {t(`listings.condition.${item.condition}`)}
-            </Text>
-          </View>
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="font-medium" tone="accent">
-              {offer}
-            </Text>
-            {item.areaName || distance ? (
-              <Text variant="caption" tone="muted" numberOfLines={1} className="shrink">
-                {[item.areaName, distance].filter(Boolean).join(' · ')}
+            {facts}
+            {item.areaName ? (
+              <Text variant="caption" tone="muted" numberOfLines={1}>
+                {[item.areaName, item.hasPhotos ? t('listings.photos.badge') : null]
+                  .filter(Boolean)
+                  .join(' · ')}
               </Text>
             ) : null}
+          </View>
+          <View className="flex-row items-center justify-between gap-2">
+            {price}
+            {platform}
           </View>
         </View>
       </View>
     );
   } else if (density === 2) {
     content = (
-      <View className="gap-1.5">
-        <View style={{ height: (width * 4) / 3 }}>
-          {cover}
-          {item.hasPhotos ? (
-            <View className="absolute start-1.5 top-1.5">
-              <Badge tone="accent" label={t('listings.photos.badge')} />
-            </View>
-          ) : null}
-        </View>
-        <View style={{ height: TILE_INFO_HEIGHT - 6 }} className="gap-1">
-          <Text variant="caption" className="font-medium" numberOfLines={2}>
+      <View className={slot} style={{ height: (width * 4) / 3 + TILE_INFO_HEIGHT }}>
+        {cover}
+        {item.hasPhotos ? (
+          <View className="absolute start-1.5 top-1.5">
+            <Badge tone="accent" label={t('listings.photos.badge')} />
+          </View>
+        ) : null}
+        <View className="px-2 pb-1.5 pt-1">
+          <Text variant="caption" className="font-medium" numberOfLines={1}>
             {item.gameTitle}
           </Text>
-          <View className="flex-row items-center gap-1.5">
-            <Chip
-              platform={PLATFORMS[item.platform].family}
-              label={PLATFORMS[item.platform].label}
-            />
-            <Text variant="caption" tone="accent" numberOfLines={1} className="flex-1">
-              {offer}
-            </Text>
+          <View className="flex-row items-center justify-between gap-1.5">
+            {price}
+            {platform}
           </View>
+          {facts}
         </View>
       </View>
     );
   } else {
     content = (
-      <View style={{ height: (width * 4) / 3 }}>
+      <View className={slot} style={{ height: (width * 4) / 3 }}>
         {cover}
-        <View
-          className={cn(
-            'absolute inset-x-0 top-0 h-1 rounded-t-card',
-            FAMILY_STRIP[PLATFORMS[item.platform].family],
-          )}
-        />
-        <View className="absolute bottom-1.5 start-1.5 rounded-chip bg-bg/80 px-1.5 py-0.5">
-          <Text variant="caption" className="font-medium" numberOfLines={1}>
-            {offer}
-          </Text>
-        </View>
+        <View className="px-1.5 py-0.5">{price}</View>
       </View>
     );
   }

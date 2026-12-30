@@ -8,7 +8,7 @@ import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { toTile } from '@/features/search/searchFilters';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { WantHeart } from '@/features/wantlist/WantHeart';
+import { WantChest } from '@/features/wantlist/WantChest';
 import { currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -60,7 +60,7 @@ function Grid({
         items={items}
         onPressItem={(item) => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}
         renderAccessory={(item) => (
-          <WantHeart
+          <WantChest
             wanted={want.isWanted(item.igdbGameId, item.platform)}
             title={item.gameTitle}
             onPress={() =>

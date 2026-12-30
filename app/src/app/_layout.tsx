@@ -2,14 +2,13 @@ import '../../global.css';
 // i18n must initialize before any screen renders text.
 import '@/i18n';
 
+import { Handjet_700Bold } from '@expo-google-fonts/handjet';
 import {
-  Rubik_400Regular,
-  Rubik_500Medium,
-  Rubik_700Bold,
-  Rubik_800ExtraBold,
+  IBMPlexSansHebrew_400Regular,
+  IBMPlexSansHebrew_500Medium,
+  IBMPlexSansHebrew_700Bold,
   useFonts,
-} from '@expo-google-fonts/rubik';
-import { SuezOne_400Regular } from '@expo-google-fonts/suez-one';
+} from '@expo-google-fonts/ibm-plex-sans-hebrew';
 import { DarkTheme, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
@@ -50,7 +49,7 @@ const withHeader = {
   headerShown: true,
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors['text-primary'],
-  headerTitleStyle: { fontFamily: fontFamily.display },
+  headerTitleStyle: { fontFamily: fontFamily.display, fontSize: 26 },
   headerShadowVisible: false,
 } as const;
 
@@ -108,11 +107,10 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    SuezOne_400Regular,
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_700Bold,
-    Rubik_800ExtraBold,
+    Handjet_700Bold,
+    IBMPlexSansHebrew_400Regular,
+    IBMPlexSansHebrew_500Medium,
+    IBMPlexSansHebrew_700Bold,
   });
   const ready = fontsLoaded || fontError !== null;
 
