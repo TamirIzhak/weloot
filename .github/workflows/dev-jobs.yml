@@ -8,7 +8,7 @@ on:
       job:
         description: What to do
         type: choice
-        options: [check, load-games, app-build, test-data, clear-test-data]
+        options: [check, load-games, photo-access, app-build, test-data, clear-test-data]
         default: check
 
 permissions:
@@ -48,7 +48,7 @@ jobs:
           printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
           node functions/lib/testData.js "$JOB"
       - name: Sign in to the dev project
-        if: inputs.job == 'check' || inputs.job == 'load-games'
+        if: inputs.job == 'check' || inputs.job == 'load-games' || inputs.job == 'photo-access'
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
         run: |
@@ -58,7 +58,7 @@ jobs:
           fi
           gcloud auth activate-service-account --key-file=<(printf '%s' "$SERVICE_ACCOUNT") --quiet
       - name: Run the job
-        if: inputs.job == 'check' || inputs.job == 'load-games'
+        if: inputs.job == 'check' || inputs.job == 'load-games' || inputs.job == 'photo-access'
         env:
           JOB: ${{ inputs.job }}
           ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}

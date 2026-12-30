@@ -53,6 +53,7 @@ GitHub → **Actions → Dev jobs → Run workflow**, also from a phone:
 
 - `check`: billing and the last spending report, functions, game counts, and problems in the last day.
 - `load-games`: loads new and changed games now instead of at 03:00, and reports how many there are.
+- `photo-access`: lets the photo rules read listings, as `scripts/cloud-setup.sh` does. Without it every photo is refused. Once is enough.
 - `app-build`: the last Android build on Expo: status, error and the end of the failed step.
 - `test-data`: adds 12 test people around Israel (`Test_Noa`…) with 48 listings and want lists. Running it again adds nothing. Nobody answers their chats.
 - `clear-test-data`: removes those people, their listings and want lists. Chats you started with them stay.
