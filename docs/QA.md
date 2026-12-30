@@ -277,3 +277,8 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 ## Rate limits (#38)
 - [ ] A brand-new account can start 5 conversations a day (config/limits.newAccountConversationsPerDay); the 6th shows "You're doing that a lot. Take a short break…". Accounts older than 7 days get 30.
 - [ ] Sending ~60 messages within 10 minutes, or 40 offers in an hour, hits the same message.
+
+## Deleting an account with open deals (#101)
+- [ ] With two accounts, agree a deal, then delete one account: the other person sees the deal as cancelled and their game is listed again.
+- [ ] With a pending offer, delete either account: the offer shows as declined and leaves "Needs action" in the Inbox.
+- [ ] Sign-up: the terms line mentions a parent's permission for under-18s, in both languages.

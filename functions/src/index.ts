@@ -25,6 +25,7 @@ import {
   invalidateOffersFor,
 } from './conversations/conversations';
 import { handleDealAction, runDealReminders } from './conversations/deals';
+import { leaveConversations } from './conversations/leaveConversations';
 import { handleRateUser } from './conversations/ratings';
 import { syncCatalog, type SyncMode } from './catalog/catalogSync';
 import { createIgdbClient } from './catalog/igdbClient';
@@ -94,6 +95,8 @@ export const deleteAccount = onCall(appCheck, (request) =>
     store: firestoreAccountStore(adminDb()),
     auth: adminAuth(),
     cleanups: [
+      // First: it needs the listings still reserved, to give the other person's games back.
+      leaveConversations(adminDb()),
       removeListingsOf(adminDb()),
       deletePhotosOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
     ],
