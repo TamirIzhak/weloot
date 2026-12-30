@@ -40,7 +40,7 @@ Everything here works in a browser. Never paste keys into chat, issues or code.
      secretmanager.googleapis.com cloudbilling.googleapis.com --project $P
    gcloud iam service-accounts create github-deploy --project $P
    for R in firebase.admin cloudfunctions.admin run.admin cloudscheduler.admin secretmanager.admin \
-     iam.serviceAccountUser resourcemanager.projectIamAdmin serviceusage.serviceUsageAdmin; do
+     iam.serviceAccountUser artifactregistry.reader resourcemanager.projectIamAdmin serviceusage.serviceUsageAdmin; do
      gcloud projects add-iam-policy-binding $P --member "serviceAccount:$SA" --role "roles/$R" --condition=None -q
    done
    gcloud iam service-accounts keys create key.json --iam-account $SA
@@ -50,7 +50,16 @@ Everything here works in a browser. Never paste keys into chat, issues or code.
 5. Copy the whole JSON into the GitHub secret `FIREBASE_DEV_SERVICE_ACCOUNT`, then delete it: `rm key.json`. This key controls the dev project only. Don't create one for prod.
 6. GitHub **Variables**: `DEPLOY_BACKEND` = `true`, plus `ALGOLIA_APP_ID` and `DISCORD_CLIENT_ID` if you have them.
 7. GitHub → **Actions → Deliver to dev → Run workflow**. The very first functions deploy may fail while Google sets up permissions; run it again after a few minutes.
-8. Fill the game catalog: Cloud Shell → `gcloud scheduler jobs list --location me-west1` lists the nightly sync, which can be run right away with `gcloud scheduler jobs run <job> --location me-west1`.
+8. Tell Google to delete old build images. Until this is set, every deploy ends with "could not set up cleanup policy", even though the functions were deployed. In Cloud Shell, after the first deploy has created the `gcf-artifacts` repository:
+
+   ```bash
+   echo '[{"name":"firebase-functions-cleanup","action":{"type":"Delete"},"condition":{"tagState":"any","olderThan":"1d"}}]' > policy.json
+   gcloud artifacts repositories set-cleanup-policies gcf-artifacts --project development-1c64a \
+     --location me-west1 --policy policy.json --no-dry-run
+   ```
+
+   Then run **Deliver to dev** again; it should be green.
+9. Fill the game catalog: Cloud Shell → `gcloud scheduler jobs list --location me-west1` lists the nightly sync, which can be run right away with `gcloud scheduler jobs run <job> --location me-west1`.
 
 ## Every day
 
