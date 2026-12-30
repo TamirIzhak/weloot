@@ -446,6 +446,17 @@
     }
   },
   "listings": {
+    "swapFor": {
+      "ask": "What would you like for it?",
+      "hint": "Choose up to {{max}} games, from your stash or by search. They show on the listing.",
+      "search": "Search for a game",
+      "alsoOpen": "Open to other offers too",
+      "none": "No game chosen: your listing says it’s open to offers.",
+      "open": "Open to offers",
+      "wants": "Wants for it",
+      "only": "Only these games",
+      "youHaveIt": "You have what they want"
+    },
     "identify": {
       "title": "Which game?",
       "scan": "Scan barcode",
@@ -787,6 +798,8 @@
     "askQuestion": "Ask a question",
     "openChat": "Open chat",
     "composer": {
+      "asksOpen": "They’d like: {{titles}}. Other offers are welcome too.",
+      "asksOnly": "They only want: {{titles}}.",
       "title": "Make an offer",
       "counterTitle": "Counter-offer",
       "youGive": "You give",

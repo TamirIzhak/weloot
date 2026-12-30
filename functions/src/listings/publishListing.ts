@@ -9,8 +9,10 @@ import {
   savedLocationSchema,
   snapToArea,
   userProfileSchema,
+  wantKey,
   type PublishListingError,
   type PublishListingResult,
+  type SwapWish,
 } from '@weloot/shared';
 
 import { requireTrader } from '../auth/requireTrader';
@@ -27,6 +29,25 @@ function fail(
 
 function hasCode(error: unknown, code: number | string): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === code;
+}
+
+async function wishesOf(
+  db: Firestore,
+  wishes: readonly Omit<SwapWish, 'gameTitle'>[],
+): Promise<SwapWish[]> {
+  const unique = [...new Map(wishes.map((w) => [wantKey(w.igdbGameId, w.platform), w])).values()];
+  return Promise.all(
+    unique.map(async ({ igdbGameId, platform }) => {
+      const game = gameSchema.safeParse(
+        (await db.collection('games').doc(String(igdbGameId)).get()).data(),
+      );
+      if (!game.success) fail('not-found', 'unknownGame');
+      if (platform && !game.data.platforms.includes(platform)) {
+        fail('invalid-argument', 'wrongPlatform');
+      }
+      return { igdbGameId, gameTitle: game.data.title, ...(platform ? { platform } : {}) };
+    }),
+  );
 }
 
 export async function handlePublishListing(
@@ -61,6 +82,9 @@ export async function handlePublishListing(
   const saved = savedLocationSchema.safeParse(locationSnap.data());
   if (!saved.success) fail('not-found', 'unknownLocation');
 
+  // The games wanted in return, with their catalog titles (nothing the client says is shown).
+  const swapFor = listing.isForTrade ? await wishesOf(db, listing.swapFor) : [];
+
   const now = FieldValue.serverTimestamp();
   const doc = {
     userId: uid,
@@ -77,6 +101,8 @@ export async function handlePublishListing(
     ...(listing.isForSale && listing.askingPriceAgorot !== undefined
       ? { askingPriceAgorot: listing.askingPriceAgorot }
       : {}),
+    swapFor,
+    openToOffers: swapFor.length === 0 || listing.openToOffers,
     photoPaths: [],
     hasPhotos: false,
     status: listingMachine.transition('draft', 'publish'),

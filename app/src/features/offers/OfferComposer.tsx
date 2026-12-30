@@ -10,11 +10,12 @@ import { useAddDraft } from '@/features/listings/addDraft';
 import { useListing, type Listing } from '@/features/listings/useListing';
 import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { parseShekels } from '@/features/search/searchFilters';
-import { currentLanguage, formatPrice } from '@/i18n';
+import { currentLanguage, formatPrice, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { registerForPush } from '@/features/notifications/push';
 
+import { askedFor } from './askedFor';
 import { GamePicker } from './GamePicker';
 import {
   OfferError,
@@ -136,8 +137,15 @@ export function OfferComposer({
     return <ErrorState title={t('offers.errors.listingUnavailable')} className="m-4" />;
   }
 
-  const suggested =
-    match && listing.isForTrade && mine.some((l) => l.id === match.id) ? match : null;
+  const suggested = !listing.isForTrade
+    ? null
+    : match && mine.some((l) => l.id === match.id)
+      ? match
+      : listing.userId === me
+        ? null
+        : askedFor(listing, mine);
+  // What they asked for, when I have none of it: said before I choose something else.
+  const asks = listing.userId !== me && listing.isForTrade && !suggested ? listing.swapFor : [];
   const form = edited ?? initialForm(me, listing, counter, suggested?.id ?? null);
   const update = (patch: Partial<Form>) => setEdited({ ...form, ...patch });
   const toggle = (side: 'give' | 'get', id: string) =>
@@ -191,6 +199,13 @@ export function OfferComposer({
         ) : suggested ? (
           <Text variant="caption" tone="accent" testID="offer-they-want">
             {t('listings.tile.wantsYours', { title: suggested.gameTitle })}
+          </Text>
+        ) : null}
+        {asks.length > 0 ? (
+          <Text variant="caption" tone="secondary" testID="offer-asks">
+            {t(listing.openToOffers ? 'offers.composer.asksOpen' : 'offers.composer.asksOnly', {
+              titles: asks.map((wish) => isolate(wish.gameTitle)).join(', '),
+            })}
           </Text>
         ) : null}
         <GamePicker

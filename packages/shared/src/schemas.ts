@@ -202,6 +202,17 @@ export const listingClosedWithSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('outside') }),
 ]);
 
+/** Most games a listing can ask for in a swap (#173). */
+export const MAX_SWAP_FOR = 5;
+
+/** A game the owner would swap for, on one console or any (no `platform`). Shown on the game page. */
+export const swapWishSchema = z.object({
+  igdbGameId: z.number().int().positive(),
+  platform: platform.optional(),
+  gameTitle: z.string().min(1).max(200),
+});
+export type SwapWish = z.infer<typeof swapWishSchema>;
+
 /** Fields the owner submits when publishing (validated client- and server-side, PRD W2). */
 export const listingInputSchema = z
   .object({
@@ -214,6 +225,13 @@ export const listingInputSchema = z
     isForSale: z.boolean(),
     askingPriceAgorot: z.number().optional(),
     photoPaths: z.array(z.string().min(1)).max(6).default([]),
+    /** What the owner wants for it (#173). The server fills in the titles. */
+    swapFor: z
+      .array(swapWishSchema.omit({ gameTitle: true }))
+      .max(MAX_SWAP_FOR)
+      .default([]),
+    /** Other offers are welcome too. Always so when no game is asked for. */
+    openToOffers: z.boolean().default(true),
   })
   .superRefine((listing, ctx) => {
     if (!listing.isForTrade && !listing.isForSale) {
@@ -317,6 +335,9 @@ export const listingSchema = z.object({
   isForTrade: z.boolean(),
   isForSale: z.boolean(),
   askingPriceAgorot: z.number().int().optional(),
+  /** Games the owner would swap for (#173); listings from before have none and are open to offers. */
+  swapFor: z.array(swapWishSchema).max(MAX_SWAP_FOR).default([]),
+  openToOffers: z.boolean().default(true),
   photoPaths: z.array(z.string()).max(6),
   hasPhotos: z.boolean(),
   status: z.enum(LISTING_STATUSES),

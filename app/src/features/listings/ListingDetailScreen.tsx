@@ -26,7 +26,8 @@ import { useRequireAuth } from '@/features/auth/authGate';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
-import { useConversationFor } from '@/features/offers/offersApi';
+import { askedFor } from '@/features/offers/askedFor';
+import { useActiveListingsOf, useConversationFor } from '@/features/offers/offersApi';
 import { shareListing } from '@/features/share/share';
 import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
@@ -42,6 +43,7 @@ import {
 import { colors } from '@/theme/tokens';
 
 import { AboutGame } from './AboutGame';
+import { SwapForCard } from './SwapForCard';
 import { useGameDetails } from './useGameDetails';
 import { useListing, type Listing } from './useListing';
 import { usePhotoUrls } from './usePhotoUrls';
@@ -102,10 +104,11 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const want = useWantToggle();
   const details = useGameDetails(listing.igdbGameId);
   const wanted = want.isWanted(listing.igdbGameId, listing.platform);
-  const theyWant = useSwapMatch(
-    auth.status === 'signedIn' ? auth.user.uid : undefined,
-    listing.userId,
-  );
+  const viewer = auth.status === 'signedIn' && !own ? auth.user.uid : undefined;
+  const match = useSwapMatch(viewer, listing.userId);
+  // Or a game of mine that this listing asks for by name (#173).
+  const mine = useActiveListingsOf(listing.swapFor.length > 0 ? viewer : undefined);
+  const theyWant = match ?? askedFor(listing, mine);
 
   const city = listing.location.cityId ? findCity(listing.location.cityId) : undefined;
   const area = city?.[language] ?? listing.location.areaName;
@@ -171,12 +174,14 @@ function ListingDetail({ listing }: { listing: Listing }) {
             </View>
           </View>
 
+          <SwapForCard listing={listing} />
+
           {theyWant && listing.isForTrade ? (
             <Card className="flex-row items-center gap-3 border-primary p-4" testID="listing-match">
               <GameIcon name="trade" size={26} />
               <View className="flex-1">
                 <Text variant="subheading" tone="accent">
-                  {t('listings.detail.matchTitle')}
+                  {t(match ? 'listings.detail.matchTitle' : 'listings.swapFor.youHaveIt')}
                 </Text>
                 <Text>{t('listings.tile.wantsYours', { title: theyWant.gameTitle })}</Text>
               </View>

@@ -102,6 +102,8 @@ function listingOf(game: FoundGame, seed: number): ListingInput {
     isForTrade: kind !== 1,
     isForSale,
     ...(isForSale ? { askingPriceAgorot: (60 + (seed % 12) * 10) * 100 } : {}),
+    swapFor: [],
+    openToOffers: true,
     photoPaths: [],
   };
 }

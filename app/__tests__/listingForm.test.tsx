@@ -8,6 +8,9 @@ const mockPush = jest.fn();
 const mockPublish = jest.fn();
 let mockSaved: Record<string, unknown> = { status: 'ready', items: [] };
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
 const mockDismiss = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: mockPush, dismiss: mockDismiss }),
@@ -17,6 +20,25 @@ jest.mock('@/features/listings/listingsApi', () => ({
   publishListing: (...args: unknown[]) => mockPublish(...args),
   publishErrorReason: (e: { details?: { reason?: string } }) => e.details?.reason,
 }));
+const mockStashWishes = jest.fn();
+jest.mock('@/features/listings/stashWishes', () => ({
+  stashWishes: (...args: unknown[]) => mockStashWishes(...args),
+}));
+let mockStash: unknown[] = [];
+jest.mock('@/features/wantlist/wantlistApi', () => ({
+  useWantlist: () => ({ status: 'ready', items: mockStash }),
+}));
+jest.mock('@/features/catalog/GameSearch', () => {
+  const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    GameSearch: ({ onSelect }: { onSelect: (game: object) => void }) => (
+      <Pressable
+        testID="found-returnal"
+        onPress={() => onSelect({ objectID: '77', title: 'Returnal', platforms: ['ps5'] })}
+      />
+    ),
+  };
+});
 jest.mock('@/features/location/savedLocations', () => ({ useSavedLocations: () => mockSaved }));
 
 const HOME = {
@@ -87,6 +109,44 @@ describe('ListingForm', () => {
     });
     // Kept until the success screen shows: clearing it here would redirect the form to +.
     expect(useAddDraft.getState().game).not.toBeNull();
+  });
+
+  it('asks for games from the stash and by search, and takes other offers too or not', async () => {
+    mockStash = [
+      { id: '5_any', igdbGameId: 5, gameTitle: 'Hades' },
+      { id: '119133_any', igdbGameId: 119133, gameTitle: 'Elden Ring' },
+    ];
+    await render(<ListingForm uid="u1" />);
+    await fireEvent.press(screen.getByTestId('condition-good'));
+    expect(screen.getByTestId('swap-for-none')).toBeTruthy();
+    expect(screen.queryByTestId('swap-for-119133_any')).toBeNull();
+    await fireEvent.press(screen.getByTestId('swap-for-5_any'));
+    await fireEvent.press(screen.getByTestId('swap-for-search'));
+    await fireEvent.press(screen.getByTestId('found-returnal'));
+    expect(screen.getByText('Returnal · PS5')).toBeTruthy();
+    await fireEvent(screen.getByTestId('open-to-offers'), 'valueChange', false);
+    await fireEvent.press(publishButton());
+    expect(mockPublish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        listing: expect.objectContaining({
+          swapFor: [{ igdbGameId: 5 }, { igdbGameId: 77, platform: 'ps5' }],
+          openToOffers: false,
+        }),
+      }),
+    );
+    expect(mockStashWishes).toHaveBeenCalledWith('u1', [
+      { igdbGameId: 5, gameTitle: 'Hades' },
+      { igdbGameId: 77, gameTitle: 'Returnal', platform: 'ps5' },
+    ]);
+    mockStash = [];
+  });
+
+  it('does not ask what to get in return when the game is only for sale', async () => {
+    await render(<ListingForm uid="u1" />);
+    await fireEvent.press(screen.getByTestId('for-sale'));
+    expect(screen.getByTestId('swap-for')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('for-trade'));
+    expect(screen.queryByTestId('swap-for')).toBeNull();
   });
 
   it('says what is still missing', async () => {

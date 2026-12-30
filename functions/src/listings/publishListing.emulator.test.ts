@@ -102,6 +102,45 @@ describe('publishListing', () => {
     expect(JSON.stringify(listing)).not.toMatch(/Dizengoff|32\.0754|34\.7752/);
   });
 
+  it('saves the games wanted for it, with their catalog titles (#173)', async () => {
+    const saved = async () => (await db.doc('listings/req0000000000000001').get()).data();
+    const wish = { igdbGameId: 119133, platform: 'ps4' };
+    await handlePublishListing(
+      trader('u1'),
+      input({}, { swapFor: [wish, wish], openToOffers: false }),
+      { db },
+    );
+    expect(await saved()).toMatchObject({
+      swapFor: [{ ...wish, gameTitle: 'Elden Ring' }],
+      openToOffers: false,
+    });
+  });
+
+  it('is open to offers when no game is wanted, and asks for none when only for sale', async () => {
+    await handlePublishListing(trader('u1'), input({}, { openToOffers: false }), { db });
+    await handlePublishListing(
+      trader('u1'),
+      input(
+        { requestId: 'req0000000000000002' },
+        { isForTrade: false, swapFor: [{ igdbGameId: 119133 }] },
+      ),
+      { db },
+    );
+    for (const n of [1, 2]) {
+      const listing = await db.doc(`listings/req000000000000000${n}`).get();
+      expect(listing.data()).toMatchObject({ swapFor: [], openToOffers: true });
+    }
+  });
+
+  it.each([
+    [{ igdbGameId: 1 }, 'unknownGame'],
+    [{ igdbGameId: 119133, platform: 'switch' }, 'wrongPlatform'],
+  ])('refuses a wanted game that is not in the catalog that way', async (wish, reason) => {
+    await expect(
+      handlePublishListing(trader('u1'), input({}, { swapFor: [wish] }), { db }),
+    ).rejects.toMatchObject({ details: { reason } });
+  });
+
   it('creates one listing for a repeated request', async () => {
     await handlePublishListing(trader('u1'), input(), { db });
     await handlePublishListing(trader('u1'), input(), { db });

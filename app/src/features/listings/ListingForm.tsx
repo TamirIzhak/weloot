@@ -12,6 +12,7 @@ import {
   PLATFORMS,
   shekelsToAgorot,
   type Condition,
+  type SwapWish,
 } from '@weloot/shared';
 
 import { Button, Card, Chip, ConsoleName, Input, Text } from '@/components';
@@ -20,6 +21,8 @@ import { LocationPicker } from '@/features/location/LocationPicker';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import { stashWishes } from './stashWishes';
+import { SwapForPicker } from './SwapForPicker';
 import { useAddDraft } from './addDraft';
 import { newListingId, publishErrorReason, publishListing } from './listingsApi';
 
@@ -48,6 +51,10 @@ export function ListingForm({ uid }: { uid: string }) {
   const [isForTrade, setIsForTrade] = useState(true);
   const [isForSale, setIsForSale] = useState(false);
   const [price, setPrice] = useState('');
+  const [swapFor, setSwapFor] = useState<SwapWish[]>([]);
+  const [openToOffers, setOpenToOffers] = useState(true);
+  // Listing a game in the middle of an offer: what to get for it is already being agreed.
+  const [quick] = useState(() => useAddDraft.getState().quick);
   const [notes, setNotes] = useState('');
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | undefined>();
@@ -91,8 +98,18 @@ export function ListingForm({ uid }: { uid: string }) {
           isForTrade,
           isForSale,
           ...(isForSale ? { askingPriceAgorot: priceAgorot } : {}),
+          ...(isForTrade && swapFor.length > 0
+            ? {
+                swapFor: swapFor.map(({ igdbGameId, platform: on }) => ({
+                  igdbGameId,
+                  ...(on ? { platform: on } : {}),
+                })),
+                openToOffers,
+              }
+            : {}),
         },
       });
+      if (isForTrade) stashWishes(uid, swapFor);
       if (useAddDraft.getState().quick) {
         // Quick Add: back to the offer composer (details + identify), which picks the new listing up.
         useAddDraft.getState().finishQuick(listingId);
@@ -191,6 +208,18 @@ export function ListingForm({ uid }: { uid: string }) {
           />
         ) : null}
       </Section>
+
+      {isForTrade && !quick ? (
+        <SwapForPicker
+          uid={uid}
+          igdbGameId={game.igdbGameId}
+          platform={platform}
+          chosen={swapFor}
+          onChange={setSwapFor}
+          openToOffers={openToOffers}
+          onOpenToOffers={setOpenToOffers}
+        />
+      ) : null}
 
       <Input
         label={t('listings.form.notes')}

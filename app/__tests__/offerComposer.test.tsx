@@ -16,6 +16,7 @@ let mockConversation: unknown = null;
 let mockCounter: unknown = null;
 let mockFocus: (() => void) | undefined;
 let mockTheyWant: unknown = null;
+let mockAsks: Record<string, unknown> = {};
 
 const at = (ms: number) => ({ toMillis: () => ms });
 const listing = (id: string, userId: string, overrides: Record<string, unknown> = {}) => ({
@@ -29,6 +30,8 @@ const listing = (id: string, userId: string, overrides: Record<string, unknown> 
   notes: '',
   isForTrade: true,
   isForSale: false,
+  swapFor: [],
+  openToOffers: true,
   photoPaths: [],
   hasPhotos: false,
   status: 'active',
@@ -47,7 +50,7 @@ jest.mock('expo-router', () => ({
 jest.mock('@/features/listings/useListing', () => ({
   useListing: (id: string) => ({
     status: 'ready',
-    listing: id === 'theirs1' ? listing('theirs1', 'owner') : listing(id, 'me'),
+    listing: id === 'theirs1' ? listing('theirs1', 'owner', mockAsks) : listing(id, 'me'),
   }),
 }));
 jest.mock('@/features/matches/useSwapMatch', () => ({ useSwapMatch: () => mockTheyWant }));
@@ -89,6 +92,7 @@ beforeEach(() => {
   mockConversation = null;
   mockCounter = null;
   mockTheyWant = null;
+  mockAsks = {};
   mockStart.mockResolvedValue({ conversationId: 'theirs1_me', created: true });
   mockSendOffer.mockResolvedValue({ offerId: 'o2' });
   useAddDraft.setState({ quickResult: null, quick: false });
@@ -111,6 +115,20 @@ describe('OfferComposer', () => {
     expect(mockReplace).toHaveBeenCalledWith({
       pathname: '/conversations/[id]',
       params: { id: 'theirs1_me' },
+    });
+  });
+
+  it('starts with my game that the listing asks for, or says what it asks for (#173)', async () => {
+    mockAsks = { swapFor: [{ igdbGameId: 9, gameTitle: 'Returnal' }], openToOffers: false };
+    const view = await renderComposer(<OfferComposer me="me" listingId="theirs1" />);
+    expect(screen.getByTestId('offer-asks')).toHaveTextContent(/They only want: .*Returnal/);
+    await view.unmount();
+
+    mockListings.me = [listing('mine1', 'me'), listing('mine3', 'me', { igdbGameId: 9 })];
+    await renderComposer(<OfferComposer me="me" listingId="theirs1" />);
+    expect(screen.queryByTestId('offer-asks')).toBeNull();
+    expect(screen.getByTestId('give-mine3').props.accessibilityState).toMatchObject({
+      checked: true,
     });
   });
 
