@@ -1,5 +1,5 @@
 // Counts problems from `gcloud logging read --format=json` on stdin. Log messages can hold user data and this output
-// is public, so only the function, HTTP status, error type, error code and line in our bundle are shown.
+// is public, so only the function, HTTP statuses, error type, error code and line in our bundle are shown.
 const { text } = require('node:stream/consumers');
 
 function describe(entry) {
@@ -11,6 +11,8 @@ function describe(entry) {
     entry.resource?.labels?.service_name ?? 'unknown',
     entry.severity,
     entry.httpRequest?.status && `HTTP ${entry.httpRequest.status}`,
+    // What an outside service (e.g. Discord) answered our function.
+    Number.isInteger(payload.status) && `answered ${payload.status}`,
     pick(/\b((?:[A-Z][A-Za-z]{1,30})?Error)\b/),
     // gRPC ("7 PERMISSION_DENIED") and Firebase ("messaging/invalid-argument") codes, from fixed lists of words.
     pick(
