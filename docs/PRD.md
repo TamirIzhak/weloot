@@ -419,6 +419,8 @@ Composite indexes live in `firestore.indexes.json`. Security rules are tested fo
 
 Push + in-app badge for: new conversation (offer or question), new message (collapsed per conversation), counter-offer, offer accepted/declined/expired, deal confirmation requested, deal reminders, rating request, alert matches (rate-limited, W8). Text localized server-side using the recipient's `preferredLanguage`.
 
+The system permission is asked where a push obviously helps, never at launch: after publishing a game, with the first game on the want list, after an offer or a question, and when turning on an alert (owner decision, 2026-12-30).
+
 ---
 
 ## 11. Analytics, Admin, Support

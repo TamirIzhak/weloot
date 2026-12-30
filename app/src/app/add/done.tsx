@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Card, Text } from '@/components';
+import { registerForPush } from '@/features/notifications/push';
 import { colors } from '@/theme/tokens';
 
 /** After publishing (PRD W2): success, the one-time photo nudge, and what next. */
@@ -12,6 +14,10 @@ export default function AddDone() {
   const { t } = useTranslation();
   const router = useRouter();
   const { listingId } = useLocalSearchParams<{ listingId: string }>();
+  // Offers for the game arrive as pushes: ask now, if not asked yet.
+  useEffect(() => {
+    void registerForPush(true);
+  }, []);
   return (
     <SafeAreaView className="flex-1 justify-center gap-6 bg-bg px-6" testID="add-done">
       <Stack.Screen options={{ headerShown: false }} />

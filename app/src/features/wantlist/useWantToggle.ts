@@ -6,6 +6,7 @@ import { MAX_WANTLIST_ITEMS, wantKey, type PlatformKey } from '@weloot/shared';
 import { useToast } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
+import { registerForPush } from '@/features/notifications/push';
 
 import { addWant, removeWant, useWantlist, type NewWant } from './wantlistApi';
 
@@ -41,7 +42,11 @@ export function useWantToggle() {
         return;
       }
       addWant(signedIn, want).then(
-        () => toast.show(t('wantlist.added', { title: want.gameTitle }), 'success'),
+        () => {
+          toast.show(t('wantlist.added', { title: want.gameTitle }), 'success');
+          // A push when the game shows up nearby is the point of the list: ask with the first one.
+          if (count === 0) void registerForPush(true);
+        },
         () => toast.show(t('wantlist.errors.saveFailed'), 'error'),
       );
     });
