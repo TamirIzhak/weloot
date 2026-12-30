@@ -83,17 +83,17 @@ Phase 2 adds Tranzila (payments) and DONE (lockers); see Appendix A.
 
 ## 3. UI/UX Design System
 
-### 3.1 Tokens (provisional — designer may replace; always reference tokens, never raw hex in components)
+### 3.1 Tokens (brand "Dragon's hoard", owner-approved 2026-12-30; always reference tokens, never raw hex in components)
 | Token | Value | Use |
 |---|---|---|
-| `bg` | `#121212` | App background (dark mode only for MVP) |
-| `surface` | `#1E1E1E` | Cards, sheets |
-| `surfaceRaised` | `#2A2A2A` | Inputs, elevated elements |
+| `bg` | `#180E0E` | App background (dark mode only for MVP) |
+| `surface` | `#261818` | Cards, sheets |
+| `surfaceRaised` | `#352323` | Inputs, elevated elements |
 | `textPrimary` | `#FFFFFF` | |
-| `textSecondary` | `#B3B3B3` | |
-| `primary` | `#7C4DFF` ("Loot purple") | Primary CTAs, central `+` button |
-| `accent` | `#00E5FF` (neon cyan) | Highlights, match badges, "Real photos" badge |
-| `success` / `warning` / `danger` | `#22C55E` / `#F59E0B` / `#EF4444` | Status, errors |
+| `textSecondary` | `#CFC0BA` | |
+| `primary` | `#F2B840` ("Hoard gold"), dark text `#2A0B0E` on it | Primary CTAs, central `+` button |
+| `accent` | `#FFE1A0` (candlelight) | Highlights, match badges, "Real photos" badge |
+| `success` / `warning` / `danger` | `#22C55E` / `#FB923C` / `#EF4444` | Status, errors |
 | `psBlue` / `xboxGreen` / `nintendoRed` | `#0070D1` / `#107C10` / `#E60012` | Platform chips & card edge accents only |
 | Radius | cards 16, buttons 12, chips 999 | |
 | Spacing | 4-pt scale | |
@@ -101,7 +101,7 @@ Phase 2 adds Tranzila (payments) and DONE (lockers); see Appendix A.
 Text contrast must meet WCAG AA (4.5:1) against `bg`/`surface`.
 
 ### 3.2 Typography
-**Rubik** (Google Fonts, supports Hebrew + Latin) via `expo-font`. Large bold headers (28/22/18), body 16, caption 13. One font family for both languages so layouts don't jump on language switch.
+**Suez One** for titles, headings and screen headers; **Rubik** for everything else (both Google Fonts, Hebrew + Latin) via `expo-font`. Large headers (28/22/18), body 16, caption 13. The same fonts in both languages so layouts don't jump on language switch.
 
 ### 3.3 Layout
 Card-based feeds; game cards are rounded and cover-art-first. A card shows the owner's first photo when the listing has photos (with the **"Real photos"** badge), otherwise the IGDB cover (`t_cover_big` / `t_720p`). Also: platform chip, condition, "Trade" and/or price badge, area and distance (area level, ~1 km). Every list has a loading skeleton, a helpful empty state (§6 W4) and an error state with retry.
@@ -409,7 +409,7 @@ Push + in-app badge for: new conversation (offer or question), new message (coll
 | OPEN-6 | Which UPC/EAN lookup provider (cost, Israeli barcode coverage)? | Not needed for launch: scanning is off, search by name (owner, 2026-12-30) |
 | OPEN-8 | Policy for fraud in in-person deals (fake/damaged games, no-shows, repeated cancellations): warnings, bans? | Manual review of reports; no automatic bans |
 | OPEN-9 | Minimum age / ID requirements? | 16+; under 18 with a parent's permission (owner, 2026-12-30). Revisit for payments (Phase 2): 18+ |
-| OPEN-10 | Branding assets (logo, final colors, app icon, splash)? | Placeholder tokens §3.1 |
+| OPEN-10 | Branding assets (logo, final colors, app icon, splash)? | Done (owner, 2026-12-30): battered gold chest with a W lock on dragon red `#7E1622`; sources in `app/assets/brand`. Trademark check still to do before launch |
 | OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | All of Israel (owner, 2026-12-30); who lists first is still open; all five platforms supported, PS5, Switch and Xbox featured (owner, 2026-12-30) |
 | OPEN-12 | Domain for shared links (`weloot.co.il`?) and store listing timing? | Firebase Hosting default domain for QA and alpha (owner, 2026-12-30); own domain decided before launch |
 

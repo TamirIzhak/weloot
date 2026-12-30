@@ -62,7 +62,7 @@ export function DensityToggle() {
           <Ionicons
             name={DENSITY_ICONS[d]}
             size={18}
-            color={density === d ? colors['text-primary'] : colors['text-secondary']}
+            color={density === d ? colors['on-primary'] : colors['text-secondary']}
           />
         </Pressable>
       ))}

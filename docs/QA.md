@@ -282,3 +282,9 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 - [ ] With two accounts, agree a deal, then delete one account: the other person sees the deal as cancelled and their game is listed again.
 - [ ] With a pending offer, delete either account: the offer shows as declined and leaves "Needs action" in the Inbox.
 - [ ] Sign-up: the terms line mentions a parent's permission for under-18s, in both languages.
+
+## Branding
+- [ ] New build: the home-screen icon is the gold chest on red, also with Android's themed icons on.
+- [ ] Opening the app: chest on dark, then the chest with "WeLoot"; no color flash between them.
+- [ ] Gold buttons, chips, your own chat messages and the "+" have dark text and icons; everything is readable in both languages.
+- [ ] Titles show the storybook font in Hebrew and English, with nothing cut off at larger text sizes.

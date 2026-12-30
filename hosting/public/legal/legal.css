@@ -1,6 +1,6 @@
 body {
   margin: 0;
-  background: #121212;
+  background: #180e0e;
   color: #f5f5f5;
   font-family: system-ui, sans-serif;
   line-height: 1.6;
@@ -19,7 +19,7 @@ h2 {
   margin-top: 2rem;
 }
 a {
-  color: #7db7ff;
+  color: #f2b840;
 }
 li {
   margin: 0.35rem 0;

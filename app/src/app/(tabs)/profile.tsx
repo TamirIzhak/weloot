@@ -145,7 +145,7 @@ function ProfileHeader({ profile }: { profile: UserProfile }) {
   return (
     <Card className="items-center gap-3 p-5" testID="profile-header">
       <View className="h-16 w-16 items-center justify-center rounded-full bg-primary">
-        <Text variant="title" className="text-[28px] leading-[34px]">
+        <Text variant="title" className="text-on-primary">
           {profile.username.slice(0, 1).toUpperCase()}
         </Text>
       </View>

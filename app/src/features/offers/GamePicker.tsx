@@ -66,7 +66,7 @@ export function GamePicker({
               ) : null}
               {on ? (
                 <View className="absolute end-1 top-1 rounded-chip bg-primary p-0.5">
-                  <Ionicons name="checkmark" size={14} color={colors['text-primary']} />
+                  <Ionicons name="checkmark" size={14} color={colors['on-primary']} />
                 </View>
               ) : null}
             </View>

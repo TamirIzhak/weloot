@@ -13,6 +13,7 @@ module.exports = {
         chip: `${radius.chip}px`,
       },
       fontFamily: {
+        display: [fontFamily.display],
         sans: [fontFamily.regular],
         medium: [fontFamily.medium],
         bold: [fontFamily.bold],

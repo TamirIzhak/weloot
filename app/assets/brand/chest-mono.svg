@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <mask id="m"><rect width="100" height="100" fill="#000"/><g fill="#fff"><path d="M9.500 47L10 35.500L13.500 29L20 22.500L30 19L47 19.400L49 21L51.500 19.200L70 19L80.500 22.800L87 29.500L90 36L90.500 41L88.600 42.500L90.300 44L90 47z"/><path d="M14 52H86L85.600 62L83.800 63.500L85.400 65.500L84.600 80L81.500 83.500L62 83L60 81.300L57.500 83.300L19 83.500L15.600 80.500L15 72L16.600 70.500L14.900 68.500z"/></g>
+  <g fill="none" stroke="#000" stroke-width="2"><path d="M22 14V88M33 14V88M67 14V88M78 14V88"/></g>
+  <path fill="#fff" stroke="#000" stroke-width="5" stroke-linejoin="round" d="M37.500 39.500L62.500 39.500L62 58L58 64L50 69.500L42 64L38 58z"/><path fill="none" stroke="#000" stroke-width="3.4" d="M42.700 46.500L46.400 58.500L50 50.500L53.600 58.500L57.300 46.500"/></mask>
+  <rect width="100" height="100" fill="#fff" mask="url(#m)"/>
+</svg>

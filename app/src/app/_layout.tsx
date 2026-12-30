@@ -9,6 +9,7 @@ import {
   Rubik_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/rubik';
+import { SuezOne_400Regular } from '@expo-google-fonts/suez-one';
 import { DarkTheme, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
@@ -22,7 +23,7 @@ import { initMonitoring } from '@/features/monitoring/crash';
 import { MonitoringBridge } from '@/features/monitoring/MonitoringBridge';
 import { PushBridge } from '@/features/notifications/PushBridge';
 import { initFirebase } from '@/lib/firebase';
-import { colors } from '@/theme/tokens';
+import { colors, fontFamily } from '@/theme/tokens';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components';
 
@@ -49,7 +50,7 @@ const withHeader = {
   headerShown: true,
   headerStyle: { backgroundColor: colors.bg },
   headerTintColor: colors['text-primary'],
-  headerTitleStyle: { fontFamily: 'Rubik_500Medium' },
+  headerTitleStyle: { fontFamily: fontFamily.display },
   headerShadowVisible: false,
 } as const;
 
@@ -107,6 +108,7 @@ function RootNavigator() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
+    SuezOne_400Regular,
     Rubik_400Regular,
     Rubik_500Medium,
     Rubik_700Bold,
@@ -115,7 +117,8 @@ export default function RootLayout() {
   const ready = fontsLoaded || fontError !== null;
 
   useEffect(() => {
-    if (fontError) console.warn('[fonts] Rubik failed to load; using the system font.', fontError);
+    if (fontError)
+      console.warn('[fonts] The app fonts failed to load; using the system font.', fontError);
     if (ready) void SplashScreen.hideAsync();
   }, [ready, fontError]);
 

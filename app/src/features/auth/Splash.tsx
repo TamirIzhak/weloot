@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -12,7 +12,7 @@ import { APP_NAME } from '@weloot/shared';
 
 import { Text } from '@/components';
 
-/** Shown while the app checks whether the user is signed in (PRD §9-A). The wordmark fades and scales in. */
+/** Shown while the app checks whether the user is signed in (PRD §9-A). The chest and wordmark fade and scale in. */
 export function Splash() {
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion ? 1 : 0);
@@ -28,8 +28,13 @@ export function Splash() {
 
   return (
     <View className="flex-1 items-center justify-center bg-bg" testID="splash">
-      <Animated.View style={style}>
-        <Text variant="title" className="text-[44px] leading-[52px] text-center">
+      <Animated.View style={style} className="items-center">
+        <Image
+          source={require('../../../assets/images/splash-icon.png')}
+          style={{ width: 160, height: 160 }}
+          accessible={false}
+        />
+        <Text variant="title" className="text-[44px] leading-[56px] text-center" tone="accent">
           {APP_NAME}
         </Text>
       </Animated.View>

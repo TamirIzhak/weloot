@@ -55,9 +55,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: './assets/images/icon.png',
   scheme: facebookAppId ? ['weloot', `fb${facebookAppId}`] : 'weloot',
   userInterfaceStyle: 'dark',
-  backgroundColor: '#121212',
+  backgroundColor: '#180E0E',
   ios: {
-    icon: './assets/expo.icon',
     bundleIdentifier: appId,
     // Shared links open the game page in the app (Universal Links; the AASA file is in hosting/public).
     associatedDomains: [`applinks:${shareDomain}`],
@@ -68,9 +67,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Provided by EAS as a file environment variable; never committed (see README "Firebase config files").
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
     adaptiveIcon: {
-      backgroundColor: '#121212',
+      backgroundColor: '#7E1622',
       foregroundImage: './assets/images/android-icon-foreground.png',
-      backgroundImage: './assets/images/android-icon-background.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
@@ -98,9 +96,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-splash-screen',
       {
-        backgroundColor: '#121212',
+        backgroundColor: '#180E0E',
         image: './assets/images/splash-icon.png',
-        imageWidth: 76,
+        imageWidth: 160,
       },
     ],
     ['expo-build-properties', { ios: { useFrameworks: 'dynamic' } }],
