@@ -15,6 +15,7 @@ import type { ListingFilters, ListingSort, PlatformKey } from '@weloot/shared';
 
 import { Button, Chip, cn, ErrorState, GameIcon, Input, Skeleton, Text } from '@/components';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
+import { onConsoles } from '@/features/listings/grid/worksOn';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
@@ -321,7 +322,9 @@ function Results({
         />
       ) : (
         <ListingGrid
-          items={state.hits.map((hit) => toTile(hit, area, language))}
+          items={state.hits.map((hit) =>
+            onConsoles(toTile(hit, area, language), filters.playableOn ?? []),
+          )}
           onPressItem={open}
           renderAccessory={chest}
           onScroll={onScroll}

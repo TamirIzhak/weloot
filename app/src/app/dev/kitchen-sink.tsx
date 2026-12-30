@@ -30,7 +30,7 @@ import {
 // Sample data: product names stay in English in both languages (PRD §3.5), so they aren't translation keys.
 const SAMPLE_GAME = 'The Legend of Zelda: Tears of the Kingdom';
 const SAMPLE_GAME_SHORT = 'Zelda TOTK';
-const PLATFORM_LABELS = { ps: 'PS5', xbox: 'Xbox Series X|S', nintendo: 'Switch' } as const;
+const PLATFORM_LABELS = { ps: 'PS5', xbox: 'Xbox Series X', nintendo: 'Switch' } as const;
 const SAMPLE_PRICE_AGOROT = 15000;
 const FILTERS = ['all', 'trade', 'sale'] as const;
 

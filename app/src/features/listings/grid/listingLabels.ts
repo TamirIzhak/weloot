@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PLATFORMS } from '@weloot/shared';
 
-import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
+import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
 
 import type { ListingTileData } from './ListingTile';
 
@@ -23,9 +23,13 @@ export function useListingLabels(item: ListingTileData) {
   const wantsYours = item.wantsYours
     ? t('listings.tile.wantsYours', { title: item.wantsYours })
     : undefined;
+  const worksOn = item.worksOn
+    ? t('listings.tile.worksOn', { console: isolate(PLATFORMS[item.worksOn].label) })
+    : undefined;
   const all = [
     item.gameTitle,
     PLATFORMS[item.platform].label,
+    worksOn,
     t(`listings.condition.${item.condition}`),
     // Price, "Trade", or both ("Trade · ₪150").
     [item.isForTrade ? t('listings.form.forTrade') : null, amount].filter(Boolean).join(' · '),
@@ -35,5 +39,5 @@ export function useListingLabels(item: ListingTileData) {
   ]
     .filter(Boolean)
     .join(', ');
-  return { amount, distance, wantsYours, all };
+  return { amount, distance, wantsYours, worksOn, all };
 }

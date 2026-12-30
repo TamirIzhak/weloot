@@ -1,4 +1,4 @@
-import { distanceKm, findCity, type LanguageCode } from '@weloot/shared';
+import { alsoPlaysOn, distanceKm, findCity, type LanguageCode } from '@weloot/shared';
 
 import type { ListingTileData } from './grid/ListingTile';
 import type { Listing } from './useListing';
@@ -15,6 +15,7 @@ export function listingToTile(
     igdbGameId: listing.igdbGameId,
     gameTitle: listing.gameTitle,
     platform: listing.platform,
+    playsOn: alsoPlaysOn(listing),
     ...(listing.coverImageId ? { coverImageId: listing.coverImageId } : {}),
     ...(listing.photoPaths[0]
       ? { photoPath: listing.photoPaths[0], photoPaths: listing.photoPaths }

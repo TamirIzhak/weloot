@@ -67,12 +67,20 @@ export async function handleWantedNearYou(
   const blocked = new Set(Array.isArray(blockedValue) ? (blockedValue as string[]) : []);
 
   // One entry per game and console the caller has listed.
-  const games = new Map<string, { igdbGameId: number; gameTitle: string; platform: PlatformKey }>();
+  const games = new Map<
+    string,
+    {
+      igdbGameId: number;
+      gameTitle: string;
+      platform: PlatformKey;
+      alsoXboxOne?: boolean | undefined;
+    }
+  >();
   for (const d of mine.docs) {
     const parsed = listingSchema.safeParse(d.data());
     if (!parsed.success) continue;
-    const { igdbGameId, gameTitle, platform } = parsed.data;
-    games.set(`${igdbGameId}_${platform}`, { igdbGameId, gameTitle, platform });
+    const { igdbGameId, gameTitle, platform, alsoXboxOne } = parsed.data;
+    games.set(`${igdbGameId}_${platform}`, { igdbGameId, gameTitle, platform, alsoXboxOne });
   }
 
   const nearCache = new Map<string, Promise<boolean>>();
@@ -103,16 +111,18 @@ export async function handleWantedNearYou(
       if (!parsed.success) continue;
       const want: MatchWant = {
         igdbGameId: parsed.data.igdbGameId,
-        ...(parsed.data.platform ? { platform: parsed.data.platform } : {}),
+        platform: parsed.data.platform,
+        exactConsole: parsed.data.exactConsole,
       };
-      // Same game on another console isn't "wanted" for this copy.
+      // The same game isn't "wanted" for a copy that doesn't play on their console.
       if (!wantsListing(want, { ...game, id: '', hasPhotos: false, isForTrade: true, ...here }))
         continue;
       wanters.add(owner.id);
     }
     let count = 0;
     for (const other of wanters) if (await isNear(other)) count++;
-    if (count > 0) results.push({ ...game, count });
+    const { igdbGameId, gameTitle, platform } = game;
+    if (count > 0) results.push({ igdbGameId, gameTitle, platform, count });
   }
   results.sort((a, b) => b.count - a.count || a.gameTitle.localeCompare(b.gameTitle));
   return { games: results };

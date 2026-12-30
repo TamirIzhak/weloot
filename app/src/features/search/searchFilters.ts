@@ -17,6 +17,8 @@ import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 export type SearchFilterState = {
   /** Any of these; none chosen = all. */
   platforms: PlatformKey[];
+  /** Not older consoles' copies that play on them. */
+  exactConsoles?: boolean;
   genres: GenreKey[];
   /** Only games on the user's want list. */
   wanted?: boolean;
@@ -69,7 +71,10 @@ export function activeFilters(state: SearchFilterState): ActiveFilter[] {
     state.swappable === true && { key: 'swappable', cleared: without({ swappable: undefined }) },
     state.wanted === true && { key: 'wanted', cleared: without({ wanted: undefined }) },
     state.withPhotos === true && { key: 'photos', cleared: without({ withPhotos: undefined }) },
-    state.platforms.length > 0 && { key: 'platforms', cleared: without({ platforms: [] }) },
+    state.platforms.length > 0 && {
+      key: 'platforms',
+      cleared: without({ platforms: [], exactConsoles: undefined }),
+    },
     state.mode !== undefined && { key: 'mode', cleared: without({ mode: undefined }) },
     state.radiusKm !== undefined && { key: 'radius', cleared: without({ radiusKm: undefined }) },
     state.maxShekels !== undefined && { key: 'price', cleared: without({ maxShekels: undefined }) },
@@ -94,7 +99,9 @@ export function toListingFilters(
   swapPartnerIds: readonly string[] = [],
 ): ListingFilters {
   return {
-    ...(state.platforms.length > 0 ? { platforms: [...state.platforms].sort() } : {}),
+    ...(state.platforms.length > 0
+      ? { [state.exactConsoles ? 'platforms' : 'playableOn']: [...state.platforms].sort() }
+      : {}),
     ...(state.genres.length > 0 ? { genres: [...state.genres].sort() } : {}),
     ...(state.wanted && wantedGameIds.length > 0
       ? { gameIds: [...new Set(wantedGameIds)].sort((a, b) => a - b) }
@@ -129,6 +136,7 @@ export function toTile(
     igdbGameId: record.igdbGameId,
     gameTitle: record.gameTitle,
     platform: record.platform,
+    ...(record.playsOn ? { playsOn: record.playsOn } : {}),
     ...(record.coverImageId ? { coverImageId: record.coverImageId } : {}),
     ...(record.photoPath ? { photoPath: record.photoPath } : {}),
     ...(record.photoPaths ? { photoPaths: record.photoPaths } : {}),

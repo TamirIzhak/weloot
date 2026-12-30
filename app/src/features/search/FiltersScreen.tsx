@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { I18nManager, Modal, Pressable, ScrollView, View } from 'react-native';
+import { I18nManager, Modal, Pressable, ScrollView, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -9,12 +9,13 @@ import {
   nearestRadiusStop,
   PLATFORM_KEYS,
   PLATFORMS,
+  PLAYS_OLDER,
   RADIUS_STOPS_KM,
   shekelsToAgorot,
 } from '@weloot/shared';
 
 import { Button, Chip, cn, GameIcon, mediumIcon, StepSlider, Text } from '@/components';
-import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
+import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { EMPTY_FILTERS, PRICE_STOPS, toggled, type SearchFilterState } from './searchFilters';
@@ -223,6 +224,33 @@ function Filters({
               />
             ))}
           </Section>
+          {value.platforms.some((key) => {
+            const older = PLAYS_OLDER[key];
+            return older && !value.platforms.includes(older);
+          }) ? (
+            <View className="flex-row items-center justify-between gap-3">
+              <Text className="flex-1">
+                {t('search.filters.olderToo', {
+                  consoles: value.platforms
+                    .flatMap((key) => {
+                      const older = PLAYS_OLDER[key];
+                      return older && !value.platforms.includes(older)
+                        ? [isolate(PLATFORMS[older].label)]
+                        : [];
+                    })
+                    .join(', '),
+                })}
+              </Text>
+              <Switch
+                value={!value.exactConsoles}
+                onValueChange={(on) => set({ exactConsoles: on ? undefined : true })}
+                trackColor={{ true: colors.primary, false: colors.border }}
+                thumbColor={colors['text-primary']}
+                accessibilityLabel={t('search.filters.olderTooLabel')}
+                testID="filter-older"
+              />
+            </View>
+          ) : null}
           <Section title={t('search.filters.mode')}>
             <Chip
               label={t('search.filters.any')}

@@ -71,7 +71,7 @@
       "switch2": "Nintendo Switch 2 games",
       "switch": "Nintendo Switch games",
       "bargains": "Bargains up to ₪100",
-      "xboxSeries": "Xbox Series X|S games",
+      "xboxSeries": "Xbox Series X games",
       "sealed": "New and sealed",
       "ps4": "PS4 games",
       "xboxOne": "Xbox One games"
@@ -521,7 +521,9 @@
         "condition": "condition",
         "availability": "trade or sale",
         "price": "a price"
-      }
+      },
+      "alsoXboxOne": "The box also says Xbox One",
+      "alsoXboxOneHint": "Then it works on both."
     },
     "done": {
       "title": "Your game is listed!",
@@ -592,7 +594,8 @@
     },
     "tile": {
       "distance": "~{{km}} km",
-      "wantsYours": "Wants your {{title}}"
+      "wantsYours": "Wants your {{title}}",
+      "worksOn": "Works on {{console}}"
     },
     "detail": {
       "title": "Game",
@@ -620,7 +623,8 @@
       "distance": "Distance",
       "genre": "Genre",
       "orTrade": "or trade",
-      "listedOn": "Listed {{date}}"
+      "listedOn": "Listed {{date}}",
+      "alsoOn": "also works on {{consoles}}"
     }
   },
   "search": {
@@ -668,7 +672,9 @@
       "showNone": "No matches. See what there is",
       "remove": "Remove filter: {{filter}}",
       "conditionUp": "{{condition}} or better",
-      "sealed": "New"
+      "sealed": "New",
+      "olderToo": "Also {{consoles}} games (they work too)",
+      "olderTooLabel": "Also older games that work on this console"
     },
     "recent": {
       "title": "Recent searches",
@@ -783,7 +789,8 @@
       "full": "Your want list is full ({{max}} games). Remove one to add another."
     },
     "toStash": "Stash it",
-    "inStash": "In stash"
+    "inStash": "In stash",
+    "exact": "Only the {{console}} version"
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",

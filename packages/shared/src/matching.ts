@@ -1,3 +1,4 @@
+import { playsOn } from './consoles';
 import type { PlatformKey } from './enums';
 import { distanceKm } from './geo';
 
@@ -5,13 +6,20 @@ import { distanceKm } from './geo';
 // keep `matches/{userId}/items/{otherUserId}` up to date and their tests share one definition.
 
 /** A want list item as matching sees it: a game on one console, or on any (`platform` unset). */
-export type MatchWant = { igdbGameId: number; platform?: PlatformKey };
+export type MatchWant = {
+  igdbGameId: number;
+  platform?: PlatformKey | undefined;
+  /** Not an older console's copy, even if it plays on this one. */
+  exactConsole?: boolean | undefined;
+};
 
 /** An active listing as matching sees it. */
 export type MatchListing = {
   id: string;
   igdbGameId: number;
   platform: PlatformKey;
+  gameTitle?: string | undefined;
+  alsoXboxOne?: boolean | undefined;
   hasPhotos: boolean;
   /** Only games open to trade make a swap (owner decision, 2026-12-30). */
   isForTrade: boolean;
@@ -21,7 +29,7 @@ export type MatchListing = {
 
 /** One side's view of a match: what the other user has for me, what I have for them. */
 export type MatchResult = {
-  /** What they have that I want, games open to trade first. */
+  /** What they have that I want: games open to trade first, then the console I asked for. */
   theirListingIds: string[];
   /** What I have, open to trade, that they want. */
   myListingIds: string[];
@@ -32,16 +40,26 @@ export type MatchResult = {
   distanceKm?: number;
 };
 
-/** Whether a listing is something a want list item asks for (same game; same console unless "any"). */
+/** The console asked for, or any. */
+const isExact = (want: MatchWant, listing: MatchListing) =>
+  want.platform === undefined || want.platform === listing.platform;
+
+/** Whether a listing is something a want list item asks for: the same game, in a copy that plays on that console. */
 export function wantsListing(want: MatchWant, listing: MatchListing): boolean {
   return (
     want.igdbGameId === listing.igdbGameId &&
-    (want.platform === undefined || want.platform === listing.platform)
+    (isExact(want, listing) ||
+      (!want.exactConsole && want.platform !== undefined && playsOn(listing, want.platform)))
   );
 }
 
 function wanted(listings: readonly MatchListing[], wants: readonly MatchWant[]): MatchListing[] {
-  return listings.filter((listing) => wants.some((want) => wantsListing(want, listing)));
+  const fits = (listing: MatchListing, exact: boolean) =>
+    wants.some((want) => wantsListing(want, listing) && (!exact || isExact(want, listing)));
+  const byId = [...listings].sort((a, b) => (a.id < b.id ? -1 : 1));
+  // The console asked for first, then copies for an older one.
+  const exact = byId.filter((listing) => fits(listing, true));
+  return [...exact, ...byId.filter((l) => !exact.includes(l) && fits(l, false))];
 }
 
 function closest(a: readonly MatchListing[], b: readonly MatchListing[]): number | undefined {
@@ -77,7 +95,7 @@ export function matchScore(input: {
   );
 }
 
-const ids = (listings: readonly MatchListing[]) => listings.map((l) => l.id).sort();
+const ids = (listings: readonly MatchListing[]) => listings.map((l) => l.id);
 
 function sideOf(
   theirs: MatchListing[],

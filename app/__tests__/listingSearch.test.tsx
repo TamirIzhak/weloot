@@ -199,13 +199,16 @@ describe('search filters', () => {
         ['me'],
       ),
     ).toEqual({
-      platforms: ['ps5', 'switch'],
+      playableOn: ['ps5', 'switch'],
       genres: ['puzzle', 'rpg'],
       conditions: ['new_sealed', 'like_new'],
       maxPriceAgorot: 15000,
       excludeUserIds: ['me'],
     });
     expect(toListingFilters(EMPTY_FILTERS, [])).toEqual({});
+    expect(
+      toListingFilters({ ...EMPTY_FILTERS, platforms: ['ps5'], exactConsoles: true }, []),
+    ).toEqual({ platforms: ['ps5'] });
   });
 
   it('filters by the want list, once per game', () => {
@@ -388,6 +391,26 @@ describe('Search tab', () => {
     mockPartners = [];
   });
 
+  it('includes PS4 games that work on PS5 and says so, unless switched off', async () => {
+    mockSearch.mockResolvedValue(page([{ ...RECORD, platform: 'ps4', playsOn: ['ps5'] }]));
+    await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    expect(screen.queryByTestId('filter-older')).toBeNull();
+    await fireEvent.press(screen.getByTestId('filter-platform-ps5'));
+    await fireEvent.press(screen.getByTestId('filters-done'));
+    await settle();
+    expect(listingRequests().at(-1)).toMatchObject({
+      filters: expect.stringContaining('(platform:ps5 OR playsOn:ps5)'),
+    });
+    expect(screen.getByLabelText(/PS4, Works on .*PS5/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('search-filters-toggle'));
+    await fireEvent(screen.getByTestId('filter-older'), 'valueChange', false);
+    await fireEvent.press(screen.getByTestId('filters-done'));
+    await settle();
+    expect(listingRequests().at(-1)?.filters).toMatch(/^platform:ps5( |$)/);
+  });
+
   it('sorts by price in one search, for sale only', async () => {
     mockSearch.mockResolvedValue(
       page([
@@ -426,7 +449,9 @@ describe('Search tab', () => {
     await fireEvent.press(screen.getByTestId('filters-done'));
     await settle();
     expect(listingRequests()).toHaveLength(1);
-    expect(listingRequests()[0]).toMatchObject({ filters: '(platform:ps5 OR platform:switch)' });
+    expect(listingRequests()[0]).toMatchObject({
+      filters: '(platform:ps5 OR playsOn:ps5 OR platform:switch)',
+    });
     expect(mockLogEvent).toHaveBeenCalledTimes(1);
     expect(screen.getByText('9 games')).toBeTruthy();
 

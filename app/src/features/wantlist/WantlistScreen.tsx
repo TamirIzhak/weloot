@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Switch, View } from 'react-native';
 
-import { MAX_WANTLIST_ITEMS, PLATFORMS } from '@weloot/shared';
+import { MAX_WANTLIST_ITEMS, PLATFORMS, PLAYS_OLDER } from '@weloot/shared';
 
 import {
   Button,
@@ -15,11 +15,11 @@ import {
   useToast,
 } from '@/components';
 import { shareDomain, shareWantlist } from '@/features/share/share';
-import { formatNumber, currentLanguage } from '@/i18n';
+import { formatNumber, currentLanguage, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { WantChest } from './WantChest';
-import { removeWant, useWantlist } from './wantlistApi';
+import { removeWant, setExactConsole, useWantlist } from './wantlistApi';
 
 /**
  * Profile → Want list (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
@@ -71,31 +71,50 @@ export function WantlistScreen({ uid }: { uid: string }) {
         })}
       </Text>
       {state.items.map((item) => (
-        <Card
-          key={item.id}
-          className="flex-row items-center gap-3 p-3"
-          testID={`want-item-${item.id}`}
-        >
-          <View className="flex-1 gap-1.5">
-            <Text className="font-medium" numberOfLines={2}>
-              {item.gameTitle}
-            </Text>
-            {item.platform ? (
-              <ConsoleName label={PLATFORMS[item.platform].label} />
-            ) : (
-              <Chip label={t('wantlist.anyConsole')} />
-            )}
+        <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
+          <View className="flex-row items-center gap-3">
+            <View className="flex-1 gap-1.5">
+              <Text className="font-medium" numberOfLines={2}>
+                {item.gameTitle}
+              </Text>
+              {item.platform ? (
+                <ConsoleName label={PLATFORMS[item.platform].label} />
+              ) : (
+                <Chip label={t('wantlist.anyConsole')} />
+              )}
+            </View>
+            <WantChest
+              wanted
+              title={item.gameTitle}
+              onPress={() =>
+                removeWant(uid, item.id).catch(() =>
+                  toast.show(t('wantlist.errors.saveFailed'), 'error'),
+                )
+              }
+              testID={`want-remove-${item.id}`}
+            />
           </View>
-          <WantChest
-            wanted
-            title={item.gameTitle}
-            onPress={() =>
-              removeWant(uid, item.id).catch(() =>
-                toast.show(t('wantlist.errors.saveFailed'), 'error'),
-              )
-            }
-            testID={`want-remove-${item.id}`}
-          />
+          {item.platform && PLAYS_OLDER[item.platform] ? (
+            <View className="flex-row items-center justify-between gap-3">
+              <Text variant="caption" tone="secondary" className="flex-1">
+                {t('wantlist.exact', { console: isolate(PLATFORMS[item.platform].label) })}
+              </Text>
+              <Switch
+                value={item.exactConsole === true}
+                onValueChange={(exact) => {
+                  setExactConsole(uid, item.id, exact).catch(() =>
+                    toast.show(t('wantlist.errors.saveFailed'), 'error'),
+                  );
+                }}
+                trackColor={{ true: colors.primary, false: colors.border }}
+                thumbColor={colors['text-primary']}
+                accessibilityLabel={t('wantlist.exact', {
+                  console: PLATFORMS[item.platform].label,
+                })}
+                testID={`want-exact-${item.id}`}
+              />
+            </View>
+          ) : null}
         </Card>
       ))}
     </View>

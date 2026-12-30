@@ -67,7 +67,7 @@ describe('GameSearch', () => {
     expect(screen.getByText('2022')).toBeTruthy();
     const results = within(screen.getByTestId('game-search-results'));
     expect(results.getByText('PS5')).toBeTruthy();
-    expect(results.getByText('Xbox Series X|S')).toBeTruthy();
+    expect(results.getByText('Xbox Series X')).toBeTruthy();
   });
 
   it('filters by the chosen platform', async () => {

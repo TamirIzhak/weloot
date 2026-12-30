@@ -11,14 +11,14 @@ const SAMPLE: { title: string; platformLabel: string; photos: boolean }[] = [
     photos: true,
   },
   { title: 'Marvel’s Spider-Man 2', platformLabel: 'PS5', photos: false },
-  { title: 'Forza Horizon 5', platformLabel: 'Xbox Series X|S', photos: true },
+  { title: 'Forza Horizon 5', platformLabel: 'Xbox Series X', photos: true },
   {
     title: 'Super Mario Bros. Wonder',
     platformLabel: 'Switch',
     photos: false,
   },
   { title: 'Elden Ring', platformLabel: 'PS5', photos: true },
-  { title: 'Halo Infinite', platformLabel: 'Xbox Series X|S', photos: false },
+  { title: 'Halo Infinite', platformLabel: 'Xbox Series X', photos: false },
   { title: 'Mario Kart 8 Deluxe', platformLabel: 'Switch', photos: true },
   { title: 'God of War Ragnarök', platformLabel: 'PS5', photos: false },
 ];

@@ -154,6 +154,24 @@ describe('publishListing', () => {
     });
   });
 
+  it('keeps "also Xbox One" only for an Xbox Series copy of a game that is on both', async () => {
+    const publish = async (requestId: string, platform: string) => {
+      await handlePublishListing(
+        trader('u1'),
+        input({ requestId }, { platform, alsoXboxOne: true }),
+        {
+          db,
+        },
+      );
+      return (await db.doc(`listings/${requestId}`).get()).get('alsoXboxOne');
+    };
+    await expect(publish('req0000000000000002', 'ps5')).resolves.toBeUndefined();
+    await db.doc('games/119133').update({ platforms: ['ps5', 'xbox_series'] });
+    await expect(publish('req0000000000000003', 'xbox_series')).resolves.toBeUndefined();
+    await db.doc('games/119133').update({ platforms: ['xbox_one', 'xbox_series'] });
+    await expect(publish('req0000000000000004', 'xbox_series')).resolves.toBe(true);
+  });
+
   it('leaves out the price of a trade-only listing', async () => {
     await handlePublishListing(
       trader('u1'),

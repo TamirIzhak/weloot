@@ -190,6 +190,7 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
   const [sameGame, similarResult, widerResult, unfilteredResult, availableResult] =
     requests.map(take);
 
+  const chosen = filters.platforms ?? filters.playableOn ?? [];
   const counts = (sameGame?.facets?.platform ?? {}) as Record<string, number>;
   const similar = toListings(similarResult?.hits);
   const shown = new Set(similar.map((hit) => hit.objectID));
@@ -198,7 +199,7 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
     didYouMean,
     otherPlatforms: PLATFORM_KEYS.flatMap((platform) => {
       const count = counts[platform] ?? 0;
-      return count > 0 && !filters.platforms?.includes(platform) ? [{ platform, count }] : [];
+      return count > 0 && !chosen.includes(platform) ? [{ platform, count }] : [];
     }),
     similar,
     available: toListings(availableResult?.hits).filter((hit) => !shown.has(hit.objectID)),

@@ -9,7 +9,8 @@ export const PLATFORMS = {
   ps4: { igdbId: 48, family: 'ps', label: 'PS4' },
   switch2: { igdbId: 508, family: 'nintendo', label: 'Switch 2' },
   switch: { igdbId: 130, family: 'nintendo', label: 'Switch' },
-  xbox_series: { igdbId: 169, family: 'xbox', label: 'Xbox Series X|S' },
+  // Not "X|S": the Series S has no disc drive (owner, 2026-12-31).
+  xbox_series: { igdbId: 169, family: 'xbox', label: 'Xbox Series X' },
   xbox_one: { igdbId: 49, family: 'xbox', label: 'Xbox One' },
 } as const;
 export type PlatformKey = keyof typeof PLATFORMS;

@@ -1,7 +1,7 @@
 import { getAuth } from '@react-native-firebase/auth';
 import { useTranslation } from 'react-i18next';
 
-import { MAX_WANTLIST_ITEMS, wantKey, type PlatformKey } from '@weloot/shared';
+import { alsoPlaysOn, MAX_WANTLIST_ITEMS, wantKey, type PlatformKey } from '@weloot/shared';
 
 import { useToast } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -21,20 +21,33 @@ export function useWantToggle() {
   const requireAuth = useRequireAuth();
   const uid = auth.status === 'signedIn' ? auth.user.uid : undefined;
   const wantlist = useWantlist(uid);
-  const keys = new Set(wantlist.status === 'ready' ? wantlist.items.map((item) => item.id) : []);
-  const count = wantlist.status === 'ready' ? wantlist.items.length : 0;
+  const items = wantlist.status === 'ready' ? wantlist.items : [];
+  const count = items.length;
 
+  /** The wish a copy answers: for its own console, or for a newer one it plays on. */
+  const wishFor = (igdbGameId: number, platform?: PlatformKey) =>
+    items.find((item) => item.id === wantKey(igdbGameId, platform)) ??
+    items.find(
+      (item) =>
+        platform !== undefined &&
+        item.igdbGameId === igdbGameId &&
+        item.platform !== undefined &&
+        !item.exactConsole &&
+        alsoPlaysOn({ platform, gameTitle: item.gameTitle }).includes(item.platform),
+    );
   const isWanted = (igdbGameId: number, platform?: PlatformKey) =>
-    keys.has(wantKey(igdbGameId, platform));
+    wishFor(igdbGameId, platform) !== undefined;
 
   const toggle = (want: NewWant) => {
     requireAuth('wantlist', () => {
       // Runs right after sign-in too, when this render still has the guest state: ask Auth for the user.
       const signedIn = getAuth().currentUser?.uid;
       if (!signedIn) return;
-      const key = wantKey(want.igdbGameId, want.platform);
-      if (keys.has(key)) {
-        removeWant(signedIn, key).catch(() => toast.show(t('wantlist.errors.saveFailed'), 'error'));
+      const wish = wishFor(want.igdbGameId, want.platform);
+      if (wish) {
+        removeWant(signedIn, wish.id).catch(() =>
+          toast.show(t('wantlist.errors.saveFailed'), 'error'),
+        );
         return;
       }
       if (count >= MAX_WANTLIST_ITEMS) {
@@ -52,5 +65,5 @@ export function useWantToggle() {
     });
   };
 
-  return { isWanted, toggle };
+  return { isWanted, wishFor, toggle };
 }

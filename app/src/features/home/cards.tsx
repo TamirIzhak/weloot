@@ -50,7 +50,7 @@ function Price({ item }: { item: ListingTileData }) {
 
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, chest }: CardProps) {
-  const { all, distance } = useListingLabels(item);
+  const { all, distance, worksOn } = useListingLabels(item);
   return (
     <View style={{ width: COVER_WIDTH }}>
       <Pressable
@@ -75,6 +75,13 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
           {item.hasPhotos ? (
             <View className="absolute start-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
               <GameIcon name="photos" size={17} />
+            </View>
+          ) : null}
+          {worksOn ? (
+            <View className="absolute end-1 top-1.5 rounded-[7px] bg-bg/90 px-1 py-0.5">
+              <Text variant="caption" tone="accent" numberOfLines={1} className="text-[11px]">
+                {worksOn}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -114,7 +121,7 @@ const facts = (parts: readonly (string | undefined)[]) =>
     .join(' · ');
 
 function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
-  const { all, distance, wantsYours } = useListingLabels(item);
+  const { all, distance, wantsYours, worksOn } = useListingLabels(item);
   return (
     <View className={`flex-row items-center gap-3 px-3 ${first ? '' : 'border-t-2 border-border'}`}>
       <Pressable
@@ -142,9 +149,9 @@ function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
               distance,
             ])}
           </Text>
-          {wantsYours ? (
+          {(wantsYours ?? worksOn) ? (
             <Text variant="caption" tone="accent" numberOfLines={1}>
-              {wantsYours}
+              {[worksOn, wantsYours].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
         </View>

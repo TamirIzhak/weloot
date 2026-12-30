@@ -130,6 +130,12 @@ describe('listingFilters', () => {
     );
   });
 
+  it('finds everything that plays on a console', () => {
+    expect(listingFilters({ playableOn: ['ps5'], mode: 'trade' })).toBe(
+      '(platform:ps5 OR playsOn:ps5) AND isForTrade:true',
+    );
+  });
+
   it('filters by genre and by a set of games', () => {
     expect(listingFilters({ genres: ['rpg'], gameIds: [1, 2] })).toBe(
       'genres:rpg AND (igdbGameId:1 OR igdbGameId:2)',

@@ -48,6 +48,8 @@ export function ListingForm({ uid }: { uid: string }) {
   const [locationId, setLocationId] = useState<string | undefined>();
   const [condition, setCondition] = useState<Condition | null>(null);
   const [hasCase, setHasCase] = useState(true);
+  const [alsoXboxOne, setAlsoXboxOne] = useState(false);
+  const askXboxOne = platform === 'xbox_series' && game?.platforms.includes('xbox_one');
   const [isForTrade, setIsForTrade] = useState(true);
   const [isForSale, setIsForSale] = useState(false);
   const [price, setPrice] = useState('');
@@ -92,6 +94,7 @@ export function ListingForm({ uid }: { uid: string }) {
         listing: {
           igdbGameId: game.igdbGameId,
           platform,
+          ...(askXboxOne && alsoXboxOne ? { alsoXboxOne: true } : {}),
           condition,
           hasCase,
           notes: notes.trim(),
@@ -178,6 +181,25 @@ export function ListingForm({ uid }: { uid: string }) {
           testID="has-case"
         />
       </View>
+
+      {askXboxOne ? (
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1">
+            <Text>{t('listings.form.alsoXboxOne')}</Text>
+            <Text variant="caption" tone="muted">
+              {t('listings.form.alsoXboxOneHint')}
+            </Text>
+          </View>
+          <Switch
+            value={alsoXboxOne}
+            onValueChange={setAlsoXboxOne}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor={colors['text-primary']}
+            accessibilityLabel={t('listings.form.alsoXboxOne')}
+            testID="also-xbox-one"
+          />
+        </View>
+      ) : null}
 
       <Section title={t('listings.form.availability')} hint={t('listings.form.availabilityHint')}>
         <View className="flex-row gap-2">

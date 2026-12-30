@@ -1,3 +1,4 @@
+import type { Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 
 import { listingSchema, SEARCH_INDEXES, toListingRecord } from '@weloot/shared';
@@ -16,6 +17,7 @@ export const LISTINGS_INDEX_SETTINGS = {
   attributesForFaceting: [
     // Facet counts per console: "also on PS4 (3)" when a search finds nothing (#48).
     'platform',
+    'filterOnly(playsOn)',
     'filterOnly(genres)',
     'filterOnly(condition)',
     'filterOnly(isForTrade)',
@@ -36,6 +38,23 @@ export async function configureListingsIndex(client: AlgoliaAdmin): Promise<void
     indexName: SEARCH_INDEXES.listings,
     indexSettings: { ...LISTINGS_INDEX_SETTINGS },
   });
+}
+
+/** Raise it when `toListingRecord` starts to save something new, so listings already in the index get it too. */
+export const LISTINGS_RECORD_VERSION = 1;
+
+/** Saves every active listing again, once per record version (an ordinary night costs one read). */
+export async function refreshListingsIndex(db: Firestore, client: AlgoliaAdmin): Promise<number> {
+  const state = db.doc('config/listingsIndex');
+  if ((await state.get()).get('version') === LISTINGS_RECORD_VERSION) return 0;
+  const active = await db.collection('listings').where('status', '==', 'active').get();
+  let saved = 0;
+  for (const d of active.docs) {
+    if ((await syncListingRecord(client, d.id, d.data())) === 'saved') saved++;
+  }
+  await state.set({ version: LISTINGS_RECORD_VERSION });
+  logger.info('listingsIndex: saved every listing again', { saved });
+  return saved;
 }
 
 function recordOf(listingId: string, data: unknown) {

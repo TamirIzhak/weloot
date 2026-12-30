@@ -134,7 +134,7 @@ export async function alertOnListingWrite(
   const { db } = deps;
   const now = deps.now?.() ?? new Date();
 
-  // Everyone with this game on an alert or the want list (same console, or any).
+  // Everyone with this game on an alert or the want list (a copy that plays on their console, or any).
   const items = await db
     .collectionGroup('items')
     .where('igdbGameId', '==', listing.igdbGameId)
