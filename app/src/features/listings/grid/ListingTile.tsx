@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -7,10 +6,9 @@ import { Pressable, View } from 'react-native';
 import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
 import { ConsoleName, GameIcon, Text, type GameIconName } from '@/components';
-import { coverUrl } from '@/features/catalog/igdbImages';
 import { colors } from '@/theme/tokens';
 
-import { useThumbUrl } from '../usePhotoUrls';
+import { CardPictures } from '../CardPictures';
 import { useListingLabels } from './listingLabels';
 import { FULL_CARD_HEIGHT, TILE_INFO_HEIGHT, type Density } from './density';
 
@@ -23,6 +21,8 @@ export type ListingTileData = {
   coverImageId?: string;
   /** The owner's first photo, when the listing has photos (shown instead of the cover). */
   photoPath?: string;
+  /** All of them, when there's more than one. */
+  photoPaths?: string[];
   hasPhotos: boolean;
   condition: Condition;
   isForTrade: boolean;
@@ -86,22 +86,19 @@ export function ListingTile({
   const { t } = useTranslation();
   const { amount, distance, wantsYours, all: label } = useListingLabels(item);
 
-  const photo = useThumbUrl(item.photoPath);
-  const image = photo ?? (item.coverImageId ? coverUrl(item.coverImageId, 'cover_big') : undefined);
-  const cover = (
+  const cover = (coverWidth: number) => (
     <View className="flex-1 overflow-hidden bg-surface-raised">
-      {image ? (
-        <Image
-          source={image}
-          style={{ width: '100%', height: '100%' }}
-          contentFit="cover"
-          recyclingKey={item.id}
-        />
-      ) : (
-        <View className="flex-1 items-center justify-center">
-          <Ionicons name="game-controller-outline" size={28} color={colors['text-muted']} />
-        </View>
-      )}
+      <CardPictures
+        item={item}
+        width={coverWidth}
+        // The stash chest is at the end side of the two-per-row picture's foot.
+        dots={density === 2 && accessory ? 'start' : 'center'}
+        empty={
+          <View className="flex-1 items-center justify-center">
+            <Ionicons name="game-controller-outline" size={28} color={colors['text-muted']} />
+          </View>
+        }
+      />
     </View>
   );
 
@@ -154,7 +151,7 @@ export function ListingTile({
     content = (
       <View className={`${slot} flex-row`} style={{ height: FULL_CARD_HEIGHT }}>
         <View style={{ width: 98 }}>
-          {cover}
+          {cover(98)}
           {photosSign}
         </View>
         <View className="flex-1 justify-between px-3 py-2">
@@ -177,7 +174,7 @@ export function ListingTile({
   } else if (density === 2) {
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 + TILE_INFO_HEIGHT }}>
-        {cover}
+        {cover(width - 6)}
         {photosSign}
         <View className="px-2 pb-1.5 pt-1">
           <Text variant="caption" className="font-medium" numberOfLines={1}>
@@ -194,7 +191,7 @@ export function ListingTile({
   } else {
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 }}>
-        {cover}
+        {cover(width - 6)}
         <View className="px-1.5 py-0.5">
           {price}
           {item.areaName ? (

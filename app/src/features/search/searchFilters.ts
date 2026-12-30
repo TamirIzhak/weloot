@@ -131,6 +131,7 @@ export function toTile(
     platform: record.platform,
     ...(record.coverImageId ? { coverImageId: record.coverImageId } : {}),
     ...(record.photoPath ? { photoPath: record.photoPath } : {}),
+    ...(record.photoPaths ? { photoPaths: record.photoPaths } : {}),
     hasPhotos: record.hasPhotos,
     condition: record.condition,
     isForTrade: record.isForTrade,

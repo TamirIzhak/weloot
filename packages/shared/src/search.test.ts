@@ -62,6 +62,14 @@ describe('toListingRecord', () => {
     expect(listingRecordSchema.safeParse(record).success).toBe(true);
   });
 
+  it('lists all photos when there is more than one', () => {
+    const photoPaths = ['listings/l1/0.jpg', 'listings/l1/1.jpg'];
+    expect(toListingRecord('l1', { ...LISTING, photoPaths })).toMatchObject({
+      photoPath: photoPaths[0],
+      photoPaths,
+    });
+  });
+
   it('keeps every other status out of search', () => {
     for (const status of ['draft', 'paused', 'reserved', 'traded', 'sold', 'removed'] as const) {
       expect(toListingRecord('l1', { ...LISTING, status })).toBeNull();

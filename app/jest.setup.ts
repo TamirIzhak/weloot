@@ -59,3 +59,14 @@ jest.mock('@react-native-firebase/analytics', () => ({
 
 // The results map shows only in builds with a key.
 process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY = 'test-key';
+
+// Touches: gestures do nothing in tests, and show what they wrap.
+jest.mock('react-native-gesture-handler', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const chain: object = new Proxy({}, { get: () => () => chain });
+  return {
+    GestureDetector: ({ children }: { children: unknown }) => children,
+    GestureHandlerRootView: View,
+    Gesture: new Proxy({}, { get: () => () => chain }),
+  };
+});

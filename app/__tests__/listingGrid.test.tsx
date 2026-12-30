@@ -10,13 +10,6 @@ import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid
 import { ListingTile, type ListingTileData } from '@/features/listings/grid/ListingTile';
 
 // The pinch gesture needs the native gesture runtime; its rule (nextDensity) is tested on its own.
-jest.mock('react-native-gesture-handler', () => {
-  const chain = { runOnJS: () => chain, onEnd: () => chain };
-  return {
-    GestureDetector: ({ children }: { children: unknown }) => children,
-    Gesture: { Pinch: () => chain },
-  };
-});
 
 const ITEM: ListingTileData = {
   id: 'l1',

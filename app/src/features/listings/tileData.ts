@@ -16,7 +16,9 @@ export function listingToTile(
     gameTitle: listing.gameTitle,
     platform: listing.platform,
     ...(listing.coverImageId ? { coverImageId: listing.coverImageId } : {}),
-    ...(listing.photoPaths[0] ? { photoPath: listing.photoPaths[0] } : {}),
+    ...(listing.photoPaths[0]
+      ? { photoPath: listing.photoPaths[0], photoPaths: listing.photoPaths }
+      : {}),
     hasPhotos: listing.hasPhotos,
     condition: listing.condition,
     isForTrade: listing.isForTrade,
