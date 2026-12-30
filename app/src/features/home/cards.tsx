@@ -11,6 +11,7 @@ import { coverUrl } from '@/features/catalog/igdbImages';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useThumbUrl } from '@/features/listings/usePhotoUrls';
+import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { ScrollingName } from './ScrollingName';
@@ -58,7 +59,7 @@ function Price({ item }: { item: ListingTileData }) {
   );
 }
 
-/** A small listing for a sideways row: the cover, the name, what it costs and how far. */
+/** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, chest }: CardProps) {
   const { all, distance } = useListingLabels(item);
   return (
@@ -92,6 +93,11 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
               </Text>
             ) : null}
           </View>
+          {item.areaName ? (
+            <Text variant="caption" tone="secondary" numberOfLines={1}>
+              {item.areaName}
+            </Text>
+          ) : null}
         </View>
       </Pressable>
       {/* At the cover's foot: its top is where games put their name. */}
@@ -130,7 +136,11 @@ function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
         <View className="flex-1">
           <ScrollingName>{item.gameTitle}</ScrollingName>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
-            {facts([PLATFORMS[item.platform].label, distance])}
+            {facts([
+              PLATFORMS[item.platform].label,
+              item.areaName && isolate(item.areaName),
+              distance,
+            ])}
           </Text>
           {wantsYours ? (
             <Text variant="caption" tone="accent" numberOfLines={1}>
@@ -205,7 +215,7 @@ export function Shelf({
     body = (
       <View className="flex-row gap-3 overflow-hidden px-4" testID={`${testID}-loading`}>
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[196px] w-[106px] rounded-[12px]" />
+          <Skeleton key={i} className="h-[216px] w-[106px] rounded-[12px]" />
         ))}
       </View>
     );

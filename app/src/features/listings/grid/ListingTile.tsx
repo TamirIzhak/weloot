@@ -45,6 +45,26 @@ function Fact({ icon, text }: { icon: GameIconName; text: string }) {
   );
 }
 
+/** The city and the distance. A long city gives way: the distance always shows whole. */
+function Place({ area, distance }: { area?: string | undefined; distance?: string | undefined }) {
+  if (!area && !distance) return null;
+  return (
+    <View className="flex-row items-center gap-1.5">
+      <GameIcon name="distance" size={15} color={colors['text-secondary']} />
+      {area ? (
+        <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
+          {area}
+        </Text>
+      ) : null}
+      {distance ? (
+        <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink-0">
+          {distance}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 /**
  * One listing in the adaptive grid (PRD §3.3). Content adapts to density; every density has the same screen-reader
  * label (title, platform, condition, offer, distance).
@@ -105,19 +125,19 @@ export function ListingTile({
       {orTrade && (density === 3 || wantsYours) ? <GameIcon name="trade" size={17} /> : null}
     </View>
   );
-  const facts = wantsYours ? (
-    <Text variant="caption" tone="accent" className="font-medium" numberOfLines={2}>
-      {wantsYours}
-    </Text>
-  ) : (
+  const facts = (
     <>
-      <Fact icon={item.condition} text={t(`listings.condition.${item.condition}`)} />
-      {distance || orTrade ? (
-        <View className="flex-row items-center gap-3">
-          {distance ? <Fact icon="distance" text={distance} /> : null}
+      {wantsYours ? (
+        <Text variant="caption" tone="accent" className="font-medium" numberOfLines={2}>
+          {wantsYours}
+        </Text>
+      ) : (
+        <View className="flex-row flex-wrap items-center gap-x-3">
+          <Fact icon={item.condition} text={t(`listings.condition.${item.condition}`)} />
           {orTrade ? <Fact icon="trade" text={t('listings.detail.orTrade')} /> : null}
         </View>
-      ) : null}
+      )}
+      <Place area={item.areaName} distance={distance} />
     </>
   );
   /** The owner's own photos: a camera on the picture. Screen readers get the words. */
@@ -139,15 +159,13 @@ export function ListingTile({
         </View>
         <View className="flex-1 justify-between px-3 py-2">
           <View className="gap-0.5">
-            <Text className="font-medium" numberOfLines={2}>
-              {item.gameTitle}
-            </Text>
-            {facts}
-            {item.areaName ? (
-              <Text variant="caption" tone="muted" numberOfLines={1}>
-                {item.areaName}
+            {/* Clear of the chest in the corner. */}
+            <View className={accessory ? 'pe-9' : ''}>
+              <Text className="font-medium" numberOfLines={2}>
+                {item.gameTitle}
               </Text>
-            ) : null}
+            </View>
+            {facts}
           </View>
           <View className="flex-row items-center justify-between gap-2">
             {price}
@@ -177,7 +195,14 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 }}>
         {cover}
-        <View className="px-1.5 py-0.5">{price}</View>
+        <View className="px-1.5 py-0.5">
+          {price}
+          {item.areaName ? (
+            <Text variant="caption" tone="secondary" numberOfLines={1}>
+              {item.areaName}
+            </Text>
+          ) : null}
+        </View>
       </View>
     );
   }

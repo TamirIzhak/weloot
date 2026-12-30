@@ -74,6 +74,11 @@ describe('ListingTile', () => {
     },
   );
 
+  it.each([1, 2, 3] as const)('shows the city at density %i', async (density) => {
+    await render(<ListingTile item={ITEM} density={density} width={170} />);
+    expect(screen.getByText('Haifa')).toBeTruthy();
+  });
+
   it('shows the title as text at 1 and 2 per row, and only the cover at 3', async () => {
     const { rerender } = await render(<ListingTile item={ITEM} density={2} width={170} />);
     expect(screen.getByText('Elden Ring')).toBeTruthy();
