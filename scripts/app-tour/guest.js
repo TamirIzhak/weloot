@@ -61,6 +61,14 @@ module.exports = async function guest() {
     await search('chrono trigger');
     await find('search-empty');
   });
+  await step('search inside a word', async () => {
+    await search('rio');
+    await find('search-results');
+  });
+  await step('several games fit', async () => {
+    await search('riot');
+    await find('empty-did-you-mean');
+  });
   await step('search nonsense', async () => {
     await search('qwertyzz');
     await find(/^(empty-available|empty-did-you-mean|suggested-games)$/);
