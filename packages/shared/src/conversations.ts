@@ -33,15 +33,29 @@ const PHOTO_ID = /^[a-z0-9]{8,40}$/;
 export const chatPhotoPath = (conversationId: string, uid: string, photoId: string) =>
   `conversations/${conversationId}/${uid}/${photoId}.jpg`;
 
-/** Text, photos, or both. */
+/** One file of any kind in a message (#167); only its size is limited. */
+export const MESSAGE_FILE_MAX_BYTES = 10 * 1024 * 1024;
+export const MESSAGE_FILE_NAME_MAX = 120;
+
+/** Where a chat file is stored: next to the sender's photos, without an extension. */
+export const chatFilePath = (conversationId: string, uid: string, fileId: string) =>
+  `conversations/${conversationId}/${uid}/${fileId}`;
+
+/** Text, photos, a file, or any of them together. */
 export const sendMessageInputSchema = z
   .object({
     conversationId: id,
     text: z.string().trim().min(1).max(MESSAGE_TEXT_MAX).optional(),
     photoIds: z.array(z.string().regex(PHOTO_ID)).min(1).max(MESSAGE_PHOTOS_MAX).optional(),
+    file: z
+      .object({
+        id: z.string().regex(PHOTO_ID),
+        name: z.string().trim().min(1).max(MESSAGE_FILE_NAME_MAX),
+      })
+      .optional(),
   })
-  .refine((m) => m.text !== undefined || m.photoIds !== undefined, {
-    message: 'A message needs text or photos',
+  .refine((m) => m.text !== undefined || m.photoIds !== undefined || m.file !== undefined, {
+    message: 'A message needs text, photos or a file',
   });
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
 

@@ -160,6 +160,7 @@ type Message = {
   type: 'text' | 'offer' | 'system' | 'safety_tips';
   text?: string;
   photoPaths?: readonly string[];
+  file?: { name: string };
   offerId?: string;
   event?: SystemEvent;
 };

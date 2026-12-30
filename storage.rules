@@ -29,8 +29,8 @@ service firebase.storage {
       allow delete: if isOwner();
     }
 
-    // Chat photos are private (they can show a receipt): only the two participants open them. The sender adds them,
-    // JPEG, at most 5 MB each; nobody changes one afterwards.
+    // Chat photos and files are private (they can show a receipt): only the two participants open them. The sender
+    // adds them; nobody changes one afterwards.
     match /conversations/{conversationId}/{uid}/{fileName} {
       function isParticipant() {
         return request.auth != null && request.auth.uid in
@@ -41,9 +41,20 @@ service firebase.storage {
       allow create: if resource == null
         && isParticipant()
         && uid == request.auth.uid
-        && fileName.matches('^[a-z0-9]{8,40}\\.jpg$')
-        && request.resource.contentType == 'image/jpeg'
-        && request.resource.size <= 5 * 1024 * 1024;
+        && (isPhoto() || isFile());
+
+      function isPhoto() {
+        return fileName.matches('^[a-z0-9]{8,40}\\.jpg$')
+          && request.resource.contentType == 'image/jpeg'
+          && request.resource.size <= 5 * 1024 * 1024;
+      }
+
+      // Any kind of file, up to 10 MB. It's always a download, so it can't open as a page.
+      function isFile() {
+        return fileName.matches('^[a-z0-9]{8,40}$')
+          && request.resource.contentDisposition.matches('^attachment;.*')
+          && request.resource.size <= 10 * 1024 * 1024;
+      }
     }
 
     // Screenshots sent with feedback: added by the person, opened only by the team (in the console).

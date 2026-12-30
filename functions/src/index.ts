@@ -247,7 +247,11 @@ export const sendMessage = onCall(appCheck, async (request) => {
   await limited(request.auth, 'sendMessage');
   return handleSendMessage(request.auth, request.data, {
     db: adminDb(),
-    fileExists: async (path) => (await getStorage().bucket().file(path).exists())[0],
+    fileSize: async (path) => {
+      const file = getStorage().bucket().file(path);
+      const [exists] = await file.exists();
+      return exists ? Number((await file.getMetadata())[0].size ?? 0) : null;
+    },
   });
 });
 export const sendOffer = onCall(appCheck, async (request) => {

@@ -93,6 +93,18 @@ describe('listing photos (PRD W2)', () => {
 
 describe('chat photos (#167)', () => {
   const PATH = 'conversations/c1/alice/a1b2c3d4.jpg';
+  const FILE = 'conversations/c1/alice/a1b2c3d4';
+  const DOWNLOAD = {
+    contentType: 'application/pdf',
+    contentDisposition: "attachment; filename*=UTF-8''receipt.pdf",
+  };
+
+  it('lets a participant add any file up to 10 MB, for the two of them', async () => {
+    const file = photo(10 * 1024 * 1024);
+    await assertSucceeds(uploadBytes(ref(storageOf('alice'), FILE), file, DOWNLOAD));
+    await assertSucceeds(getBytes(ref(storageOf('bob'), FILE)));
+    await assertFails(getBytes(ref(storageOf('carol'), FILE)));
+  });
 
   it('lets a participant add photos under their own name', async () => {
     await assertSucceeds(uploadBytes(ref(storageOf('alice'), PATH), photo(), JPEG));
@@ -103,6 +115,9 @@ describe('chat photos (#167)', () => {
     ['a guest', undefined, PATH, JPEG, 1024],
     ['the other participant, as the sender', 'bob', PATH, JPEG, 1024],
     ['another file name', 'alice', 'conversations/c1/alice/receipt.pdf', JPEG, 1024],
+    ['a file that opens as a page', 'alice', FILE, { contentType: 'text/html' }, 1024],
+    ['a file over 10 MB', 'alice', FILE, DOWNLOAD, 10 * 1024 * 1024 + 1],
+    ['a file in another name', 'bob', FILE, DOWNLOAD, 1024],
     ['another content type', 'alice', PATH, { contentType: 'text/html' }, 1024],
     ['a file over 5 MB', 'alice', PATH, JPEG, 5 * 1024 * 1024 + 1],
     ['a conversation that does not exist', 'alice', 'conversations/c9/alice/a1b2c3d4.jpg', JPEG, 9],
