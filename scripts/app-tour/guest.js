@@ -27,10 +27,20 @@ module.exports = async function guest() {
     await tap(/^browse-city.*-5000$/);
     await find('tab-bar');
   });
-  await step('home further down', () => scrollTo(/^home-(rpg|switch|bargains)$/));
+  await step('home further down', () => scrollTo(/^home-(bargains|genres)$/));
   await step('whole category', async () => {
-    await press(/^home-(ps5|rpg|switch|bargains)-all$/);
+    await press(/^home-(bargains|new)-all$/);
     await find('feed-grid');
+  });
+  await step('only Switch at home', async () => {
+    await launch();
+    await tap('home-console-switch');
+    await sleep(2000);
+  });
+  await step('all consoles again', () => tap('home-console-all'));
+  await step('search from home, ready to type', async () => {
+    await tap('home-search');
+    await sleep(1500);
   });
   await step('search', async () => {
     await launch();
