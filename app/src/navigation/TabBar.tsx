@@ -18,16 +18,15 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 /** Tab routes in display order (PRD §9-B). In RTL the row mirrors automatically. */
 export const TABS = [
-  { name: 'index', labelKey: 'tabs.home', icon: 'home-outline', activeIcon: 'home' },
-  { name: 'search', labelKey: 'tabs.search', icon: 'search-outline', activeIcon: 'search' },
-  { name: 'add', labelKey: 'tabs.add', icon: 'add', activeIcon: 'add' },
-  { name: 'inbox', labelKey: 'tabs.inbox', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
-  { name: 'profile', labelKey: 'tabs.profile', icon: 'person-outline', activeIcon: 'person' },
+  { name: 'index', labelKey: 'tabs.home', icon: 'home-outline' },
+  { name: 'search', labelKey: 'tabs.search', icon: 'search-outline' },
+  { name: 'add', labelKey: 'tabs.add', icon: 'add' },
+  { name: 'inbox', labelKey: 'tabs.inbox', icon: 'chatbubbles-outline' },
+  { name: 'profile', labelKey: 'tabs.profile', icon: 'person-outline' },
 ] as const satisfies readonly {
   name: string;
   labelKey: string;
   icon: IconName;
-  activeIcon: IconName;
 }[];
 
 const ANIMATION_MS = 200;
@@ -113,15 +112,16 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             onPress={onPress}
             testID={`tab-${tab.name}`}
             className={cn(
-              'h-[54px] flex-1 items-center justify-center rounded-button',
-              focused && 'bg-primary',
+              'h-[54px] flex-1 items-center justify-center rounded-button border-[3px]',
+              // Only a frame: the "+" is the one gold block in the bar.
+              focused ? 'border-primary' : 'border-transparent',
             )}
           >
             <View>
               <Ionicons
-                name={focused ? tab.activeIcon : tab.icon}
+                name={tab.icon}
                 size={24}
-                color={focused ? colors['on-primary'] : colors['text-secondary']}
+                color={focused ? colors.primary : colors['text-secondary']}
               />
               {tab.name === 'inbox' && unread > 0 ? (
                 <View
@@ -139,7 +139,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               numberOfLines={1}
               className={cn(
                 'text-[17px] leading-[19px]',
-                focused ? 'text-on-primary' : 'text-text-secondary',
+                focused ? 'text-accent' : 'text-text-secondary',
               )}
             >
               {label}
