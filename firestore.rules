@@ -22,6 +22,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Age rating and description per game (#128), written by the gameDetails function.
+    match /gameDetails/{gameId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // App-wide settings the app reads (fees, limits, app status — PRD §8). Edited by ops in the console only.
     match /config/{docId} {
       allow read: if true;

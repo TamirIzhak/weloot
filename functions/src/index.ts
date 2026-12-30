@@ -28,6 +28,7 @@ import { handleDealAction, runDealReminders } from './conversations/deals';
 import { leaveConversations } from './conversations/leaveConversations';
 import { handleRateUser } from './conversations/ratings';
 import { syncCatalog, type SyncMode } from './catalog/catalogSync';
+import { handleGameDetails } from './catalog/gameDetails';
 import { createIgdbClient } from './catalog/igdbClient';
 import { healthPayload } from './health';
 import { rateLimit, type LimitedAction } from './limits/rateLimit';
@@ -301,6 +302,21 @@ export const notifyOnMessage = onDocumentCreated(
       event.params.conversationId,
       message as Parameters<typeof notifyForMessage>[2],
     );
+  },
+);
+
+// About a game (#128): age rating and description, from IGDB on the first view.
+export const gameDetails = onCall(
+  { ...appCheck, secrets: [TWITCH_CLIENT_ID, TWITCH_CLIENT_SECRET] },
+  (request) => {
+    const db = adminDb();
+    const clientId = TWITCH_CLIENT_ID.value();
+    const clientSecret = TWITCH_CLIENT_SECRET.value();
+    return handleGameDetails(request.data, {
+      db,
+      igdb:
+        clientId && clientSecret ? createIgdbClient({ fetch, db, clientId, clientSecret }) : null,
+    });
   },
 );
 

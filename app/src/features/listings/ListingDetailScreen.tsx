@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,6 +41,8 @@ import {
 } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import { AboutGame } from './AboutGame';
+import { useGameDetails } from './useGameDetails';
 import { useListing, type Listing } from './useListing';
 import { usePhotoUrls } from './usePhotoUrls';
 
@@ -98,6 +100,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const browsing = useBrowsingLocation((s) => s.location);
   const own = auth.status === 'signedIn' && auth.user.uid === listing.userId;
   const want = useWantToggle();
+  const details = useGameDetails(listing.igdbGameId);
   const wanted = want.isWanted(listing.igdbGameId, listing.platform);
   const theyWant = useSwapMatch(
     auth.status === 'signedIn' ? auth.user.uid : undefined,
@@ -182,6 +185,17 @@ function ListingDetail({ listing }: { listing: Listing }) {
 
           <View className="gap-2">
             <View className="flex-row flex-wrap gap-2.5">
+              {details?.ageRating ? (
+                <Fact
+                  sign={<AgeSign age={details.ageRating.minAge} />}
+                  label={t('listings.detail.age')}
+                  value={t('listings.detail.ageFrom', {
+                    age: formatNumber(details.ageRating.minAge, language),
+                    rating: isolate(`${details.ageRating.system} ${details.ageRating.label}`),
+                  })}
+                  testID="listing-age"
+                />
+              ) : null}
               <Fact
                 icon={listing.condition}
                 label={t('listings.form.condition')}
@@ -213,6 +227,8 @@ function ListingDetail({ listing }: { listing: Listing }) {
               })}
             </Text>
           </View>
+
+          {details?.summary ? <AboutGame summary={details.summary} /> : null}
 
           {listing.notes ? (
             <View className="gap-1.5">
@@ -331,14 +347,28 @@ function Openers({ listingId }: { listingId: string }) {
 }
 
 /** One thing about the game, in a frame: two side by side, or the whole row when it's the last and alone. */
-function Fact({ icon, label, value }: { icon: GameIconName; label: string; value: string }) {
+function Fact({
+  icon,
+  sign,
+  label,
+  value,
+  testID,
+}: {
+  icon?: GameIconName;
+  /** Drawn instead of an icon. */
+  sign?: ReactNode;
+  label: string;
+  value: string;
+  testID?: string;
+}) {
   return (
     <View
       className="min-w-[46%] flex-1 flex-row items-center gap-2.5 rounded-card border-[3px] border-border bg-surface px-3 py-2.5"
       accessible
       accessibilityLabel={`${label}: ${value}`}
+      testID={testID}
     >
-      <GameIcon name={icon} size={28} />
+      {icon ? <GameIcon name={icon} size={28} /> : sign}
       <View className="flex-1">
         <Text variant="caption" tone="secondary">
           {label}
@@ -347,6 +377,15 @@ function Fact({ icon, label, value }: { icon: GameIconName; label: string; value
           {value}
         </Text>
       </View>
+    </View>
+  );
+}
+
+/** The age as on the box, in our own frame: the rating boards' signs are trademarks. */
+function AgeSign({ age }: { age: number }) {
+  return (
+    <View className="h-8 w-8 items-center justify-center rounded-lg bg-primary">
+      <Text className="font-display text-[20px] leading-[24px] text-on-primary">{age}</Text>
     </View>
   );
 }
