@@ -25,10 +25,24 @@ export const startConversationInputSchema = z.discriminatedUnion('opener', [
 export type StartConversationInput = z.infer<typeof startConversationInputSchema>;
 export type StartConversationResult = { conversationId: string; created: boolean };
 
-export const sendMessageInputSchema = z.object({
-  conversationId: id,
-  text: z.string().trim().min(1).max(MESSAGE_TEXT_MAX),
-});
+/** Photos in a chat (#167): uploaded first, then sent as part of a message. */
+export const MESSAGE_PHOTOS_MAX = 5;
+const PHOTO_ID = /^[a-z0-9]{8,40}$/;
+
+/** Where a chat photo is stored. Storage Rules: only the two participants read it, only its sender writes it. */
+export const chatPhotoPath = (conversationId: string, uid: string, photoId: string) =>
+  `conversations/${conversationId}/${uid}/${photoId}.jpg`;
+
+/** Text, photos, or both. */
+export const sendMessageInputSchema = z
+  .object({
+    conversationId: id,
+    text: z.string().trim().min(1).max(MESSAGE_TEXT_MAX).optional(),
+    photoIds: z.array(z.string().regex(PHOTO_ID)).min(1).max(MESSAGE_PHOTOS_MAX).optional(),
+  })
+  .refine((m) => m.text !== undefined || m.photoIds !== undefined, {
+    message: 'A message needs text or photos',
+  });
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
 
 export const sendOfferInputSchema = z.object({ conversationId: id, offer: offerInputSchema });

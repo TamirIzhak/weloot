@@ -806,6 +806,14 @@
     }
   },
   "chat": {
+    "photos": {
+      "title": "Send photos",
+      "tip": "The game, its case or a receipt. Only the two of you can see them. On a receipt, cover your address and card number.",
+      "open": "Open the photo",
+      "gone": "This photo is no longer available",
+      "zoomIn": "Make it bigger",
+      "zoomOut": "Make it smaller"
+    },
     "title": "Chat",
     "you": "you",
     "someone": "the other trader",

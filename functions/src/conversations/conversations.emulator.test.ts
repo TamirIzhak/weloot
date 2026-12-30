@@ -12,9 +12,15 @@ import {
   invalidateOffersFor,
 } from './conversations';
 
+import { deleteChatPhotosOf } from './chatPhotos';
+
 jest.mock('firebase-functions/v2/https', () => jest.requireActual('../testing/https'));
 
 const db = getFirestore(getApps()[0] ?? initializeApp());
+const sendDeps = (...files: string[]) => ({
+  ...deps(),
+  fileExists: async (path: string) => files.includes(path),
+});
 const NOW = new Date('2026-10-25T12:00:00Z');
 const HOUR = 3_600_000;
 const LATER = new Date(NOW.getTime() + HOUR);
@@ -415,22 +421,48 @@ describe('messages and read state', () => {
     await start('buyer', { listingId: 'ownerGame', opener: 'question', text: 'Hi' });
   });
 
+  it('sends photos the sender uploaded, with or without text (#167)', async () => {
+    const photoId = 'a1b2c3d4';
+    const path = `conversations/${CONV}/owner/${photoId}.jpg`;
+    const send = (data: object) =>
+      handleSendMessage(trader('owner'), { conversationId: CONV, ...data }, sendDeps(path));
+    await expect(send({ photoIds: [photoId] })).resolves.toEqual({ ok: true });
+    expect(await conv()).toMatchObject({ lastMessagePreview: '📷' });
+    await send({ photoIds: [photoId], text: 'The receipt' });
+    expect(await conv()).toMatchObject({ lastMessagePreview: '📷 The receipt' });
+    const sent = await db
+      .collection(`conversations/${CONV}/messages`)
+      .where('photoPaths', '==', [path])
+      .get();
+    expect(sent.size).toBe(2);
+    // Not uploaded, a path instead of an ID, or nothing at all.
+    for (const data of [{ photoIds: ['zzzzzzzz'] }, { photoIds: ['../x/y'] }, {}]) {
+      await expect(send(data)).rejects.toMatchObject({ details: { reason: 'invalidInput' } });
+    }
+  });
+
+  it('deletes the photos someone sent when their account goes', async () => {
+    const deleteFiles = jest.fn(async () => undefined);
+    await deleteChatPhotosOf(db, deleteFiles)('owner');
+    expect(deleteFiles).toHaveBeenCalledWith(`conversations/${CONV}/owner/`);
+  });
+
   it('sends a message between participants only, unless blocked', async () => {
     await expect(
-      handleSendMessage(trader('owner'), { conversationId: CONV, text: 'Yes!' }, deps()),
+      handleSendMessage(trader('owner'), { conversationId: CONV, text: 'Yes!' }, sendDeps()),
     ).resolves.toEqual({ ok: true });
     expect(await conv()).toMatchObject({
       lastMessagePreview: 'Yes!',
       unread: { buyer: 1, owner: 1 },
     });
     await expect(
-      handleSendMessage(trader('buyer2'), { conversationId: CONV, text: 'Me too' }, deps()),
+      handleSendMessage(trader('buyer2'), { conversationId: CONV, text: 'Me too' }, sendDeps()),
     ).rejects.toMatchObject({
       details: { reason: 'notParticipant' },
     });
     await db.doc('users/buyer/private/settings').set({ blockedUserIds: ['owner'] });
     await expect(
-      handleSendMessage(trader('owner'), { conversationId: CONV, text: 'Hello?' }, deps()),
+      handleSendMessage(trader('owner'), { conversationId: CONV, text: 'Hello?' }, sendDeps()),
     ).rejects.toMatchObject({
       details: { reason: 'blocked' },
     });

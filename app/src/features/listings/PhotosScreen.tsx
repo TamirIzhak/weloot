@@ -1,6 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
@@ -17,6 +16,7 @@ import {
   preparePhoto,
   uploadPhoto,
 } from './photos';
+import { pickPhotos, type PhotoSource } from './pickPhotos';
 import { useListing } from './useListing';
 
 type Upload = { fileUri: string; progress: number; failed: boolean; done: boolean };
@@ -71,30 +71,15 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
     }
   };
 
-  const add = async (source: 'camera' | 'library') => {
+  const add = async (source: PhotoSource) => {
     setError(undefined);
-    const permission =
-      source === 'camera'
-        ? await ImagePicker.requestCameraPermissionsAsync()
-        : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
+    const assets = await pickPhotos(source, remaining);
+    if (!assets) {
       setError(t('listings.photos.permissionDenied'));
       return;
     }
-    const options: ImagePicker.ImagePickerOptions = {
-      mediaTypes: ['images'],
-      quality: 1,
-      exif: false,
-      allowsMultipleSelection: source === 'library',
-      selectionLimit: remaining,
-    };
-    const result =
-      source === 'camera'
-        ? await ImagePicker.launchCameraAsync(options)
-        : await ImagePicker.launchImageLibraryAsync(options);
-    if (result.canceled) return;
     const taken = [...usedPaths];
-    for (const asset of result.assets) {
+    for (const asset of assets) {
       const slot = freeSlot(taken);
       if (slot === null) break;
       taken.push(photoPath(listingId, slot));

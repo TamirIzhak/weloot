@@ -39,6 +39,21 @@ jest.mock('@/features/profile/settingsApi', () => ({
 jest.mock('@/features/profile/usePublicProfile', () => ({
   usePublicProfile: () => ({ status: 'ready', profile: { username: 'dana_games' } }),
 }));
+const mockPickPhotos = jest.fn();
+jest.mock('@/features/listings/pickPhotos', () => ({
+  pickPhotos: (...args: unknown[]) => mockPickPhotos(...args),
+}));
+jest.mock('@/features/listings/photos', () => ({
+  preparePhoto: async (uri: string) => `${uri}-small`,
+  photoUrl: async (path: string) => {
+    if (path.includes('gone')) throw new Error('not found');
+    return `https://photos.test/${path}`;
+  },
+}));
+const mockUpload = jest.fn();
+jest.mock('@/features/chat/uploadChatPhotos', () => ({
+  uploadChatPhotos: (...args: unknown[]) => mockUpload(...args),
+}));
 jest.mock('@/features/chat/chatApi', () => ({
   useMessages: () => mockMessages,
   useOffers: () => mockOffers,
@@ -130,6 +145,60 @@ beforeEach(() => {
   mockSendMessage.mockResolvedValue({ ok: true });
   mockMarkRead.mockResolvedValue({ ok: true });
   mockRespond.mockResolvedValue({ status: 'accepted' });
+});
+
+describe('photos in a chat (#167)', () => {
+  async function pick(...uris: string[]) {
+    mockPickPhotos.mockResolvedValue(uris.map((uri) => ({ uri, width: 10, height: 10 })));
+    await fireEvent.press(screen.getByTestId('chat-photos'));
+    expect(screen.getByText(/cover your address and card number/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('chat-photos-library'));
+    await act(async () => undefined);
+  }
+
+  it('sends the chosen photos, without the ones taken out', async () => {
+    mockUpload.mockResolvedValue(['id1']);
+    await renderChat();
+    await pick('a', 'b');
+    expect(mockPickPhotos).toHaveBeenCalledWith('library', 5);
+    await fireEvent.press(screen.getAllByTestId('chat-photo-remove')[0]!);
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    await act(async () => undefined);
+    expect(mockUpload).toHaveBeenCalledWith('l1_me', 'me', ['b-small']);
+    expect(mockSendMessage).toHaveBeenCalledWith({ conversationId: 'l1_me', photoIds: ['id1'] });
+    expect(screen.queryByTestId('chat-photos-to-send')).toBeNull();
+  });
+
+  it('keeps the photos and the text when sending fails', async () => {
+    mockUpload.mockRejectedValue(new Error('offline'));
+    await renderChat();
+    await pick('a');
+    await fireEvent.changeText(screen.getByTestId('chat-input'), 'The receipt');
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    await act(async () => undefined);
+    expect(mockSendMessage).not.toHaveBeenCalled();
+    expect(screen.getByTestId('chat-photos-to-send')).toBeTruthy();
+    expect(screen.getByDisplayValue('The receipt')).toBeTruthy();
+  });
+
+  it('shows received photos, opens one large, and says when one is gone', async () => {
+    mockMessages = [
+      {
+        id: 'p1',
+        senderId: 'dana',
+        type: 'text',
+        photoPaths: ['x.jpg', 'gone.jpg'],
+        createdAt: at(1),
+      },
+    ];
+    await renderChat();
+    await act(async () => undefined);
+    expect(screen.getByLabelText('This photo is no longer available')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Open the photo'));
+    expect(screen.getByTestId('photo-viewer')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('photo-close'));
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+  });
 });
 
 describe('ConversationScreen', () => {

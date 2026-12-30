@@ -2,6 +2,7 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 import { logger } from 'firebase-functions';
 
+import { messagePreview } from '../conversations/conversations';
 import {
   MAX_PUSH_TOKENS,
   pushTokenInputSchema,
@@ -158,6 +159,7 @@ type Message = {
   senderId: string;
   type: 'text' | 'offer' | 'system' | 'safety_tips';
   text?: string;
+  photoPaths?: readonly string[];
   offerId?: string;
   event?: SystemEvent;
 };
@@ -215,9 +217,10 @@ export async function notifyForMessage(
     if (to && (await notifyUser(db, sender, to, kind, build, data, conversationId))) sent++;
   };
 
-  if (message.type === 'text' && message.text) {
+  if (message.type === 'text') {
     const name = await nameOf(message.senderId);
-    const body = message.text.length > 120 ? `${message.text.slice(0, 117)}…` : message.text;
+    const line = messagePreview(message);
+    const body = line.length > 120 ? `${line.slice(0, 117)}…` : line;
     await push(otherOf(message.senderId), 'messages', (lang) => ({
       title: text('newMessageTitle', lang, { name }),
       body,

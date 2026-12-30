@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MESSAGE_TEXT_MAX, messageTargetId, PLATFORMS } from '@weloot/shared';
+import { MESSAGE_PHOTOS_MAX, MESSAGE_TEXT_MAX, messageTargetId, PLATFORMS } from '@weloot/shared';
 
 import {
   ActionSheet,
@@ -23,6 +23,8 @@ import {
   type Sheet,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { preparePhoto } from '@/features/listings/photos';
+import { pickPhotos, type PhotoSource } from '@/features/listings/pickPhotos';
 import { useListing } from '@/features/listings/useListing';
 import {
   markConversationRead,
@@ -39,6 +41,8 @@ import { currentLanguage, formatDate, formatTime, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { useMessages, useOffers, type Message } from './chatApi';
+import { MessagePhotos, PhotosToSend } from './ChatPhotos';
+import { uploadChatPhotos } from './uploadChatPhotos';
 import { DealPanel } from './DealPanel';
 import { OfferCard } from './OfferCard';
 
@@ -76,6 +80,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
   const messages = useMessages(conversation.id);
   const offers = useOffers(conversation.id);
   const [text, setText] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
   const [sending, setSending] = useState(false);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const keyboard = useKeyboardSpace();
@@ -104,11 +109,18 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
 
   const send = async () => {
     const body = text.trim();
-    if (!body) return;
+    if (!body && photos.length === 0) return;
     setSending(true);
     try {
-      await sendMessage({ conversationId: conversation.id, text: body });
+      const photoIds =
+        photos.length > 0 ? await uploadChatPhotos(conversation.id, me, photos) : undefined;
+      await sendMessage({
+        conversationId: conversation.id,
+        ...(body ? { text: body } : {}),
+        ...(photoIds ? { photoIds } : {}),
+      });
       setText('');
+      setPhotos([]);
     } catch (error) {
       const reason = error instanceof OfferError ? error.reason : 'unknown';
       const key =
@@ -122,6 +134,41 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       setSending(false);
     }
   };
+
+  const addPhotos = async (source: PhotoSource) => {
+    try {
+      const assets = await pickPhotos(source, MESSAGE_PHOTOS_MAX - photos.length);
+      if (!assets) {
+        toast.show(t('listings.photos.permissionDenied'), 'error');
+        return;
+      }
+      const prepared = await Promise.all(
+        assets.map((asset) => preparePhoto(asset.uri, asset.width, asset.height)),
+      );
+      setPhotos((current) => [...current, ...prepared].slice(0, MESSAGE_PHOTOS_MAX));
+    } catch {
+      toast.show(t('listings.photos.prepareFailed'), 'error');
+    }
+  };
+  const openPhotoMenu = () =>
+    setSheet({
+      title: t('chat.photos.title'),
+      body: t('chat.photos.tip'),
+      actions: [
+        {
+          label: t('listings.photos.camera'),
+          icon: 'camera-outline',
+          onPress: () => void addPhotos('camera'),
+          testID: 'chat-photos-camera',
+        },
+        {
+          label: t('listings.photos.library'),
+          icon: 'images-outline',
+          onPress: () => void addPhotos('library'),
+          testID: 'chat-photos-library',
+        },
+      ],
+    });
 
   const dealOn =
     conversation.deal?.status === 'agreed' || conversation.deal?.status === 'awaiting_confirmation';
@@ -191,6 +238,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
     });
 
   const listing = useListing(conversation.listingId);
+  const nothingToSend = text.trim() === '' && photos.length === 0;
   const iWroteYet = messages?.some((m) => m.type === 'text' && m.senderId === me) ?? true;
 
   return (
@@ -292,7 +340,14 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
           className="gap-3 border-t-[3px] border-border bg-surface pt-3"
           style={{ paddingBottom: barPadding }}
         >
-          {iWroteYet || text !== '' ? null : (
+          {photos.length > 0 ? (
+            <PhotosToSend
+              uris={photos}
+              sending={sending}
+              onRemove={(uri) => setPhotos(photos.filter((photo) => photo !== uri))}
+            />
+          ) : null}
+          {iWroteYet || text !== '' || photos.length > 0 ? null : (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -314,6 +369,19 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
             </ScrollView>
           )}
           <View className="flex-row items-end gap-2 px-3">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.photos.title')}
+              onPress={openPhotoMenu}
+              disabled={sending || photos.length >= MESSAGE_PHOTOS_MAX}
+              className={cn(
+                'h-12 w-12 items-center justify-center rounded-button border-[3px] border-border active:bg-surface-raised',
+                (sending || photos.length >= MESSAGE_PHOTOS_MAX) && 'opacity-40',
+              )}
+              testID="chat-photos"
+            >
+              <Ionicons name="attach" size={24} color={colors.primary} />
+            </Pressable>
             <TextInput
               value={text}
               onChangeText={setText}
@@ -330,10 +398,10 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
               accessibilityRole="button"
               accessibilityLabel={t('chat.send')}
               onPress={() => void send()}
-              disabled={sending || text.trim() === ''}
+              disabled={sending || nothingToSend}
               className={cn(
                 'h-12 w-12 items-center justify-center rounded-button bg-primary',
-                (sending || text.trim() === '') && 'opacity-40',
+                (sending || nothingToSend) && 'opacity-40',
               )}
               testID="chat-send"
             >
@@ -470,10 +538,11 @@ function MessageRow({
     );
   }
   const mine = message.senderId === me;
+  // Long-press someone else's message to report it (PRD W9).
+  const onLongPress = mine ? undefined : () => onMenu(message);
   return (
     <Pressable
-      // Long-press someone else's message to report it (PRD W9).
-      onLongPress={mine ? undefined : () => onMenu(message)}
+      onLongPress={onLongPress}
       accessibilityHint={mine ? undefined : t('safety.report.messageHint')}
       className={cn(
         'max-w-[80%] rounded-card px-3 py-2',
@@ -481,7 +550,14 @@ function MessageRow({
       )}
       testID={`message-${message.id}`}
     >
-      <Text className={mine ? 'text-on-primary' : undefined}>{message.text}</Text>
+      {message.photoPaths ? (
+        <View className="py-1">
+          <MessagePhotos paths={message.photoPaths} onLongPress={onLongPress} />
+        </View>
+      ) : null}
+      {message.text ? (
+        <Text className={mine ? 'text-on-primary' : undefined}>{message.text}</Text>
+      ) : null}
       <Text
         variant="caption"
         tone="secondary"
