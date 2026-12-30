@@ -144,7 +144,8 @@ describe('ListingDetailScreen', () => {
     expect(screen.getByTestId('listing-offer').props.children).toBe('Trade · ₪150');
     expect(screen.getByText('Like new')).toBeTruthy();
     expect(screen.getByText('Original case included')).toBeTruthy();
-    expect(screen.getByText(/^Tel Aviv.* · ~\d+ km away$/)).toBeTruthy();
+    expect(screen.getByText(/^~\d+ km$/)).toBeTruthy();
+    expect(screen.getByText(/^Tel Aviv/)).toBeTruthy();
     expect(screen.getByTestId('listing-notes').props.children).toBe('Includes the map');
     expect(screen.getByTestId('listing-cover')).toBeTruthy();
   });

@@ -118,10 +118,6 @@ function ListingDetail({ listing }: { listing: Listing }) {
   ]
     .filter(Boolean)
     .join(' · ');
-  const where =
-    km === null
-      ? area
-      : t('listings.detail.areaDistance', { area, distance: formatNumber(km, language) });
   const listedOn = t('listings.detail.listedOn', {
     date: formatDate(listing.createdAt.toMillis(), language),
   });
@@ -184,7 +180,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
               label={t('listings.detail.case')}
               value={t(listing.hasCase ? 'listings.detail.caseYes' : 'listings.detail.caseNo')}
             />
-            <Fact icon="location-outline" label={t('listings.detail.area')} value={where} />
+            <Fact icon="location-outline" label={t('listings.detail.area')} value={area} />
             <Fact icon="calendar-outline" label={t('listings.detail.listed')} value={listedOn} />
           </Card>
 
@@ -340,7 +336,7 @@ function Gallery({ listing }: { listing: Listing }) {
       <View className="items-center py-4" testID="listing-cover">
         <View
           className="overflow-hidden rounded-card border-[3px] border-border bg-surface-raised"
-          style={{ width: height * 0.6, height: height * 0.8 }}
+          style={{ width: height * 0.6, height: height * 0.85 }}
         >
           {listing.coverImageId ? (
             <Image

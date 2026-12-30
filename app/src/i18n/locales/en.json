@@ -535,7 +535,6 @@
       "caseYes": "Original case included",
       "caseNo": "No case",
       "area": "Area",
-      "areaDistance": "{{area}} · ~{{distance}} km away",
       "listed": "Listed",
       "listedOn": "{{date}}",
       "notes": "From the owner",

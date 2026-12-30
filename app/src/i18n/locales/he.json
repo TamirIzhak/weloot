@@ -535,7 +535,6 @@
       "caseYes": "כולל קופסה מקורית",
       "caseNo": "בלי קופסה",
       "area": "אזור",
-      "areaDistance": "{{area}} · כ־{{distance}} ק״מ ממך",
       "listed": "פורסם",
       "listedOn": "{{date}}",
       "notes": "מהמפרסם",
