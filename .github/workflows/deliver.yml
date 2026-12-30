@@ -1,0 +1,93 @@
+name: Deliver to dev
+
+# After CI passes on main: deploy the backend to the dev Firebase project, then publish the app's JavaScript to
+# phones with the WeLoot Dev `cloud` build. Setup: docs/CLOUD.md. Each half is off until its repository variable
+# (DEPLOY_BACKEND, PUBLISH_APP) is "true".
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never cancel a deploy halfway; a newer one waits.
+concurrency:
+  group: deliver-dev
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    # event == 'push' keeps pull requests from forks (whose branch may also be called main) away from the secrets.
+    if: >-
+      vars.DEPLOY_BACKEND == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Write public function settings
+        env:
+          ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
+          DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
+        run: |
+          {
+            echo "ALGOLIA_APP_ID=$ALGOLIA_APP_ID"
+            echo "DISCORD_CLIENT_ID=$DISCORD_CLIENT_ID"
+            echo "ENFORCE_APP_CHECK=false"
+          } > functions/.env.development-1c64a
+      - name: Deploy to the dev project
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/firebase-dev.json
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::FIREBASE_DEV_SERVICE_ACCOUNT is not set (docs/CLOUD.md)"
+            exit 1
+          fi
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          unset SERVICE_ACCOUNT
+          npx firebase deploy -P dev --non-interactive --only firestore,storage,functions,hosting
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/firebase-dev.json"
+
+  app:
+    needs: backend
+    # Runs when the backend job succeeded or is switched off, not when it failed.
+    if: >-
+      !cancelled() && needs.backend.result != 'failure' &&
+      vars.PUBLISH_APP == 'true' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Publish the update
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          APP_VARIANT: development
+        run: >-
+          npx --yes eas-cli@latest update --channel development --environment development --platform android
+          --message "$(git log -1 --format=%s)" --non-interactive
