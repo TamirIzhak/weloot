@@ -47,7 +47,7 @@ module.exports = async function account() {
   await step('inbox', () => tap('tab-inbox'));
   await step('profile', () => tap('tab-profile'));
   await step('settings', async () => {
-    await tap(/^Settings$/);
+    await tap(/^(Settings|הגדרות)$/);
     await find('settings');
   });
   await step('home in Hebrew', async () => {

@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tour: [guest, account]
+        tour: [guest, members]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -31,7 +31,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: node scripts/app-tour/download.js "$RUNNER_TEMP/app.apk"
       - name: Find a test account
-        if: matrix.tour == 'account'
+        if: matrix.tour == 'members'
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
         run: |
@@ -57,15 +57,28 @@ jobs:
             adb shell settings put global "$scale" 0
           done
       - name: Tour
+        env:
+          TOUR: ${{ matrix.tour }}
         run: |
           adb install -r "$RUNNER_TEMP/app.apk"
-          node scripts/app-tour/tour.js ${{ matrix.tour }} tour
+          # No welcome pages when sign-in opens Chrome for its security check.
+          adb shell 'echo "chrome --disable-fre --no-default-browser-check --no-first-run" > /data/local/tmp/chrome-command-line'
+          adb shell am set-debug-app --persistent com.android.chrome
+          if [ "$TOUR" = guest ]; then
+            node scripts/app-tour/tour.js guest tour
+          else
+            # One after the other: they use the same two accounts.
+            node scripts/app-tour/tour.js account tour/account || failed=1
+            node scripts/app-tour/tour.js swap tour/swap || failed=1
+            exit "${failed:-0}"
+          fi
       - name: Small copies of the screenshots
         if: always()
         run: |
           command -v convert >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null; }
-          for shot in tour/*.png; do
-            echo "SHOT $(basename "$shot" .png) $(convert "$shot" -resize 420x -quality 55 jpg:- | base64 -w0)"
+          shopt -s globstar
+          for shot in tour/**/*.png; do
+            echo "SHOT $(basename "$(dirname "$shot")")-$(basename "$shot" .png) $(convert "$shot" -resize 420x -quality 55 jpg:- | base64 -w0)"
           done
       - uses: actions/upload-artifact@v4
         if: always()

@@ -91,13 +91,18 @@ async function step(name, action, { secret = false } = {}) {
   } catch (error) {
     result = `FAILED: ${error.message.split('\n')[0]}`;
     failed++;
+    const focus = adb('shell', 'dumpsys', 'window')
+      .toString()
+      .match(/mCurrentFocus=.*?([\w.]+)\//);
+    result += ` (in front: ${focus?.[1] ?? 'unknown'})`;
   }
   const file = `${String(++count).padStart(2, '0')}-${name.replaceAll(' ', '-')}`;
   console.log(`${file}: ${result}`);
-  if (secret) return;
+  if (secret) return result === 'ok';
   writeFileSync(path.join(out, `${file}.png`), adb('exec-out', 'screencap', '-p'));
   const texts = elements().flatMap((e) => (e.text ? [e.text] : []));
   writeFileSync(path.join(out, `${file}.txt`), texts.join('\n'));
+  return result === 'ok';
 }
 
 /** Reports crashes and sets the exit code. */

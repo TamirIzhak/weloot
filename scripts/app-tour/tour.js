@@ -3,4 +3,9 @@ const { finish } = require('./phone');
 
 const TOURS = { guest: './guest', account: './account', swap: './swap' };
 
-require(TOURS[process.argv[2]])().then(finish);
+require(TOURS[process.argv[2]])()
+  .catch((error) => {
+    console.log(error.message);
+    process.exitCode = 1;
+  })
+  .then(finish);

@@ -14,6 +14,7 @@ const {
 
 /** Starts the app with the newest update, browsing from Tel Aviv. */
 async function start() {
+  adb('shell', 'pm', 'clear', 'com.weloot.app.dev');
   await step('start', launch);
   await sleep(30_000); // Downloads the newest update.
   await step('after update', async () => {
@@ -31,18 +32,20 @@ async function signIn(robot) {
     await tap('tab-add');
     await find('methods-step');
   });
-  await step(
+  const signedIn = await step(
     'phone and code',
     async () => {
       await press('sign-in-phone');
       await type('phone-input', process.env[`ROBOT${robot}_PHONE`]);
       hideKeyboard();
       await tap('send-code');
+      await find('code-input', 60); // A browser check may come first.
       await type('code-input', process.env[`ROBOT${robot}_CODE`]);
       await find(/^(profile-step|identify)$/, 40);
     },
     { secret: true },
   );
+  if (!signedIn) throw new Error('Sign-in failed: the rest of this tour needs it');
   if (!(await isOpen('profile-step'))) return;
   await step('new profile', () => find('username-input'));
   await step('profile filled in', async () => {
@@ -64,7 +67,7 @@ async function signOut() {
     async () => {
       await launch();
       await tap('tab-profile');
-      await tap(/^Settings$/);
+      await tap(/^(Settings|הגדרות)$/);
       await press('sign-out');
       await sleep(3000);
       await launch();
