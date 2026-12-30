@@ -443,6 +443,70 @@ export type WantedNearYouResult = {
   games: { igdbGameId: number; gameTitle: string; platform: PlatformKey; count: number }[];
 };
 
+/** A game the user has (`library/{uid}/games/{libraryKey}`): private until they offer it. */
+export const libraryItemSchema = z.object({
+  igdbGameId: z.number().int(),
+  platform,
+  gameTitle: z.string().min(1).max(200),
+  coverImageId: z.string().optional(),
+  createdAt: timestampSchema,
+});
+export type LibraryItem = z.infer<typeof libraryItemSchema>;
+export const libraryKey = (igdbGameId: number, on: PlatformKey) => `${igdbGameId}_${on}`;
+
+/** Most games "Not for me" is remembered for. */
+export const MAX_HIDDEN_GAMES = 2000;
+
+/** Quick Match (#181), `quickMatch/{uid}`: the user's consoles, and the games that are not for them. */
+export const quickMatchStateSchema = z.object({
+  platforms: z.array(platform).max(PLATFORM_KEYS.length).default([]),
+  hidden: z.array(z.number().int()).default([]),
+});
+export type QuickMatchState = z.infer<typeof quickMatchStateSchema>;
+
+/** Games in one round of Quick Match: then it looks for swaps. */
+export const QUICK_MATCH_ROUND = 10;
+
+/** What the app sends to `quickMatchGames`. Without a place, nothing is said about people nearby. */
+export const quickMatchInputSchema = z.object({
+  platforms: z.array(platform).min(1).max(PLATFORM_KEYS.length),
+  near: wantedNearYouInputSchema.optional(),
+  /** Answered a moment ago, in case it isn't saved yet. */
+  answered: z
+    .array(z.number().int())
+    .max(QUICK_MATCH_ROUND * 2)
+    .default([]),
+});
+export type QuickMatchInput = z.input<typeof quickMatchInputSchema>;
+
+/** Why a game is shown. Real facts only (PRD §1.2). */
+export type QuickMatchReason =
+  { kind: 'offered' } | { kind: 'wanted' } | { kind: 'like'; title: string } | { kind: 'known' };
+
+export type QuickMatchCard = {
+  igdbGameId: number;
+  title: string;
+  coverImageId?: string;
+  /** All its consoles, and the one of the user's it's asked about. */
+  platforms: PlatformKey[];
+  platform: PlatformKey;
+  /** People nearby who offer it, and who want it. */
+  offered: number;
+  wanted: number;
+  reason: QuickMatchReason;
+};
+export type QuickMatchResult = { cards: QuickMatchCard[] };
+
+export const quickMatchSwapsInputSchema = z.object({ near: wantedNearYouInputSchema.optional() });
+export type QuickMatchSwapsInput = z.infer<typeof quickMatchSwapsInputSchema>;
+
+/** A swap both sides may want: a listing the user wants, and the game of theirs its owner wants. */
+export type PossibleSwap = {
+  listingId: string;
+  mine: { igdbGameId: number; platform: PlatformKey; gameTitle: string };
+};
+export type QuickMatchSwapsResult = { swaps: PossibleSwap[] };
+
 /**
  * `swapPartners` (search filter "Can be swapped for my game"): people with games to trade who want one of the
  * caller's.

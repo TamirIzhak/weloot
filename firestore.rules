@@ -107,6 +107,34 @@ service cloud.firestore {
       allow delete: if signedInAs(uid);
     }
 
+    // Library (#181): games the user has. The owner only, until they offer one. Real catalog games, on their consoles.
+    match /library/{uid}/games/{gameKey} {
+      function isOwned(d) {
+        let game = get(/databases/$(database)/documents/games/$(string(d.igdbGameId))).data;
+        return d.keys().hasAll(['igdbGameId', 'platform', 'gameTitle', 'createdAt'])
+          && d.keys().hasOnly(['igdbGameId', 'platform', 'gameTitle', 'coverImageId', 'createdAt'])
+          && d.igdbGameId is int && d.igdbGameId > 0
+          && gameKey == string(d.igdbGameId) + '_' + d.platform
+          && d.platform in game.platforms
+          && d.gameTitle == game.title
+          && (!('coverImageId' in d) || d.coverImageId == game.coverImageId)
+          && d.createdAt == request.time;
+      }
+      allow read, delete: if signedInAs(uid);
+      allow create, update: if signedInAs(uid) && isOwned(request.resource.data);
+    }
+
+    // Quick Match (#181): the owner's consoles and the games that are not for them.
+    match /quickMatch/{uid} {
+      allow read: if signedInAs(uid);
+      allow create, update: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['platforms', 'hidden'])
+        && request.resource.data.get('platforms', []) is list
+        && request.resource.data.get('platforms', []).size() <= 6
+        && request.resource.data.get('hidden', []) is list
+        && request.resource.data.get('hidden', []).size() <= 2000;
+    }
+
     // Conversations, messages and offers (PRD W5, #23): only the two participants read them; nobody writes them
     // directly (status, deal and offer fields go through the callables and their state machines).
     function isParticipant(conversationId) {

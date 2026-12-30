@@ -41,11 +41,14 @@ export type MatchResult = {
 };
 
 /** The console asked for, or any. */
-const isExact = (want: MatchWant, listing: MatchListing) =>
+const isExact = (want: MatchWant, listing: Pick<MatchListing, 'platform'>) =>
   want.platform === undefined || want.platform === listing.platform;
 
 /** Whether a listing is something a want list item asks for: the same game, in a copy that plays on that console. */
-export function wantsListing(want: MatchWant, listing: MatchListing): boolean {
+export function wantsListing(
+  want: MatchWant,
+  listing: Pick<MatchListing, 'igdbGameId' | 'platform' | 'gameTitle' | 'alsoXboxOne'>,
+): boolean {
   return (
     want.igdbGameId === listing.igdbGameId &&
     (isExact(want, listing) ||

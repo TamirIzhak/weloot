@@ -2,7 +2,13 @@ import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { z } from 'zod';
 
-import { PLATFORM_KEYS, PLATFORMS, platformForIgdbId, type Game } from '@weloot/shared';
+import {
+  PLATFORM_KEYS,
+  PLATFORMS,
+  platformForIgdbId,
+  type Game,
+  type PlatformKey,
+} from '@weloot/shared';
 
 import type { IgdbClient } from './igdbClient';
 
@@ -90,6 +96,34 @@ export function toGameDoc(game: IgdbGame): Game | null {
     similarGameIds: game.similar_games.slice(0, MAX_SIMILAR_GAMES),
     igdbUpdatedAt: game.updated_at,
   };
+}
+
+/** Games kept per console for Quick Match (#181). */
+const WELL_KNOWN = 150;
+/** Fewer ratings than this doesn't make a game well known. */
+const MIN_RATINGS = 10;
+
+/**
+ * The games most people rated on IGDB, per console, best known first, in `system/wellKnownGames`. One request per
+ * console, one write.
+ */
+export async function saveWellKnownGames(client: IgdbClient, db: Firestore): Promise<number> {
+  const ids: Partial<Record<PlatformKey, number[]>> = {};
+  let total = 0;
+  for (const key of PLATFORM_KEYS) {
+    const rows = await client.query(
+      'games',
+      `fields id; where platforms = (${PLATFORMS[key].igdbId}) & game_type = (${INCLUDED_GAME_TYPES.join(',')}) & total_rating_count > ${MIN_RATINGS}; sort total_rating_count desc; limit ${WELL_KNOWN};`,
+    );
+    const found = rows.flatMap((row) => {
+      const id = igdbGameSchema.shape.id.safeParse((row as { id?: unknown } | null)?.id);
+      return id.success ? [id.data] : [];
+    });
+    ids[key] = found;
+    total += found.length;
+  }
+  await db.collection('system').doc('wellKnownGames').set({ ids });
+  return total;
 }
 
 export type SyncMode = 'full' | 'incremental';

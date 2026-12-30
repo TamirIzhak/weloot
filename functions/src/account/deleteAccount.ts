@@ -78,6 +78,8 @@ export function firestoreAccountStore(db: Firestore): AccountStore {
     async deletePrivateData(uid) {
       await db.recursiveDelete(userDoc(uid).collection('locations'));
       await db.recursiveDelete(db.collection('wantlist').doc(uid));
+      await db.recursiveDelete(db.collection('library').doc(uid));
+      await db.collection('quickMatch').doc(uid).delete();
       await db.recursiveDelete(db.collection('matches').doc(uid));
       await db.recursiveDelete(db.collection('alerts').doc(uid));
       await db.recursiveDelete(db.collection('newForYou').doc(uid));

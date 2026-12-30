@@ -6,11 +6,7 @@ import type { Listing } from '@/features/listings/useListing';
 export function askedFor(listing: Listing, mine: readonly Listing[] | null): Listing | null {
   return (
     mine?.find(
-      (game) =>
-        game.isForTrade &&
-        listing.swapFor.some((wish) =>
-          wantsListing(wish, { ...game, lat: game.location.lat, lng: game.location.lng }),
-        ),
+      (game) => game.isForTrade && listing.swapFor.some((wish) => wantsListing(wish, game)),
     ) ?? null
   );
 }

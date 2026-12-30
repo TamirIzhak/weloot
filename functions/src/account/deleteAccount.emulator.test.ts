@@ -37,6 +37,8 @@ async function seed(uid: string, username: string) {
   await db
     .doc(`wantlist/${uid}/items/119133_ps5`)
     .set({ igdbGameId: 119133, gameTitle: 'Elden Ring' });
+  await db.doc(`library/${uid}/games/119133_ps5`).set({ igdbGameId: 119133 });
+  await db.doc(`quickMatch/${uid}`).set({ hidden: [1] });
 }
 
 async function clear() {
@@ -63,6 +65,8 @@ describe('deleteAccount on Firestore', () => {
     expect((await db.doc('users/u1/private/settings').get()).exists).toBe(false);
     expect((await db.collection('users/u1/locations').get()).empty).toBe(true);
     expect((await db.collection('wantlist/u1/items').get()).empty).toBe(true);
+    expect((await db.collection('library/u1/games').get()).empty).toBe(true);
+    expect((await db.doc('quickMatch/u1').get()).exists).toBe(false);
 
     const profile = (await db.doc('users/u1').get()).data();
     expect(profile).toMatchObject({

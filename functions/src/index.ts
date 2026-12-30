@@ -28,7 +28,7 @@ import { handleDealAction, runDealReminders } from './conversations/deals';
 import { deleteChatPhotosOf } from './conversations/chatPhotos';
 import { leaveConversations } from './conversations/leaveConversations';
 import { handleRateUser } from './conversations/ratings';
-import { syncCatalog, type SyncMode } from './catalog/catalogSync';
+import { saveWellKnownGames, syncCatalog, type SyncMode } from './catalog/catalogSync';
 import { handleGameDetails } from './catalog/gameDetails';
 import { createIgdbClient } from './catalog/igdbClient';
 import { deleteFeedbackOf, handleSendFeedback } from './feedback/feedback';
@@ -44,6 +44,7 @@ import {
 } from './notifications/notifications';
 import { matchOnListingWrite, matchOnWantWrite } from './matching/matches';
 import { notifyPerfectMatch } from './matching/perfectPush';
+import { handleQuickMatchGames, handleQuickMatchSwaps } from './matching/quickMatch';
 import { handleSwapPartners } from './matching/swapPartners';
 import { handleWantedNearYou } from './matching/wantedNearYou';
 import { handlePublishListing, removeListingsOf } from './listings/publishListing';
@@ -143,7 +144,13 @@ async function runCatalogSync(mode: SyncMode) {
     await Promise.all([configureGamesIndex(algolia), configureListingsIndex(algolia)]);
     await refreshListingsIndex(db, algolia);
   }
-  return syncCatalog(createIgdbClient({ fetch, db, clientId, clientSecret }), db, mode);
+  const igdb = createIgdbClient({ fetch, db, clientId, clientSecret });
+  const result = await syncCatalog(igdb, db, mode);
+  // Yesterday's list will do if this fails.
+  await saveWellKnownGames(igdb, db).catch((error: unknown) =>
+    logger.warn('wellKnownGames: not refreshed', { error: String(error) }),
+  );
+  return result;
 }
 
 export const catalogSyncNightly = onSchedule(
@@ -217,6 +224,14 @@ export const matchOnWant = onDocumentWritten('wantlist/{uid}/items/{itemId}', as
 // Home "Wanted near you" (PRD W3, #22): counts only, never who.
 export const wantedNearYou = onCall(appCheck, (request) =>
   handleWantedNearYou(request.auth, request.data, { db: adminDb() }),
+);
+
+// Quick Match (#181): the next games to ask about, and the swaps the answers make possible.
+export const quickMatchGames = onCall(appCheck, (request) =>
+  handleQuickMatchGames(request.auth, request.data, { db: adminDb() }),
+);
+export const quickMatchSwaps = onCall(appCheck, (request) =>
+  handleQuickMatchSwaps(request.auth, request.data, { db: adminDb() }),
 );
 
 // Search filter "Can be swapped for my game" (PRD W4).
