@@ -81,6 +81,15 @@ module.exports = async function account() {
     if (await isOpen(ALLOW)) await tap(ALLOW);
     await find('chat-messages');
   });
+  await step('chat menu', async () => {
+    await tap('chat-menu');
+    await find('chat-report');
+  });
+  // Opened, never sent.
+  await step('report a person', async () => {
+    await tap('chat-report');
+    await find('report-screen');
+  });
   await step('home signed in', launch);
   await step('inbox', () => tap('tab-inbox'));
   await step('profile', () => tap('tab-profile'));
@@ -112,6 +121,7 @@ module.exports = async function account() {
     await find('identify');
   });
   await step('chat in Hebrew', async () => {
+    hideKeyboard();
     await tap('tab-inbox');
     await tap(/^inbox-row-/);
     await find('chat-messages');

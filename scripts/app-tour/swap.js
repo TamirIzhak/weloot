@@ -63,7 +63,11 @@ module.exports = async function swap() {
   });
   await step('Two writes a message', async () => {
     await type('chat-input', 'Hi, can we meet on Friday?');
+  });
+  // The picture above shows the box over the keyboard; the button is only in reach if it is.
+  await step('Two sends the message', async () => {
     await tap('chat-send');
+    await find(/^message-/);
   });
   await signOut();
 
