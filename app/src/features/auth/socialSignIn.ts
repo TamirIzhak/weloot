@@ -15,6 +15,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { AuthRequest, ResponseType } from 'expo-auth-session';
+import { openAuthSessionAsync } from 'expo-web-browser';
 
 import {
   DISCORD_REDIRECT_URI,
@@ -22,6 +23,8 @@ import {
   type DiscordSignInInput,
   type DiscordSignInResult,
 } from '@weloot/shared';
+
+import { shareDomain } from '@/features/share/share';
 
 // Sign in with Google, Facebook or Discord (PRD W1). Each provider's public ID comes from app/.env; a method whose
 // ID is missing isn't offered (in development it shows as "not set up yet", see docs/OWNER-TODO.md).
@@ -76,19 +79,35 @@ async function authorize(request: AuthRequest, authorizationEndpoint: string) {
   throw new SignInCancelled();
 }
 
+/** Where our own page sends Facebook's answer on to (hosting/public/auth/facebook.html). */
+const FACEBOOK_RETURN = 'weloot://authorize';
+
+/**
+ * Facebook only sends people back to an https address on its list, so it goes to a page on our site, which passes
+ * the answer on to the app. The request checks that the answer belongs to it (`state`).
+ */
 async function facebookCredential() {
-  const appId = PROVIDER_IDS.facebook;
   const request = new AuthRequest({
-    clientId: appId,
+    clientId: PROVIDER_IDS.facebook,
     scopes: ['public_profile', 'email'],
-    // Facebook only redirects native apps to fb<app id>://authorize (the scheme is added in app.config.ts).
-    redirectUri: `fb${appId}://authorize`,
+    redirectUri: `https://${shareDomain()}/auth/facebook.html`,
     responseType: ResponseType.Token,
     usePKCE: false,
   });
-  const params = await authorize(request, 'https://www.facebook.com/v21.0/dialog/oauth');
-  if (!params.access_token) throw failure('weloot/provider-failed');
-  return FacebookAuthProvider.credential(params.access_token);
+  const url = await request.makeAuthUrlAsync({
+    authorizationEndpoint: 'https://www.facebook.com/v21.0/dialog/oauth',
+  });
+  const session = await openAuthSessionAsync(url, FACEBOOK_RETURN);
+  if (session.type !== 'success') throw new SignInCancelled();
+  const result = request.parseReturnUrl(session.url);
+  if (result.type === 'error') {
+    // Backed out on Facebook's own screen.
+    if (result.params.error_reason === 'user_denied') throw new SignInCancelled();
+    throw failure('weloot/provider-failed');
+  }
+  if (result.type !== 'success' || !result.params.access_token)
+    throw failure('weloot/provider-failed');
+  return FacebookAuthProvider.credential(result.params.access_token);
 }
 
 /** Discord isn't a Firebase provider: the `discordSignIn` function turns the OAuth code into a custom token. */

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>WeLoot</title>
+    <link rel="icon" href="/icon.png" />
+    <style>
+      body {
+        margin: 0;
+        background: #180e0e;
+        color: #f5f5f5;
+        font-family: system-ui, sans-serif;
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        text-align: center;
+      }
+      a {
+        display: inline-block;
+        padding: 14px 28px;
+        border-radius: 14px;
+        background: #f2b840;
+        color: #2e0a10;
+        font-weight: 700;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Facebook only sends people back to https addresses. This page passes its answer on to the app and nowhere else. -->
+    <main>
+      <img src="/icon.png" width="96" height="96" alt="" style="border-radius: 22px" />
+      <p><a id="back" href="weloot://authorize">חזרה לאפליקציה · Back to WeLoot</a></p>
+    </main>
+    <script>
+      const answer = location.search + location.hash;
+      const app = 'weloot://authorize' + answer;
+      document.getElementById('back').href = app;
+      history.replaceState(null, '', location.pathname);
+      if (answer) location.replace(app);
+    </script>
+  </body>
+</html>

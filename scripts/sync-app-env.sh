@@ -2,7 +2,7 @@
 # Copies the app's public settings from GitHub repository variables to the EAS "development" environment, so builds
 # and updates use the same values. Run by the workflows from app/; empty values are left as they are on EAS.
 set -euo pipefail
-for name in ALGOLIA_APP_ID ALGOLIA_SEARCH_KEY DISCORD_CLIENT_ID GOOGLE_WEB_CLIENT_ID GOOGLE_MAPS_ANDROID_KEY TERMS_URL PRIVACY_URL; do
+for name in ALGOLIA_APP_ID ALGOLIA_SEARCH_KEY DISCORD_CLIENT_ID FACEBOOK_APP_ID GOOGLE_WEB_CLIENT_ID GOOGLE_MAPS_ANDROID_KEY TERMS_URL PRIVACY_URL; do
   value="${!name:-}"
   [ -n "$value" ] || continue
   npx --yes eas-cli@latest env:set --name "EXPO_PUBLIC_$name" --value "$value" --environment development \

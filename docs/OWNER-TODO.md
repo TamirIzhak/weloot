@@ -14,8 +14,9 @@ All steps are for the **dev** Firebase project (`development-1c64a`) unless note
 1. [developers.facebook.com](https://developers.facebook.com/apps) → **Create app** → use case **"Authenticate and request data from users with Facebook Login"** → name it "WeLoot".
 2. In the app: **App settings → Basic**: copy the **App ID** (public) and **App secret** (secret).
 3. Firebase console → **Authentication** → **Sign-in method** → **Facebook** → Enable, paste the App ID and App secret, and copy the **OAuth redirect URI** it shows.
-4. Facebook app → **Facebook Login → Settings** → add `fb<APP_ID>://authorize` and the Firebase redirect URI under **Valid OAuth Redirect URIs**.
-5. Tell Claude the **App ID** (public). Don't share the secret.
+4. Facebook app → **Facebook Login → Settings** → under **Valid OAuth Redirect URIs** add `https://development-1c64a.web.app/auth/facebook.html` and the Firebase redirect URI. **Client OAuth login** and **Web OAuth login** are on.
+5. GitHub → **Settings → Secrets and variables → Actions → Variables** → `FACEBOOK_APP_ID` = the App ID (public). Don't share the secret.
+6. Until the app is **Live** at Facebook, only people listed under its roles can sign in. Going live needs the privacy policy and data deletion addresses (`/legal/`).
 
 ### 3. Discord
 1. [discord.com/developers/applications](https://discord.com/developers/applications) → **New Application** → "WeLoot".
