@@ -265,7 +265,14 @@ describe('ListingDetailScreen', () => {
     });
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.getByTestId('listing-gallery')).toBeTruthy();
-    expect(screen.getByLabelText('Photo 2 of 2')).toBeTruthy();
+    // Two photos, then the cover; the others load on the first swipe.
+    expect(screen.getByTestId('photo-dots').children).toHaveLength(3);
+    expect(screen.queryByLabelText('Photo 2 of 3')).toBeNull();
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Photo 1 of 3'));
+    expect(screen.getByTestId('photo-viewer')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('photo-viewer-close'));
+    expect(screen.queryByTestId('photo-viewer')).toBeNull();
     expect(screen.getByText('Real photos')).toBeTruthy();
   });
 

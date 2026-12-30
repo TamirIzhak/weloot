@@ -616,7 +616,6 @@
       "report": "דיווח על המודעה",
       "coverLabel": "עטיפה של {{title}}",
       "photoLabel": "תמונה {{n}} מתוך {{total}}",
-      "photoCount": "{{n}}/{{total}}",
       "matchTitle": "התאמה מושלמת",
       "distance": "מרחק",
       "genre": "ז׳אנר",

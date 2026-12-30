@@ -90,13 +90,6 @@ jest.mock('@react-native-firebase/firestore', () => ({
   doc: (_db: unknown, ...segments: string[]) => segments.join('/'),
   getDoc: (path: string) => mockGameDoc(path),
 }));
-jest.mock('react-native-gesture-handler', () => {
-  const chain = { runOnJS: () => chain, onEnd: () => chain };
-  return {
-    GestureDetector: ({ children }: { children: unknown }) => children,
-    Gesture: { Pinch: () => chain },
-  };
-});
 
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },

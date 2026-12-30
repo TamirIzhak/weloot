@@ -43,6 +43,8 @@ import {
 import { colors } from '@/theme/tokens';
 
 import { AboutGame } from './AboutGame';
+import { PhotoPager } from './PhotoPager';
+import { PhotoViewer } from './PhotoViewer';
 import { SwapForCard } from './SwapForCard';
 import { usePlace } from './usePlace';
 import { useGameDetails } from './useGameDetails';
@@ -410,7 +412,8 @@ function Gallery({ listing }: { listing: Listing }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
   const photos = usePhotoUrls(listing.photoPaths, listing.updatedAt.toMillis());
-  const [index, setIndex] = useState(0);
+  /** The picture shown over the whole screen. */
+  const [open, setOpen] = useState<number | null>(null);
   const height = Math.round(width * 0.9);
 
   if (photos.length === 0) {
@@ -432,34 +435,34 @@ function Gallery({ listing }: { listing: Listing }) {
       </View>
     );
   }
+  // The cover comes last: it says which game this is, the photos what state it's in.
+  const images = listing.coverImageId
+    ? [...photos, coverUrl(listing.coverImageId, 'cover_big')]
+    : photos;
   return (
     <View testID="listing-gallery">
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / width))}
-      >
-        {photos.map((url, i) => (
-          <Image
-            key={url}
-            source={url}
-            style={{ width, height }}
-            contentFit="cover"
-            accessibilityLabel={t('listings.detail.photoLabel', {
-              n: i + 1,
-              total: photos.length,
-            })}
-          />
-        ))}
-      </ScrollView>
-      {photos.length > 1 ? (
-        <View className="absolute bottom-3 self-center rounded-chip bg-bg/80 px-2.5 py-1">
-          <Text variant="caption">
-            {isolate(t('listings.detail.photoCount', { n: index + 1, total: photos.length }))}
-          </Text>
-        </View>
-      ) : null}
+      <PhotoPager
+        large
+        count={images.length}
+        width={width}
+        height={height}
+        renderPicture={(i) => (
+          <Pressable
+            accessibilityRole="imagebutton"
+            accessibilityLabel={t('listings.detail.photoLabel', { n: i + 1, total: images.length })}
+            onPress={() => setOpen(i)}
+            className="flex-1"
+            testID={`listing-photo-${i}`}
+          >
+            <Image
+              source={images[i] ?? ''}
+              style={{ width: '100%', height: '100%' }}
+              contentFit={i < photos.length ? 'cover' : 'contain'}
+            />
+          </Pressable>
+        )}
+      />
+      <PhotoViewer images={images} start={open} onClose={() => setOpen(null)} />
     </View>
   );
 }

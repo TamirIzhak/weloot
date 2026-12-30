@@ -79,14 +79,6 @@ jest.mock('@react-native-firebase/firestore', () => ({
   getDoc: (path: string) => mockGetDoc(path),
 }));
 
-jest.mock('react-native-gesture-handler', () => {
-  const chain = { runOnJS: () => chain, onEnd: () => chain };
-  return {
-    GestureDetector: ({ children }: { children: unknown }) => children,
-    Gesture: { Pinch: () => chain },
-  };
-});
-
 const at = (ms: number) => ({ toMillis: () => ms });
 const listing = (userId: string, igdbGameId: number, gameTitle: string, status = 'active') => ({
   userId,

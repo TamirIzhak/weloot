@@ -10,7 +10,7 @@ import { GameIcon, mediumIcon, Skeleton, Text } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
-import { useThumbUrl } from '@/features/listings/usePhotoUrls';
+import { CardPicture, CardPictures } from '@/features/listings/CardPictures';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -29,22 +29,11 @@ type CardProps = {
   chest: ReactNode;
 };
 
-function Picture({ item, iconSize }: { item: ListingTileData; iconSize: number }) {
-  const photo = useThumbUrl(item.photoPath);
-  const image = photo ?? (item.coverImageId ? coverUrl(item.coverImageId, 'cover_big') : undefined);
-  return image ? (
-    <Image
-      source={image}
-      style={{ width: '100%', height: '100%' }}
-      contentFit="cover"
-      recyclingKey={item.id}
-    />
-  ) : (
-    <View className="flex-1 items-center justify-center">
-      <GameIcon name={mediumIcon(item.platform)} size={iconSize} color={colors['text-muted']} />
-    </View>
-  );
-}
+const NoPicture = ({ item, size }: { item: ListingTileData; size: number }) => (
+  <View className="flex-1 items-center justify-center">
+    <GameIcon name={mediumIcon(item.platform)} size={size} color={colors['text-muted']} />
+  </View>
+);
 
 function Price({ item }: { item: ListingTileData }) {
   const { t } = useTranslation();
@@ -76,7 +65,13 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
           className="overflow-hidden rounded-[12px] bg-surface-raised"
           style={{ height: COVER_HEIGHT }}
         >
-          <Picture item={item} iconSize={44} />
+          <CardPictures
+            item={item}
+            width={COVER_WIDTH}
+            // The stash chest is on the other side.
+            dots="end"
+            empty={<NoPicture item={item} size={44} />}
+          />
           {item.hasPhotos ? (
             <View className="absolute start-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
               <GameIcon name="photos" size={17} />
@@ -131,7 +126,12 @@ function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
         testID={`listing-tile-${item.id}`}
       >
         <View className="h-16 w-12 overflow-hidden rounded-[8px] bg-surface-raised">
-          <Picture item={item} iconSize={26} />
+          {/* Too small to swipe: the first picture stands for the rest. */}
+          <CardPicture
+            path={item.photoPath}
+            coverImageId={item.coverImageId}
+            empty={<NoPicture item={item} size={26} />}
+          />
         </View>
         <View className="flex-1">
           <ScrollingName>{item.gameTitle}</ScrollingName>
