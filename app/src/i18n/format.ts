@@ -43,3 +43,12 @@ export function formatDate(millis: number, language: Language): string {
     new Date(millis),
   );
 }
+
+/** The time of day, e.g. "20:34". */
+export function formatTime(millis: number, language: Language): string {
+  return new Intl.DateTimeFormat(LOCALE[language], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(new Date(millis));
+}

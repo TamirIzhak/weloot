@@ -1,21 +1,29 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { Stack } from 'expo-router/stack';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { MESSAGE_TEXT_MAX, messageTargetId, PLATFORMS } from '@weloot/shared';
+
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  TextInput,
-  View,
-} from 'react-native';
-
-import { MESSAGE_TEXT_MAX, messageTargetId } from '@weloot/shared';
-
-import { Card, cn, EmptyState, Text, useToast } from '@/components';
+  ActionSheet,
+  Button,
+  Card,
+  cn,
+  ConsoleName,
+  EmptyState,
+  KeyboardView,
+  Text,
+  useKeyboardSpace,
+  useToast,
+  type Sheet,
+} from '@/components';
+import { coverUrl } from '@/features/catalog/igdbImages';
+import { useListing } from '@/features/listings/useListing';
 import {
   markConversationRead,
   OfferError,
@@ -27,7 +35,7 @@ import {
 import { useUserSettings } from '@/features/profile/settingsApi';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { setBlocked } from '@/features/safety/blockApi';
-import { currentLanguage } from '@/i18n';
+import { currentLanguage, formatDate, formatTime, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { useMessages, useOffers, type Message } from './chatApi';
@@ -69,6 +77,11 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
   const offers = useOffers(conversation.id);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const keyboard = useKeyboardSpace();
+  const insets = useSafeAreaInsets();
+  // Clear of the phone's navigation bar, or close to the keyboard while it's open.
+  const barPadding = keyboard > 0 ? 12 : Math.max(12, insets.bottom + 8);
   const unread = conversation.unread[me] ?? 0;
   const mySettings = useUserSettings(me);
   const blockedByMe = mySettings.status === 'ready' ? mySettings.settings.blockedUserIds : [];
@@ -114,8 +127,11 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
     conversation.deal?.status === 'agreed' || conversation.deal?.status === 'awaiting_confirmation';
   const iBlocked = blockedByMe.includes(them);
 
-  const report = (targetType: 'user' | 'message', targetId: string) =>
-    router.push({ pathname: '/report', params: { targetType, targetId } });
+  const report = (targetType: 'user' | 'message', targetId: string, quote?: string) =>
+    router.push({
+      pathname: '/report',
+      params: { targetType, targetId, name: theirName, ...(quote ? { quote } : {}) },
+    });
   const toggleBlock = () =>
     setBlocked(them, !iBlocked).then(
       () =>
@@ -125,85 +141,136 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
         ),
       () => toast.show(t('offers.errors.failed'), 'error'),
     );
-  const openMenu = () =>
-    Alert.alert(theirName, undefined, [
-      { text: t('safety.report.user'), onPress: () => report('user', them) },
-      {
-        text: t(iBlocked ? 'safety.block.unblock' : 'safety.block.block'),
-        style: iBlocked ? 'default' : 'destructive',
-        onPress: () => {
-          if (iBlocked) {
-            void toggleBlock();
-            return;
-          }
-          Alert.alert(
-            t('safety.block.confirmTitle', { name: theirName }),
-            t('safety.block.confirmBody'),
-            [
-              { text: t('safety.block.cancel'), style: 'cancel' },
-              {
-                text: t('safety.block.block'),
-                style: 'destructive',
-                onPress: () => void toggleBlock(),
-              },
-            ],
-          );
+  const confirmBlock = () =>
+    setSheet({
+      title: t('safety.block.confirmTitle', { name: theirName }),
+      body: t('safety.block.confirmBody'),
+      actions: [
+        {
+          label: t('safety.block.block'),
+          icon: 'ban-outline',
+          danger: true,
+          onPress: () => void toggleBlock(),
+          testID: 'chat-block-confirm',
         },
-      },
-      { text: t('safety.block.cancel'), style: 'cancel' },
-    ]);
+      ],
+    });
+  const openMenu = () =>
+    setSheet({
+      title: theirName,
+      actions: [
+        {
+          label: t('safety.report.user'),
+          icon: 'flag-outline',
+          onPress: () => report('user', them),
+          testID: 'chat-report',
+        },
+        {
+          label: t(iBlocked ? 'safety.block.unblock' : 'safety.block.block'),
+          icon: 'ban-outline',
+          danger: !iBlocked,
+          onPress: iBlocked ? () => void toggleBlock() : confirmBlock,
+          testID: 'chat-block',
+        },
+      ],
+    });
+  const openMessageMenu = (message: Message) =>
+    setSheet({
+      title: t('safety.report.messageTitle'),
+      ...(message.text ? { body: message.text } : {}),
+      actions: [
+        {
+          label: t('safety.report.message'),
+          icon: 'flag-outline',
+          danger: true,
+          onPress: () =>
+            report('message', messageTargetId(conversation.id, message.id), message.text),
+          testID: 'chat-report-message',
+        },
+      ],
+    });
+
+  const listing = useListing(conversation.listingId);
+  const iWroteYet = messages?.some((m) => m.type === 'text' && m.senderId === me) ?? true;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-bg"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-    >
-      <View className="flex-row items-center justify-between border-b border-border px-4 py-2">
-        <Text className="font-medium" numberOfLines={1}>
-          {theirName}
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('chat.more')}
-          onPress={openMenu}
-          hitSlop={8}
-          testID="chat-menu"
-        >
-          <Ionicons name="ellipsis-horizontal" size={20} color={colors['text-secondary']} />
-        </Pressable>
-      </View>
+    <KeyboardView>
+      <Stack.Screen
+        options={{
+          title: theirName,
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.more')}
+              onPress={openMenu}
+              hitSlop={12}
+              className="h-11 w-11 items-center justify-center"
+              testID="chat-menu"
+            >
+              <Ionicons name="ellipsis-vertical" size={22} color={colors['text-primary']} />
+            </Pressable>
+          ),
+        }}
+      />
+      <GameStrip
+        title={conversation.listingTitle ?? t('inbox.aGame')}
+        coverImageId={conversation.listingCoverImageId}
+        platform={
+          listing.status === 'ready' ? PLATFORMS[listing.listing.platform].label : undefined
+        }
+        onOpen={() =>
+          router.push({ pathname: '/listings/[id]', params: { id: conversation.listingId } })
+        }
+        // One deal at a time: while it's on, its panel is below.
+        onOffer={dealOn || iBlocked ? undefined : () => openComposer()}
+      />
       {conversation.deal ? (
         <DealPanel conversation={conversation} offers={offers} me={me} names={names} />
       ) : null}
       {messages === null ? (
-        <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
+        <View className="flex-1">
+          <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
+        </View>
       ) : (
         <FlatList
           inverted
+          className="flex-1"
           data={messages}
           keyExtractor={(m) => m.id}
+          keyboardShouldPersistTaps="handled"
           contentContainerClassName="gap-2 px-4 py-3"
-          renderItem={({ item }) => (
-            <MessageRow
-              message={item}
-              me={me}
-              offer={item.offerId ? offers.get(item.offerId) : undefined}
-              latestOfferId={conversation.currentOfferId}
-              conversationId={conversation.id}
-              names={names}
-              onCounter={openComposer}
-              onReport={(messageId) =>
-                report('message', messageTargetId(conversation.id, messageId))
-              }
-            />
+          // The list is upside down, so its footer is the start of the conversation.
+          ListFooterComponent={
+            <Text variant="caption" tone="muted" className="px-6 py-3 text-center">
+              {t('chat.start', { name: isolate(theirName) })}
+            </Text>
+          }
+          renderItem={({ item, index }) => (
+            <View className="gap-2">
+              {startsDay(item, messages[index + 1]) ? (
+                <Text variant="caption" tone="muted" className="self-center py-1">
+                  {formatDate(item.createdAt.toMillis(), currentLanguage())}
+                </Text>
+              ) : null}
+              <MessageRow
+                message={item}
+                me={me}
+                offer={item.offerId ? offers.get(item.offerId) : undefined}
+                latestOfferId={conversation.currentOfferId}
+                conversationId={conversation.id}
+                names={names}
+                onCounter={openComposer}
+                onMenu={openMessageMenu}
+              />
+            </View>
           )}
           testID="chat-messages"
         />
       )}
       {iBlocked ? (
         <View
-          className="flex-row items-center gap-3 border-t border-border bg-surface px-4 py-3"
+          className="flex-row items-center gap-3 border-t-[3px] border-border bg-surface px-4 pt-3"
+          style={{ paddingBottom: barPadding }}
           testID="chat-blocked"
         >
           <Text tone="secondary" className="flex-1">
@@ -212,6 +279,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
           <Pressable
             accessibilityRole="button"
             onPress={() => void toggleBlock()}
+            hitSlop={12}
             testID="chat-unblock"
           >
             <Text tone="accent" className="font-medium">
@@ -220,56 +288,124 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
           </Pressable>
         </View>
       ) : (
-        <View className="flex-row items-end gap-2 border-t border-border bg-surface px-3 py-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('chat.makeOffer')}
-            onPress={() => openComposer()}
-            disabled={dealOn}
-            hitSlop={6}
-            className={cn(
-              'h-10 w-10 items-center justify-center rounded-chip bg-surface-raised',
-              dealOn && 'opacity-40',
-            )}
-            testID="chat-offer"
-          >
-            <Ionicons name="swap-horizontal" size={20} color={colors.accent} />
-          </Pressable>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            placeholder={t('chat.placeholder')}
-            placeholderTextColor={colors['text-muted']}
-            selectionColor={colors.primary}
-            multiline
-            maxLength={MESSAGE_TEXT_MAX}
-            accessibilityLabel={t('chat.placeholder')}
-            className="max-h-32 min-h-10 flex-1 rounded-button bg-surface-raised px-3 py-2 font-sans text-[16px] text-text-primary"
-            testID="chat-input"
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('chat.send')}
-            onPress={() => void send()}
-            disabled={sending || text.trim() === ''}
-            hitSlop={6}
-            className={cn(
-              'h-10 w-10 items-center justify-center rounded-chip bg-primary',
-              (sending || text.trim() === '') && 'opacity-40',
-            )}
-            testID="chat-send"
-          >
-            {/* The send arrow points the reading direction. */}
-            <Ionicons
-              name="send"
-              size={18}
-              color={colors['on-primary']}
-              style={{ transform: [{ scaleX: currentLanguage() === 'he' ? -1 : 1 }] }}
+        <View
+          className="gap-3 border-t-[3px] border-border bg-surface pt-3"
+          style={{ paddingBottom: barPadding }}
+        >
+          {iWroteYet || text !== '' ? null : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              contentContainerClassName="gap-2 px-3"
+              testID="chat-questions"
+            >
+              {QUESTIONS.map((question) => (
+                <Pressable
+                  key={question}
+                  accessibilityRole="button"
+                  onPress={() => setText(t(`chat.questions.${question}`))}
+                  className="min-h-11 justify-center rounded-button border-[3px] border-border px-3 active:bg-surface-raised"
+                  testID={`chat-question-${question}`}
+                >
+                  <Text>{t(`chat.questions.${question}`)}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          )}
+          <View className="flex-row items-end gap-2 px-3">
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              placeholder={t('chat.placeholder')}
+              placeholderTextColor={colors['text-secondary']}
+              selectionColor={colors.primary}
+              multiline
+              maxLength={MESSAGE_TEXT_MAX}
+              accessibilityLabel={t('chat.placeholder')}
+              className="max-h-32 min-h-12 flex-1 rounded-button border-[3px] border-border bg-bg px-3 py-2.5 font-sans text-[16px] text-text-primary"
+              testID="chat-input"
             />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('chat.send')}
+              onPress={() => void send()}
+              disabled={sending || text.trim() === ''}
+              className={cn(
+                'h-12 w-12 items-center justify-center rounded-button bg-primary',
+                (sending || text.trim() === '') && 'opacity-40',
+              )}
+              testID="chat-send"
+            >
+              {/* The send arrow points the reading direction. */}
+              <Ionicons
+                name="send"
+                size={20}
+                color={colors['on-primary']}
+                style={{ transform: [{ scaleX: currentLanguage() === 'he' ? -1 : 1 }] }}
+              />
+            </Pressable>
+          </View>
         </View>
       )}
-    </KeyboardAvoidingView>
+      <ActionSheet sheet={sheet} onClose={() => setSheet(null)} />
+    </KeyboardView>
+  );
+}
+
+/** Ready-made first questions: tapping one writes it in the message box, to send or change. */
+const QUESTIONS = ['available', 'where', 'when'] as const;
+
+/** Whether a message is the first of its day (`older` is the one before it). */
+function startsDay(message: Message, older: Message | undefined): boolean {
+  const day = (m: Message) => new Date(m.createdAt.toMillis()).toDateString();
+  return !older || day(message) !== day(older);
+}
+
+/** What the chat is about: the game, which opens its page, and the way to make an offer for it. */
+function GameStrip({
+  title,
+  coverImageId,
+  platform,
+  onOpen,
+  onOffer,
+}: {
+  title: string;
+  coverImageId: string | undefined;
+  platform: string | undefined;
+  onOpen: () => void;
+  onOffer: (() => void) | undefined;
+}) {
+  const { t } = useTranslation();
+  return (
+    <View className="flex-row items-center gap-3 border-b-[3px] border-border bg-surface px-4 py-2">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('chat.openGame', { title })}
+        onPress={onOpen}
+        className="flex-1 flex-row items-center gap-3 active:opacity-80"
+        testID="chat-game"
+      >
+        <View className="h-14 w-10 overflow-hidden rounded-button bg-surface-raised">
+          {coverImageId ? (
+            <Image
+              source={coverUrl(coverImageId, 'cover_small')}
+              style={{ width: '100%', height: '100%' }}
+              contentFit="cover"
+            />
+          ) : null}
+        </View>
+        <View className="flex-1">
+          <Text className="font-medium" numberOfLines={2}>
+            {title}
+          </Text>
+          {platform ? <ConsoleName label={platform} /> : null}
+        </View>
+      </Pressable>
+      {onOffer ? (
+        <Button label={t('chat.makeOffer')} onPress={onOffer} testID="chat-offer" />
+      ) : null}
+    </View>
   );
 }
 
@@ -284,7 +420,7 @@ function MessageRow({
   conversationId,
   names,
   onCounter,
-  onReport,
+  onMenu,
 }: {
   message: Message;
   me: string;
@@ -293,7 +429,7 @@ function MessageRow({
   conversationId: string;
   names: { me: string; them: string };
   onCounter: (offer: Offer) => void;
-  onReport: (messageId: string) => void;
+  onMenu: (message: Message) => void;
 }) {
   const { t } = useTranslation();
   if (message.type === 'offer') {
@@ -337,19 +473,7 @@ function MessageRow({
   return (
     <Pressable
       // Long-press someone else's message to report it (PRD W9).
-      onLongPress={
-        mine
-          ? undefined
-          : () =>
-              Alert.alert(t('safety.report.messageTitle'), message.text, [
-                { text: t('safety.block.cancel'), style: 'cancel' },
-                {
-                  text: t('safety.report.message'),
-                  style: 'destructive',
-                  onPress: () => onReport(message.id),
-                },
-              ])
-      }
+      onLongPress={mine ? undefined : () => onMenu(message)}
       accessibilityHint={mine ? undefined : t('safety.report.messageHint')}
       className={cn(
         'max-w-[80%] rounded-card px-3 py-2',
@@ -358,6 +482,13 @@ function MessageRow({
       testID={`message-${message.id}`}
     >
       <Text className={mine ? 'text-on-primary' : undefined}>{message.text}</Text>
+      <Text
+        variant="caption"
+        tone="secondary"
+        className={cn('self-end text-[11px]', mine && 'text-on-primary')}
+      >
+        {formatTime(message.createdAt.toMillis(), currentLanguage())}
+      </Text>
     </Pressable>
   );
 }

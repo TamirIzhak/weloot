@@ -1,7 +1,8 @@
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 
+import { KeyboardView } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { OfferComposer } from '@/features/offers/OfferComposer';
 
@@ -16,10 +17,7 @@ export default function ComposeOffer() {
   }>();
   if (auth.status !== 'signedIn') return <Redirect href="/" />;
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-bg"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardView>
       <Stack.Screen
         options={{ title: t(counter ? 'offers.composer.counterTitle' : 'offers.composer.title') }}
       />
@@ -31,6 +29,6 @@ export default function ComposeOffer() {
           {...(counter ? { counterOfferId: counter } : {})}
         />
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardView>
   );
 }

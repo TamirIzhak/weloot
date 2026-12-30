@@ -2,17 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ErrorState } from '@/components';
+import { KeyboardView, ErrorState } from '@/components';
 import { isProfileComplete, useAuth } from '@/features/auth/AuthProvider';
 import {
   isReadyFor,
@@ -84,10 +77,7 @@ export default function SignInSheet() {
 
   return (
     <SafeAreaView className="flex-1 bg-bg" testID="sign-in-sheet">
-      <KeyboardAvoidingView
-        className="flex-1"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
+      <KeyboardView>
         <View className="flex-row justify-end px-4 pt-2">
           <Pressable
             accessibilityRole="button"
@@ -143,7 +133,7 @@ export default function SignInSheet() {
             <CodeStep onChangeNumber={() => setStep('phone')} />
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardView>
     </SafeAreaView>
   );
 }

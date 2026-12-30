@@ -3,7 +3,9 @@
     "back": "Back",
     "tryAgain": "Try again",
     "loading": "Loading…",
-    "km": "{{value}} km"
+    "km": "{{value}} km",
+    "close": "Close",
+    "cancel": "Cancel"
   },
   "language": {
     "english": "English",
@@ -649,7 +651,7 @@
   "safety": {
     "report": {
       "title": "Report",
-      "intro": "Tell us what’s wrong. Reports are private: the other person doesn’t see who sent them.",
+      "intro": "Reports are private: the other person doesn’t see who sent them.",
       "reason": "What’s the problem?",
       "reasons": {
         "scam": "Scam or fraud",
@@ -673,12 +675,15 @@
       "user": "Report this person",
       "message": "Report message",
       "messageTitle": "Report this message?",
-      "messageHint": "Long-press to report this message"
+      "messageHint": "Long-press to report this message",
+      "aboutUser": "You’re reporting",
+      "aboutMessage": "A message from {{name}}",
+      "aboutListing": "You’re reporting this listing",
+      "aboutDeal": "You’re reporting a deal"
     },
     "block": {
       "block": "Block",
       "unblock": "Unblock",
-      "cancel": "Cancel",
       "confirmTitle": "Block {{name}}?",
       "confirmBody": "You won’t see each other’s listings, and neither of you can message the other. You can unblock later in Settings.",
       "blocked": "{{name}} is blocked.",
@@ -858,7 +863,14 @@
       "send": "Send rating",
       "thanks": "Thanks for rating. It helps everyone trade safely."
     },
-    "more": "More"
+    "more": "More",
+    "start": "Your chat with {{name}} starts here.",
+    "openGame": "Open the page of {{title}}",
+    "questions": {
+      "available": "Is it still available?",
+      "where": "Where can we meet?",
+      "when": "When works for you?"
+    }
   },
   "inbox": {
     "emptyTitle": "No conversations yet",

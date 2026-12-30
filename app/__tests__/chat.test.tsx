@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ToastProvider } from '@/components';
+import { ToastProvider, useKeyboardSpace } from '@/components';
 import { ConversationScreen } from '@/features/chat/ConversationScreen';
 
 const mockPush = jest.fn();
@@ -17,6 +18,16 @@ let mockMessages: unknown[] | null = [];
 let mockOffers = new Map<string, unknown>();
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+// The header's title and menu are given to the navigator; show the menu as it would.
+jest.mock('expo-router/stack', () => ({
+  Stack: {
+    Screen: ({ options }: { options: { headerRight?: () => ReactElement } }) =>
+      options.headerRight?.() ?? null,
+  },
+}));
+jest.mock('@/features/listings/useListing', () => ({
+  useListing: () => ({ status: 'ready', listing: { platform: 'ps5' } }),
+}));
 const mockSetBlocked = jest.fn();
 let mockBlocked: string[] = [];
 jest.mock('@/features/safety/blockApi', () => ({
@@ -221,9 +232,7 @@ describe('ConversationScreen', () => {
     expect(screen.getByText('Deal agreed: meet and swap')).toBeTruthy();
     expect(screen.getByText('You give: My Game · You get: Elden Ring')).toBeTruthy();
     expect(screen.getByTestId('safety-tips')).toBeTruthy();
-    expect(screen.getByTestId('chat-offer').props.accessibilityState).toMatchObject({
-      disabled: true,
-    });
+    expect(screen.queryByTestId('chat-offer')).toBeNull();
     expect(screen.queryByTestId('offer-accept-o2')).toBeNull();
     expect(mockMarkRead).not.toHaveBeenCalled();
   });
@@ -316,41 +325,80 @@ describe('ConversationScreen', () => {
     });
   });
 
-  describe('report and block (#37)', () => {
-    const { Alert } = jest.requireActual('react-native') as typeof import('react-native');
-    let alertSpy: jest.SpyInstance;
-    beforeEach(() => {
-      alertSpy = jest.spyOn(Alert, 'alert');
+  describe('the message box', () => {
+    it('stays above the keyboard and clear of the phone’s navigation bar', async () => {
+      const { Keyboard } = jest.requireActual('react-native') as typeof import('react-native');
+      const listeners: Record<string, (event: unknown) => void> = {};
+      const spy = jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+        name: string,
+        run: (event: unknown) => void,
+      ) => {
+        listeners[name.replace(/^keyboard(Did|Will)/, '')] = run;
+        return { remove: () => undefined };
+      }) as never);
+      const { result } = await renderHook(() => useKeyboardSpace(), {
+        wrapper: ({ children }: { children: ReactNode }) => (
+          <SafeAreaProvider
+            initialMetrics={{ ...SAFE_AREA, insets: { ...SAFE_AREA.insets, bottom: 24 } }}
+          >
+            {children}
+          </SafeAreaProvider>
+        ),
+      });
+      expect(result.current).toBe(0);
+      await act(async () => listeners.Show?.({ endCoordinates: { height: 300 } }));
+      expect(result.current).toBe(Platform.OS === 'android' ? 324 : 300);
+      await act(async () => listeners.Hide?.({}));
+      expect(result.current).toBe(0);
+      spy.mockRestore();
     });
-    afterEach(() => alertSpy.mockRestore());
-    const pressAlertButton = (call: number, text: string) => {
-      const buttons = alertSpy.mock.calls[call]?.[2] as { text: string; onPress?: () => void }[];
-      buttons.find((b) => b.text === text)?.onPress?.();
-    };
 
+    it('offers first questions, which fill the box and leave once I wrote', async () => {
+      mockMessages = [];
+      await renderChat();
+      await fireEvent.press(screen.getByTestId('chat-question-where'));
+      expect(screen.getByTestId('chat-input').props.value).toBe('Where can we meet?');
+      expect(mockSendMessage).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('chat-questions')).toBeNull();
+    });
+
+    it('shows the game, which opens its page', async () => {
+      await renderChat();
+      await fireEvent.press(screen.getByTestId('chat-game'));
+      expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });
+    });
+  });
+
+  describe('report and block (#37)', () => {
     it('reports or blocks the other person from the chat menu (block asks first)', async () => {
       await renderChat();
       await fireEvent.press(screen.getByTestId('chat-menu'));
-      pressAlertButton(0, 'Report this person');
+      await fireEvent.press(screen.getByTestId('chat-report'));
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/report',
-        params: { targetType: 'user', targetId: 'dana' },
+        params: { targetType: 'user', targetId: 'dana', name: 'dana_games' },
       });
+      expect(screen.queryByTestId('sheet')).toBeNull();
       await fireEvent.press(screen.getByTestId('chat-menu'));
-      pressAlertButton(1, 'Block');
+      await fireEvent.press(screen.getByTestId('chat-block'));
       expect(mockSetBlocked).not.toHaveBeenCalled();
-      expect(alertSpy.mock.calls[2]?.[0]).toBe('Block dana_games?');
-      pressAlertButton(2, 'Block');
+      expect(screen.getByText('Block dana_games?')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('chat-block-confirm'));
       expect(mockSetBlocked).toHaveBeenCalledWith('dana', true);
     });
 
-    it('reports someone else’s message with a long press', async () => {
+    it('reports someone else’s message with a long press, and says which', async () => {
       await renderChat();
       await fireEvent(screen.getByTestId('message-m1'), 'longPress');
-      pressAlertButton(0, 'Report message');
+      await fireEvent.press(screen.getByTestId('chat-report-message'));
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/report',
-        params: { targetType: 'message', targetId: 'l1_me~m1' },
+        params: {
+          targetType: 'message',
+          targetId: 'l1_me~m1',
+          name: 'dana_games',
+          quote: 'Hi! Still interested?',
+        },
       });
     });
 
