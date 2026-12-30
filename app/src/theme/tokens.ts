@@ -27,3 +27,6 @@ export type ColorToken =
 export const colors = palette.colors;
 export const radius = palette.radius;
 export const fontFamily = palette.fontFamily;
+
+/** Sign-in services' own colours, only for their logos: their rules don't allow others. */
+export const brandColors = { facebook: '#0866FF', discord: '#5865F2', plate: '#FFFFFF' } as const;

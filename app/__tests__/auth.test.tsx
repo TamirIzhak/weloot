@@ -423,9 +423,9 @@ describe('SignInSheet', () => {
   it('starts with the sign-in methods, and the phone step can go back to them', async () => {
     await render(withSafeArea(<SignInSheet />));
     expect(screen.getByTestId('methods-step')).toBeTruthy();
-    expect(screen.getByText('Continue with Google')).toBeTruthy();
-    expect(screen.getByText('Continue with Facebook')).toBeTruthy();
-    expect(screen.getByText('Continue with Discord')).toBeTruthy();
+    expect(screen.getByLabelText('Continue with Google')).toBeTruthy();
+    expect(screen.getByLabelText('Continue with Facebook')).toBeTruthy();
+    expect(screen.getByLabelText('Continue with Discord')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('sign-in-phone'));
     expect(screen.getByTestId('phone-input')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('other-methods'));
