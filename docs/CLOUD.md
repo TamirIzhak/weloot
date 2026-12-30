@@ -48,7 +48,7 @@ Everything here works in a browser. Never paste keys into chat, issues or code.
    ```
 
 5. Copy the whole JSON into the GitHub secret `FIREBASE_DEV_SERVICE_ACCOUNT`, then delete it: `rm key.json`. This key controls the dev project only. Don't create one for prod.
-6. GitHub **Variables**: `DEPLOY_BACKEND` = `true`, plus `ALGOLIA_APP_ID` and `DISCORD_CLIENT_ID` if you have them.
+6. GitHub **Variables**: `DEPLOY_BACKEND` = `true`, plus `ALGOLIA_APP_ID` and `DISCORD_CLIENT_ID` if you have them. `ENFORCE_APP_CHECK` = `true` turns on App Check for callables (OWNER-TODO §11); it is off by default.
 7. GitHub → **Actions → Deliver to dev → Run workflow**. The very first functions deploy may fail while Google sets up permissions; run it again after a few minutes.
 8. Tell Google to delete old build images. Until this is set, every deploy ends with "could not set up cleanup policy", even though the functions were deployed. In Cloud Shell, after the first deploy has created the `gcf-artifacts` repository:
 
