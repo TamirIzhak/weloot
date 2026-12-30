@@ -27,7 +27,11 @@ jest.mock('@/features/wantlist/useWantToggle', () => ({
   }),
 }));
 let mockConversation: string = 'none';
-jest.mock('@/features/offers/offersApi', () => ({ useConversationFor: () => mockConversation }));
+jest.mock('@/features/offers/offersApi', () => ({
+  useConversationFor: () => mockConversation,
+  useActiveListingsOf: (uid?: string) => (uid ? mockMine : []),
+}));
+let mockMine: unknown[] = [];
 let mockTheyWant: { gameTitle: string } | null = null;
 jest.mock('@/features/matches/useSwapMatch', () => ({ useSwapMatch: () => mockTheyWant }));
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
@@ -157,6 +161,32 @@ describe('ListingDetailScreen', () => {
     listingDoc({ ...LISTING, isForTrade: false });
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.queryByTestId('listing-match')).toBeNull();
+  });
+
+  it('shows what the owner wants for it, and tells a viewer who has it (#173)', async () => {
+    const wants = [{ igdbGameId: 7, platform: 'ps5', gameTitle: 'Returnal' }];
+    listingDoc({ ...LISTING, swapFor: wants, openToOffers: false });
+    const view = await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.getByTestId('listing-swap-for')).toHaveTextContent(/Returnal.*Only these games/);
+    expect(screen.queryByTestId('listing-match')).toBeNull();
+    await view.unmount();
+
+    mockAuthState = { status: 'signedIn', user: { uid: 'me' } };
+    mockMine = [
+      { ...LISTING, id: 'm1', userId: 'me', igdbGameId: 7, platform: 'ps4', gameTitle: 'Returnal' },
+      { ...LISTING, id: 'm2', userId: 'me', igdbGameId: 7, gameTitle: 'Returnal' },
+    ];
+    listingDoc({ ...LISTING, swapFor: wants });
+    await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.getByTestId('listing-swap-for')).toHaveTextContent(/Open to other offers too/);
+    expect(screen.getByText('You have what they want')).toBeTruthy();
+    expect(screen.getByText('Wants your Returnal')).toBeTruthy();
+    mockMine = [];
+  });
+
+  it('says a swap is open to offers when no game is asked for', async () => {
+    await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.getByText('Open to offers')).toBeTruthy();
   });
 
   it('shows a guest everything the listing holds', async () => {

@@ -36,7 +36,7 @@ export type ListingTileData = {
 
 function Fact({ icon, text }: { icon: GameIconName; text: string }) {
   return (
-    <View className="flex-row items-center gap-1.5">
+    <View className="shrink flex-row items-center gap-1.5">
       <GameIcon name={icon} size={15} color={colors['text-secondary']} />
       <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
         {text}
@@ -93,14 +93,16 @@ export function ListingTile({
       className="shrink"
     />
   );
-  // For sale and for trade: the price and the swap sign. For trade only: the sign and the word.
+  // For sale and for trade: the price, and "or trade" below it (just the sign on a small tile). For trade only: the
+  // sign and the word.
+  const orTrade = item.isForTrade && amount !== undefined;
   const price = (
     <View className="shrink-0 flex-row items-center gap-1">
       {item.isForTrade && !amount ? <GameIcon name="trade" size={17} /> : null}
       <Text variant="subheading" tone="accent" numberOfLines={1} className="text-[22px]">
         {amount ?? t('listings.form.forTrade')}
       </Text>
-      {item.isForTrade && amount ? <GameIcon name="trade" size={17} /> : null}
+      {orTrade && (density === 3 || wantsYours) ? <GameIcon name="trade" size={17} /> : null}
     </View>
   );
   const facts = wantsYours ? (
@@ -110,7 +112,12 @@ export function ListingTile({
   ) : (
     <>
       <Fact icon={item.condition} text={t(`listings.condition.${item.condition}`)} />
-      {distance ? <Fact icon="distance" text={distance} /> : null}
+      {distance || orTrade ? (
+        <View className="flex-row items-center gap-3">
+          {distance ? <Fact icon="distance" text={distance} /> : null}
+          {orTrade ? <Fact icon="trade" text={t('listings.detail.orTrade')} /> : null}
+        </View>
+      ) : null}
     </>
   );
   /** The owner's own photos: a camera on the picture. Screen readers get the words. */

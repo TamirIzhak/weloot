@@ -26,6 +26,8 @@ const LISTING: ListingDoc = {
   notes: 'Exact street must never leak',
   isForTrade: true,
   isForSale: true,
+  swapFor: [],
+  openToOffers: true,
   askingPriceAgorot: 15000,
   photoPaths: ['listings/l1/0.jpg'],
   hasPhotos: true,
