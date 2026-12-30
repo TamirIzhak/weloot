@@ -14,17 +14,33 @@ import { ChestIcon } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { colors } from '@/theme/tokens';
 
-export const CHEST_OPENING_MS = 900;
+export const CHEST_OPENING_MS = 1100;
 /** Where the lid ends, as a share of the icon's height. */
 const SEAM = 0.47;
-/** When the game is inside: the chest turns gold and closes. */
+/** When the lid hits the chest: it turns gold. */
 const INSIDE = 0.6;
 const SPARKS = [0, 1, 2, 3, 4, 5, 6];
 
-/** How far the lid is up, 0–1, over the opening. */
-export function lidLift(progress: number): number {
+/**
+ * How far the lid is open, 0–1. It turns on a hinge at its lower left corner and never leaves the chest: swings open,
+ * waits for the game, slams shut and jumps a little.
+ */
+export function lidOpen(progress: number): number {
   'worklet';
-  return interpolate(progress, [0, 0.22, INSIDE, 0.8], [0, 1, 1, 0], 'clamp');
+  return interpolate(
+    progress,
+    [0, 0.18, 0.26, 0.48, 0.55, INSIDE, 0.66, 0.72],
+    [0, 1.12, 1, 1, 0.7, 0, 0.12, 0],
+    'clamp',
+  );
+}
+export const LID_DEGREES = -64;
+
+/** The chest flattens for a moment when the lid hits it. */
+export function slam(progress: number) {
+  'worklet';
+  const hit = interpolate(progress, [INSIDE - 0.02, INSIDE + 0.03, 0.76], [0, 1, 0], 'clamp');
+  return [{ scaleX: 1 + hit * 0.1 }, { scaleY: 1 - hit * 0.16 }];
 }
 
 /** One half of the small chest: the empty one, then the gold one. */
@@ -82,7 +98,7 @@ function Spark({ progress, index }: { progress: SharedValue<number>; index: numb
   );
 }
 
-/** A game goes into the stash: the chest opens, the cover drops in, it closes gold, with sparks. Plays once. */
+/** A game goes into the stash: the lid swings open, the cover drops in, it slams shut and gold, with sparks. Plays once. */
 export function ChestOpening({
   size,
   coverImageId,
@@ -99,16 +115,12 @@ export function ChestOpening({
     return () => clearTimeout(timer);
   }, [progress, onDone]);
 
-  const lid = useAnimatedStyle(() => {
-    const up = lidLift(progress.get());
-    return { transform: [{ translateY: -up * size * 0.16 }, { rotate: `${-14 * up}deg` }] };
-  });
-  // Lands with a small squash.
-  const chest = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(progress.get(), [0.78, 0.86, 1], [1, 1.2, 1], 'clamp') }],
+  const lid = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${lidOpen(progress.get()) * LID_DEGREES}deg` }],
   }));
+  const chest = useAnimatedStyle(() => ({ transform: slam(progress.get()) }));
   const cover = useAnimatedStyle(() => {
-    const p = interpolate(progress.get(), [0, INSIDE], [0, 1], 'clamp');
+    const p = interpolate(progress.get(), [0, 0.52], [0, 1], 'clamp');
     return {
       opacity: interpolate(p, [0, 0.3, 0.95, 1], [0, 1, 1, 0]),
       transform: [
@@ -126,8 +138,8 @@ export function ChestOpening({
       pointerEvents="none"
       testID="chest-opening"
     >
-      <Animated.View style={[{ position: 'absolute', top: 0 }, chest]}>
-        <Animated.View style={[{ transformOrigin: '0% 100%' }, lid]}>
+      <Animated.View style={[{ position: 'absolute', top: 0, transformOrigin: '50% 90%' }, chest]}>
+        <Animated.View style={[{ transformOrigin: '8% 100%' }, lid]}>
           <Half progress={progress} size={size} top>
             {icon}
           </Half>

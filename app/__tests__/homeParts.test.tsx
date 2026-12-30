@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import { NameStage, type LongName } from '@/features/home/nameStage';
-import { CHEST_OPENING_MS } from '@/features/wantlist/ChestOpening';
+import { CHEST_OPENING_MS, lidOpen } from '@/features/wantlist/ChestOpening';
 import { WantChest } from '@/features/wantlist/WantChest';
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -55,6 +55,13 @@ describe('NameStage', () => {
     stage.settled();
     jest.advanceTimersByTime(900);
     expect(one.play).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('lidOpen', () => {
+  it('opens wide, slams shut and stays shut', () => {
+    expect(lidOpen(0.4)).toBe(1);
+    expect([0, 0.6, 0.72, 1].map(lidOpen)).toEqual([0, 0, 0, 0]);
   });
 });
 
