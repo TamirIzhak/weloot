@@ -96,7 +96,7 @@ async function signOut() {
   );
 }
 
-/** Lists a PS5 game for trade, from the + tab. */
+/** Lists a PS5 game for trade (on by default), from the + tab. */
 async function listGame(title) {
   await step('add a game', () => find('identify'));
   await step('find the game', async () => {
@@ -124,7 +124,6 @@ async function listGame(title) {
   await step('listing filled in', async () => {
     if (await isOpen('address-form')) await press('save-address');
     await press('condition-like_new');
-    await press('for-trade');
   });
   await step('published', async () => {
     await press('publish');

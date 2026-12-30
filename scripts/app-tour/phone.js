@@ -71,6 +71,7 @@ async function search(text) {
 /** Whether the tab bar or its raised + covers an element: a tap there would open another tab. */
 function isCovered({ y }) {
   const bar = elements().find((e) => e.id === 'tab-bar');
+  if (y > 2280) return true; // The phone's own bar (Pixel 6: 2400 px high) takes taps there.
   return bar !== undefined && y > bar.top - 110;
 }
 /** Scrolls down until something is on screen, clear of the tab bar. */
