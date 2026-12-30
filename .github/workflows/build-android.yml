@@ -1,0 +1,29 @@
+name: Build Android app (cloud)
+
+# Started by hand. Builds the installable WeLoot Dev app that needs no PC (docs/CLOUD.md). Needed once, and again
+# whenever native dependencies or app.config.ts change; everything else arrives through "Deliver to dev".
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Start the build on Expo
+        working-directory: app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: npx --yes eas-cli@latest build --profile cloud --platform android --non-interactive --no-wait

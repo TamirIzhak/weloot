@@ -21,6 +21,10 @@
       },
       "channel": "development"
     },
+    "cloud": {
+      "extends": "development",
+      "developmentClient": false
+    },
     "preview": {
       "extends": "base",
       "distribution": "internal",

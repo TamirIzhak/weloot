@@ -49,6 +49,10 @@ cp .env.example app/.env   # fill in values; everything in this file is public
 
 Add app dependencies with `npx expo install <pkg>` from `app/` so versions match the Expo SDK.
 
+## Working without a PC
+
+Every merge to `main` can publish the app and deploy the backend from GitHub Actions, so the phone needs no dev server or emulators. Setup and daily use: [docs/CLOUD.md](docs/CLOUD.md).
+
 ## Running the app on your phone
 
 The app uses native Firebase, so it runs in a **development build** (our own app, `WeLoot Dev`), not Expo Go.
@@ -63,6 +67,7 @@ Build variants (`APP_VARIANT` in `app/eas.json`):
 | Profile       | App ID                   | Firebase project |
 | ------------- | ------------------------ | ---------------- |
 | `development` | `com.weloot.app.dev`     | `dev`            |
+| `cloud`       | `com.weloot.app.dev`     | `dev`            |
 | `preview`     | `com.weloot.app.staging` | `staging`        |
 | `production`  | `com.weloot.app`         | `prod`           |
 
@@ -127,7 +132,7 @@ Always name the alias explicitly, e.g. `npx firebase deploy -P dev`. Don't run `
 
 The app bundle is public: only non-secret `EXPO_PUBLIC_*` values go in `app/.env`.
 
-Server credentials live in Google Secret Manager and are declared in [`functions/src/secrets.ts`](functions/src/secrets.ts). A secret only has to be set in a project once a deployed function binds it.
+Server credentials live in Google Secret Manager and are declared in [`functions/src/secrets.ts`](functions/src/secrets.ts). A deploy needs every secret declared there to exist in the project. Ones no function uses yet (UPC, Tranzila, DONE) are in `functions/src/secrets.later.ts`, outside the deployed bundle.
 
 | Secret                                     | Used by                     | Issue |
 | ------------------------------------------ | --------------------------- | ----- |
