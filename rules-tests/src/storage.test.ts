@@ -91,6 +91,11 @@ describe('listing photos (PRD W2)', () => {
   });
 });
 
+const named = (name: string) => ({
+  contentType: 'application/octet-stream',
+  contentDisposition: `attachment; filename*=UTF-8''${name}`,
+});
+
 describe('chat photos (#167)', () => {
   const PATH = 'conversations/c1/alice/a1b2c3d4.jpg';
   const FILE = 'conversations/c1/alice/a1b2c3d4';
@@ -102,6 +107,9 @@ describe('chat photos (#167)', () => {
   it('lets a participant add any file up to 10 MB, for the two of them', async () => {
     const file = photo(10 * 1024 * 1024);
     await assertSucceeds(uploadBytes(ref(storageOf('alice'), FILE), file, DOWNLOAD));
+    await assertSucceeds(
+      uploadBytes(ref(storageOf('alice'), `${FILE}5`), photo(), named('apk.txt')),
+    );
     await assertSucceeds(getBytes(ref(storageOf('bob'), FILE)));
     await assertFails(getBytes(ref(storageOf('carol'), FILE)));
   });
@@ -116,6 +124,8 @@ describe('chat photos (#167)', () => {
     ['the other participant, as the sender', 'bob', PATH, JPEG, 1024],
     ['another file name', 'alice', 'conversations/c1/alice/receipt.pdf', JPEG, 1024],
     ['a file that opens as a page', 'alice', FILE, { contentType: 'text/html' }, 1024],
+    ['an app installer', 'alice', FILE, named('game.APK'), 1024],
+    ['a program', 'alice', FILE, named('setup.exe.'), 1024],
     ['a file over 10 MB', 'alice', FILE, DOWNLOAD, 10 * 1024 * 1024 + 1],
     ['a file in another name', 'bob', FILE, DOWNLOAD, 1024],
     ['another content type', 'alice', PATH, { contentType: 'text/html' }, 1024],

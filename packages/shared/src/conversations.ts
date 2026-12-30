@@ -37,6 +37,14 @@ export const chatPhotoPath = (conversationId: string, uid: string, photoId: stri
 export const MESSAGE_FILE_MAX_BYTES = 10 * 1024 * 1024;
 export const MESSAGE_FILE_NAME_MAX = 120;
 
+/**
+ * Files that install or run programs are refused (owner, 2026-12-30): a stranger's app is how viruses spread. Storage
+ * Rules have the same list.
+ */
+const PROGRAM_FILE =
+  /\.(apk|apks|apkm|xapk|aab|ipa|exe|msi|bat|cmd|com|scr|ps1|vbs|jar|dmg|pkg|deb)[\s.]*$/i;
+export const isProgramFile = (name: string) => PROGRAM_FILE.test(name);
+
 /** Where a chat file is stored: next to the sender's photos, without an extension. */
 export const chatFilePath = (conversationId: string, uid: string, fileId: string) =>
   `conversations/${conversationId}/${uid}/${fileId}`;
@@ -50,7 +58,12 @@ export const sendMessageInputSchema = z
     file: z
       .object({
         id: z.string().regex(PHOTO_ID),
-        name: z.string().trim().min(1).max(MESSAGE_FILE_NAME_MAX),
+        name: z
+          .string()
+          .trim()
+          .min(1)
+          .max(MESSAGE_FILE_NAME_MAX)
+          .refine((name) => !isProgramFile(name), { message: 'Programs are not allowed' }),
       })
       .optional(),
   })

@@ -239,6 +239,13 @@ describe('files in a chat (#167)', () => {
     expect(screen.queryByTestId('chat-file-to-send')).toBeNull();
   });
 
+  it('refuses a file that installs an app', async () => {
+    await renderChat();
+    await pickFile({ ...PDF, name: 'game.apk' });
+    expect(screen.getByText('Files that install apps can’t be sent here.')).toBeTruthy();
+    expect(screen.queryByTestId('chat-file-to-send')).toBeNull();
+  });
+
   it('downloads a received file', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     mockMessages = [
