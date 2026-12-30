@@ -1,12 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useEffect, type ReactNode } from 'react';
+import { useContext, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
-import { PLATFORMS, type ListingRecord } from '@weloot/shared';
+import { PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
 
-import { Button, Card, Text } from '@/components';
+import { Button, Card, Chip, GameIcon, Skeleton, Text } from '@/components';
 import {
   markOpened,
   markSeen,
@@ -14,207 +14,407 @@ import {
   type NewForYouItem,
 } from '@/features/alerts/alertsApi';
 import { useRequireAuth } from '@/features/auth/authGate';
-import { useBrowsingLocation } from '@/features/location/browsingLocation';
+import { coverUrl } from '@/features/catalog/igdbImages';
+import { groupOf } from '@/features/inbox/groups';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
+import { useListingLabels } from '@/features/listings/grid/listingLabels';
+import { useMyListings } from '@/features/listings/myListings';
 import { listingToTile } from '@/features/listings/tileData';
-import { toTile } from '@/features/search/searchFilters';
+import { useBrowsingLocation } from '@/features/location/browsingLocation';
+import { useMyConversations } from '@/features/offers/offersApi';
+import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useViewer } from '@/features/search/useViewer';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantChest } from '@/features/wantlist/WantChest';
-import { currentLanguage, formatNumber } from '@/i18n';
-import { colors } from '@/theme/tokens';
+import { useWantlist } from '@/features/wantlist/wantlistApi';
+import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
-import { Carousel } from './Carousel';
-import {
-  FEED_TITLE_KEYS,
-  useCategoryRows,
-  useMatchFeed,
-  useNewNearYou,
-  type FeedKind,
-} from './feeds';
+import { GoldLine, Shelf } from './cards';
+import { SHELF_SIZE, useHomeListings, useMatchFeed, type FeedKind, type MatchTile } from './feeds';
+import { useHomeConsole } from './homeConsole';
 import { useListingsByIds, useWantedNearYou } from './homeData';
-
-/** Cards per carousel; "See all" has the rest. */
-export const CAROUSEL_SIZE = 10;
+import { NameStageContext } from './ScrollingName';
 
 /**
- * Home feed (PRD W3, #22), real data only (PRD §1.2): Perfect Matches, Has games you want, New near you and Wanted
- * near you, then a row per category (consoles, bargains, sealed), so there's always more below. Guests see New near
- * you, an invitation to join and the categories. Empty carousels offer the next step (build the want
- * list, list a game) instead of fake content.
+ * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: what waits for the user, the best swap, games
+ * for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each listing shows
+ * once, at most five parts, and the console chosen on top applies to all of them.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const viewer = useViewer();
   const want = useWantToggle();
-  const requireAuth = useRequireAuth();
-  const signedIn = viewer.uid !== undefined;
+  const stage = useContext(NameStageContext);
+  const { uid } = viewer;
+  const hasArea = useBrowsingLocation((s) => s.location !== null);
+  const platform = useHomeConsole((s) => s.platform);
+  const fits = (item: ListingTileData) => platform === null || item.platform === platform;
 
-  const perfect = useMatchFeed('perfect', CAROUSEL_SIZE);
-  const wanted = useMatchFeed('wanted', CAROUSEL_SIZE);
-  const fresh = useNewNearYou();
-  const rows = useCategoryRows(CAROUSEL_SIZE);
-  const language = currentLanguage();
-  const newItems =
-    fresh.pending || fresh.search.status === 'loading'
-      ? null
-      : fresh.search.status === 'ready'
-        ? fresh.search.hits
-            .slice(0, CAROUSEL_SIZE)
-            .map((hit: ListingRecord) => toTile(hit, fresh.browsing, language))
-        : [];
-
-  const open = (item: ListingTileData) =>
-    router.push({ pathname: '/listings/[id]', params: { id: item.id } });
-  const seeAll = (kind: FeedKind) => () =>
-    router.push({ pathname: '/feed/[kind]', params: { kind } });
-  const chest = (item: ListingTileData) => (
-    <WantChest
-      wanted={want.isWanted(item.igdbGameId, item.platform)}
-      title={item.gameTitle}
-      onPress={() =>
-        want.toggle({
-          igdbGameId: item.igdbGameId,
-          platform: item.platform,
-          gameTitle: item.gameTitle,
-        })
-      }
-      testID={`want-${item.id}`}
-    />
+  const perfect = useMatchFeed('perfect', SHELF_SIZE);
+  const wanted = useMatchFeed('wanted', SHELF_SIZE);
+  const alerts = useAlertTiles(uid);
+  const best = perfect?.find((tile) => fits(tile) && tile.mine) ?? null;
+  const forYou =
+    perfect && wanted && alerts.tiles
+      ? unique([...alerts.tiles, ...perfect, ...wanted])
+          .filter((tile) => fits(tile) && tile.id !== best?.id)
+          .slice(0, SHELF_SIZE)
+      : null;
+  const around = useHomeListings(
+    platform,
+    new Set([...(best ? [best.id] : []), ...(forYou ?? []).map((tile) => tile.id)]),
   );
 
+  const open = (item: ListingTileData) => {
+    alerts.opened(item.id);
+    router.push({ pathname: '/listings/[id]', params: { id: item.id } });
+  };
+  const seeAll = (kind: FeedKind) => () =>
+    router.push({
+      pathname: '/feed/[kind]',
+      params: { kind, ...(platform ? { platform } : {}) },
+    });
+  const shelf = {
+    onPressItem: open,
+    onMove: () => stage?.hush(),
+    onStill: () => stage?.settled(),
+    renderChest: (item: ListingTileData) => (
+      <WantChest
+        wanted={want.isWanted(item.igdbGameId, item.platform)}
+        title={item.gameTitle}
+        coverImageId={item.coverImageId}
+        onPress={() =>
+          want.toggle({
+            igdbGameId: item.igdbGameId,
+            platform: item.platform,
+            gameTitle: item.gameTitle,
+          })
+        }
+        testID={`want-${item.id}`}
+      />
+    ),
+  };
+  const matchesLeft = (wanted ?? []).some(fits) ? 'wanted' : perfect?.some(fits) ? 'perfect' : null;
+  const nothing = around !== null && around.latest.length === 0 && around.bargains.length === 0;
+
   return (
-    <View className="gap-7" testID="home-feed">
-      {signedIn && viewer.uid ? (
+    <View className="gap-6" testID="home-feed">
+      <Consoles />
+      {uid ? (
         <>
-          <NewForYou uid={viewer.uid} renderAccessory={chest} />
-          <Carousel
-            title={t('home.perfect.title')}
-            items={perfect}
-            onSeeAll={seeAll('perfect')}
-            onPressItem={open}
-            renderAccessory={chest}
-            testID="home-perfect"
-          />
-          <Carousel
-            title={t('home.wanted.title')}
-            items={wanted}
-            onSeeAll={seeAll('wanted')}
-            onPressItem={open}
-            renderAccessory={chest}
-            empty={
-              <Card className="gap-3 p-4">
-                <Text tone="secondary">{t('home.wanted.empty')}</Text>
-                <Button
-                  variant="secondary"
-                  label={t('home.wanted.buildWantlist')}
-                  onPress={() => router.push('/search')}
-                  testID="home-build-wantlist"
-                />
-              </Card>
-            }
-            testID="home-wanted"
+          <WaitingForYou me={uid} />
+          {perfect === null ? (
+            <Skeleton className="mx-4 h-[300px] rounded-card" />
+          ) : best ? (
+            <BestSwap tile={best} onOpen={() => open(best)} />
+          ) : platform === null ? (
+            <NextStep uid={uid} />
+          ) : null}
+          <Shelf
+            {...shelf}
+            title={t('home.forYou')}
+            // Matches come in a moment; a row that may turn out empty doesn't hold a place meanwhile.
+            items={forYou ?? []}
+            onSeeAll={matchesLeft ? seeAll(matchesLeft) : undefined}
+            testID="home-for-you"
           />
         </>
-      ) : null}
-      <Carousel
-        title={t(fresh.browsing ? 'home.new.title' : 'home.new.titleAnywhere')}
-        items={newItems}
+      ) : (
+        <Join />
+      )}
+      <Shelf
+        {...shelf}
+        title={t(hasArea ? 'home.new.title' : 'home.new.titleAnywhere')}
+        items={around?.latest ?? null}
         onSeeAll={seeAll('new')}
-        onPressItem={open}
-        renderAccessory={chest}
-        empty={
-          <Card className="gap-3 p-4">
-            <Text tone="secondary">{t('home.new.empty')}</Text>
-            <Button
-              variant="secondary"
-              label={t('home.listGame')}
-              onPress={() => router.push('/add')}
-            />
-          </Card>
-        }
         testID="home-new"
       />
-      {signedIn ? (
-        <WantedNearYou />
-      ) : (
-        <Card className="mx-4 gap-3 p-4" testID="home-join">
-          <Text variant="heading">{t('home.join.title')}</Text>
-          <Text tone="secondary">{t('home.join.body')}</Text>
-          <Button
-            label={t('home.join.cta')}
-            onPress={() => requireAuth('profile', () => undefined)}
-            testID="home-join-cta"
-          />
-        </Card>
-      )}
-      {rows === null ? (
-        <Carousel title={t(FEED_TITLE_KEYS.ps5)} items={null} testID="home-categories" />
-      ) : (
-        rows.map(({ category, items }) => (
-          <Carousel
-            key={category}
-            title={t(FEED_TITLE_KEYS[category])}
-            items={items}
-            onSeeAll={seeAll(category)}
-            onPressItem={open}
-            renderAccessory={chest}
-            testID={`home-${category}`}
-          />
-        ))
-      )}
+      <Shelf
+        {...shelf}
+        layout="list"
+        title={t('home.categories.bargains')}
+        items={around?.bargains ?? []}
+        onSeeAll={seeAll('bargains')}
+        testID="home-bargains"
+      />
+      {nothing ? <NothingHere /> : null}
+      {uid ? <WantedNearYou /> : null}
+      {around && around.genres.length > 0 ? (
+        <View className="gap-2.5 px-4" testID="home-genres">
+          <Text variant="heading">{t('home.genres')}</Text>
+          <View className="flex-row flex-wrap gap-2">
+            {around.genres.map((genre) => (
+              <Chip
+                key={genre}
+                label={t(`genres.${genre}`)}
+                icon={genre}
+                onPress={seeAll(genre)}
+                testID={`home-genre-${genre}`}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
     </View>
+  );
+}
+
+function unique<T extends { id: string }>(items: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return items.filter((item) => !seen.has(item.id) && seen.add(item.id));
+}
+
+/** Everything on Home for one console, or all. Remembered. */
+function Consoles() {
+  const { t } = useTranslation();
+  const { platform, setPlatform } = useHomeConsole();
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerClassName="gap-2 px-4"
+      accessibilityLabel={t('home.consoles')}
+      testID="home-consoles"
+    >
+      <Chip
+        label={t('home.allConsoles')}
+        selected={platform === null}
+        onPress={() => setPlatform(null)}
+        testID="home-console-all"
+      />
+      {PLATFORM_KEYS.map((key) => (
+        <Chip
+          key={key}
+          label={PLATFORMS[key].label}
+          selected={platform === key}
+          onPress={() => setPlatform(platform === key ? null : key)}
+          testID={`home-console-${key}`}
+        />
+      ))}
+    </ScrollView>
   );
 }
 
 const NONE: NewForYouItem[] = [];
 
-/** "New for you" (PRD W8): listings the user's alerts and want list found, newest first; hidden when there are none. */
-function NewForYou({
-  uid,
-  renderAccessory,
-}: {
-  uid: string;
-  renderAccessory: (item: ListingTileData) => ReactNode;
-}) {
-  const { t } = useTranslation();
-  const router = useRouter();
+/** Listings the user's alerts and stash found (PRD W8), newest first; showing them marks them as seen. */
+function useAlertTiles(uid: string | undefined) {
   const language = currentLanguage();
   const browsing = useBrowsingLocation((s) => s.location);
   const found = useNewForYou(uid);
-  const items = found.status === 'ready' ? found.items : NONE;
+  const items = uid && found.status === 'ready' ? found.items : NONE;
   const listings = useListingsByIds(items.map((item) => item.listingId));
 
   useEffect(() => {
-    if (items.length > 0) markSeen(uid, items);
+    if (uid && items.length > 0) markSeen(uid, items);
   }, [uid, items]);
 
-  const tiles =
-    found.status === 'loading' || listings.status === 'loading'
+  const loading = uid && (found.status === 'loading' || listings.status === 'loading');
+  return {
+    tiles: loading
       ? null
       : listings.status === 'ready'
         ? listings.value.map((l) => listingToTile(l, browsing, language))
-        : [];
+        : [],
+    opened: (listingId: string) => {
+      const item = items.find((i) => i.listingId === listingId);
+      if (uid && item) markOpened(uid, item);
+    },
+  };
+}
+
+/** Offers to answer and swaps to confirm; hidden when there are none. */
+function WaitingForYou({ me }: { me: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const waiting = (useMyConversations(me) ?? []).filter((c) => groupOf(c, me) === 'needsAction');
+  const first = waiting[0];
+  const profile = usePublicProfile(first?.participants.find((p) => p !== me));
+  if (!first) return null;
+  const name = profile.status === 'ready' ? profile.profile.username : t('chat.someone');
+  const more = waiting.length - 1;
   return (
-    <Carousel
-      title={t('home.newForYou.title')}
-      items={tiles}
-      onPressItem={(tile) => {
-        const item = items.find((i) => i.listingId === tile.id);
-        if (item) markOpened(uid, item);
-        router.push({ pathname: '/listings/[id]', params: { id: tile.id } });
-      }}
-      renderAccessory={renderAccessory}
-      testID="home-new-for-you"
+    <GoldLine
+      title={t(first.pendingOfferTo === me ? 'inbox.line.answerOffer' : 'inbox.line.confirmSwap')}
+      body={
+        more > 0
+          ? t('home.waiting.more', { more: formatNumber(more, currentLanguage()) })
+          : `${isolate(name)} · ${isolate(first.listingTitle ?? t('inbox.aGame'))}`
+      }
+      coverImageId={first.listingCoverImageId}
+      action={t('home.waiting.open')}
+      onPress={() =>
+        more > 0
+          ? router.push('/inbox')
+          : router.push({ pathname: '/conversations/[id]', params: { id: first.id } })
+      }
+      testID="home-waiting"
     />
   );
 }
 
-/** "4 people near you want Zelda (Switch)": real counts for the games the user has listed. */
-function WantedNearYou() {
+function SwapSide({
+  title,
+  game,
+  coverImageId,
+}: {
+  title: string;
+  game: string;
+  coverImageId: string | undefined;
+}) {
+  return (
+    <View className="flex-1 items-center gap-1.5">
+      <Text variant="caption" tone="secondary" numberOfLines={1}>
+        {title}
+      </Text>
+      <View className="aspect-[3/4] w-full overflow-hidden rounded-[12px] bg-surface-raised">
+        {coverImageId ? (
+          <Image
+            source={coverUrl(coverImageId, 'cover_big')}
+            style={{ width: '100%', height: '100%' }}
+            contentFit="cover"
+          />
+        ) : null}
+      </View>
+      <Text className="text-center font-medium" numberOfLines={2}>
+        {game}
+      </Text>
+    </View>
+  );
+}
+
+/** The best perfect match, as the swap it is: my game for theirs. */
+function BestSwap({ tile, onOpen }: { tile: MatchTile; onOpen: () => void }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const requireAuth = useRequireAuth();
+  const { distance } = useListingLabels(tile);
+  const owner = usePublicProfile(tile.ownerId);
+  const name = owner.status === 'ready' ? owner.profile.username : t('chat.someone');
+  if (!tile.mine) return null;
+  return (
+    <View className="gap-2.5 px-4" testID="home-best-swap">
+      <Text variant="heading">{t('home.swap.title')}</Text>
+      <Card className="gap-2.5 p-3.5">
+        <Pressable
+          accessibilityRole="button"
+          onPress={onOpen}
+          className="flex-row items-start gap-2 active:opacity-80"
+          testID="home-best-swap-open"
+        >
+          <SwapSide
+            title={t('home.swap.yours')}
+            game={tile.mine.gameTitle}
+            coverImageId={tile.mine.coverImageId}
+          />
+          <View className="self-center">
+            <GameIcon name="trade" size={38} />
+          </View>
+          <SwapSide
+            title={t('home.swap.theirs', { name: isolate(name) })}
+            game={tile.gameTitle}
+            coverImageId={tile.coverImageId}
+          />
+        </Pressable>
+        <Text variant="caption" tone="secondary" className="text-center">
+          {[t('home.swap.why'), distance].filter(Boolean).join(' · ')}
+        </Text>
+        <Button
+          size="lg"
+          label={t('home.swap.cta')}
+          onPress={() =>
+            requireAuth('offer', () =>
+              router.push({ pathname: '/offer/[listingId]', params: { listingId: tile.id } }),
+            )
+          }
+          testID="home-best-swap-offer"
+        />
+      </Card>
+    </View>
+  );
+}
+
+/** No swap yet: what's missing for one, a game to give or a game to want. */
+function NextStep({ uid }: { uid: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const mine = useMyListings(uid);
+  const wants = useWantlist(uid);
+  if (mine.status !== 'ready' || wants.status !== 'ready') return null;
+  const listed = mine.listings.some((l) => l.status === 'active');
+  if (listed && wants.items.length > 0) return null;
+  const step = listed
+    ? {
+        title: t('home.swap.wantTitle'),
+        body: t('home.swap.wantBody'),
+        label: t('home.wantedStep'),
+        go: () => router.push('/search'),
+      }
+    : {
+        title: t('home.swap.addTitle'),
+        body: t('home.swap.addBody'),
+        label: t('home.listGame'),
+        go: () => router.push('/add'),
+      };
+  return (
+    <Card className="mx-4 gap-3 p-4" testID="home-next-step">
+      <Text variant="heading">{step.title}</Text>
+      <Text tone="secondary">{step.body}</Text>
+      <Button label={step.label} onPress={step.go} testID="home-next-step-go" />
+    </Card>
+  );
+}
+
+/** What WeLoot is, for whoever hasn't joined. */
+function Join() {
+  const { t } = useTranslation();
+  const requireAuth = useRequireAuth();
+  return (
+    <View className="mx-4 gap-2 rounded-card bg-primary p-4" testID="home-join">
+      <Text variant="heading" className="text-[31px] leading-[33px] text-on-primary">
+        {t('home.join.title')}
+      </Text>
+      <Text className="text-on-primary">{t('home.join.body')}</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => requireAuth('profile', () => undefined)}
+        className="mt-1 h-[52px] items-center justify-center rounded-button bg-on-primary active:opacity-80"
+        testID="home-join-cta"
+      >
+        <Text variant="subheading" className="text-[25px] leading-[27px]">
+          {t('home.join.cta')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Nothing around, or nothing for the chosen console: a way on. */
+function NothingHere() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { platform, setPlatform } = useHomeConsole();
+  return (
+    <Card className="mx-4 gap-3 p-4" testID="home-nothing">
+      <Text tone="secondary">
+        {platform
+          ? t('home.nothing', { platform: isolate(PLATFORMS[platform].label) })
+          : t('home.new.empty')}
+      </Text>
+      <Button
+        variant="secondary"
+        label={t(platform ? 'home.everything' : 'home.listGame')}
+        onPress={() => (platform ? setPlatform(null) : router.push('/add'))}
+        testID="home-nothing-go"
+      />
+    </Card>
+  );
+}
+
+/** "4 people near you want Zelda (Switch)": real counts for the games the user has listed; hidden without any. */
+function WantedNearYou() {
+  const { t } = useTranslation();
   const viewer = useViewer();
   const language = currentLanguage();
   const browsing = useBrowsingLocation((s) => s.location);
@@ -222,53 +422,24 @@ function WantedNearYou() {
     viewer.uid,
     browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: viewer.radiusKm } : null,
   );
-
-  let body;
-  if (!browsing) {
-    body = (
-      <Pressable accessibilityRole="button" onPress={() => router.push('/location')}>
-        <Text tone="secondary">{t('home.wantedNear.needsLocation')}</Text>
-      </Pressable>
-    );
-  } else if (state.status === 'loading') {
-    return null;
-  } else if (state.status === 'error' || state.value.length === 0) {
-    body = (
-      <View className="gap-3">
-        <Text tone="secondary">{t('home.wantedNear.empty')}</Text>
-        <Button
-          variant="secondary"
-          label={t('home.listGame')}
-          onPress={() => router.push('/add')}
-        />
-      </View>
-    );
-  } else {
-    body = (
-      <View className="gap-2.5">
+  if (state.status !== 'ready' || state.value.length === 0) return null;
+  return (
+    <View className="gap-2.5 px-4" testID="home-wanted-near">
+      <Text variant="heading">{t('home.wantedNear.title')}</Text>
+      <Card className="gap-2.5 p-4">
         {state.value.map((game) => (
-          <View
+          <Text
             key={`${game.igdbGameId}_${game.platform}`}
-            className="flex-row items-center gap-3"
             testID={`wanted-near-${game.igdbGameId}_${game.platform}`}
           >
-            <Ionicons name="people-outline" size={18} color={colors.accent} />
-            <Text className="flex-1">
-              {t('home.wantedNear.line', {
-                count: formatNumber(game.count, language),
-                title: game.gameTitle,
-                platform: PLATFORMS[game.platform].label,
-              })}
-            </Text>
-          </View>
+            {t('home.wantedNear.line', {
+              count: formatNumber(game.count, language),
+              title: game.gameTitle,
+              platform: PLATFORMS[game.platform].label,
+            })}
+          </Text>
         ))}
-      </View>
-    );
-  }
-  return (
-    <View className="gap-3 px-4" testID="home-wanted-near">
-      <Text variant="heading">{t('home.wantedNear.title')}</Text>
-      <Card className="p-4">{body}</Card>
+      </Card>
     </View>
   );
 }

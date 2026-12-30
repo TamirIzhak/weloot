@@ -1,0 +1,79 @@
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { useState } from 'react';
+
+import { NameStage, type LongName } from '@/features/home/nameStage';
+import { CHEST_OPENING_MS } from '@/features/wantlist/ChestOpening';
+import { WantChest } from '@/features/wantlist/WantChest';
+
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+
+describe('NameStage', () => {
+  const name = (left: number, top: number) => {
+    const stop = jest.fn();
+    const play = jest.fn(() => 1000);
+    const long: LongName = { where: (found) => found(left, top, 100), play, stop };
+    return { long, play, stop };
+  };
+  const newStage = () => new NameStage(() => ({ width: 400, top: 100, bottom: 700 }));
+
+  it('scrolls one name at a time, nearest the middle first, each once', () => {
+    const stage = newStage();
+    const far = name(0, 600);
+    const middle = name(0, 390);
+    // Cut by the screen's edge, and above the visible part.
+    const cut = name(350, 400);
+    const above = name(0, 50);
+    [far, middle, cut, above].forEach((n) => stage.add(n.long));
+    stage.settled();
+    jest.advanceTimersByTime(900);
+    expect(middle.play).toHaveBeenCalledTimes(1);
+    expect(far.play).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1700);
+    expect(middle.stop).toHaveBeenCalled();
+    expect(far.play).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(20_000);
+    expect(middle.play).toHaveBeenCalledTimes(1);
+    expect(cut.play).not.toHaveBeenCalled();
+    expect(above.play).not.toHaveBeenCalled();
+  });
+
+  it('stops while the screen moves and starts over when it is still', () => {
+    const stage = newStage();
+    const one = name(0, 400);
+    stage.add(one.long);
+    stage.settled();
+    jest.advanceTimersByTime(900);
+    stage.hush();
+    expect(one.stop).toHaveBeenCalled();
+    jest.advanceTimersByTime(10_000);
+    expect(one.play).toHaveBeenCalledTimes(1);
+    stage.settled();
+    jest.advanceTimersByTime(900);
+    expect(one.play).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('WantChest', () => {
+  function Chest({ initially }: { initially: boolean }) {
+    const [wanted, setWanted] = useState(initially);
+    return <WantChest wanted={wanted} title="Zelda" onPress={() => setWanted(!wanted)} />;
+  }
+
+  it('opens once when a game goes in, not when it comes out', async () => {
+    await render(<Chest initially={false} />);
+    await fireEvent.press(screen.getByRole('button'));
+    expect(screen.getByTestId('chest-opening', { includeHiddenElements: true })).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(CHEST_OPENING_MS + 10);
+    });
+    expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
+    await fireEvent.press(screen.getByRole('button'));
+    expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('stays still for a game that was already in', async () => {
+    await render(<Chest initially />);
+    expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
+  });
+});

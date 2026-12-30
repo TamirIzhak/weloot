@@ -1,7 +1,7 @@
-import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Dimensions, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,73 +11,95 @@ import { Button, Text } from '@/components';
 import { FirebaseStatus } from '@/features/dev/FirebaseStatus';
 import { SampleFeed } from '@/features/dev/SampleFeed';
 import { HomeScreen } from '@/features/home/HomeScreen';
+import { NameStage } from '@/features/home/nameStage';
+import { NameStageContext } from '@/features/home/ScrollingName';
+import { StashButton } from '@/features/home/StashButton';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useViewer } from '@/features/search/useViewer';
 import { initFirebase } from '@/lib/firebase';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 
-const CHEST = require('../../../assets/images/chest.png') as number;
+/** Where a name has to be to scroll: below the search box that stays on top, above the tab bar. */
+const nameArea = () => {
+  const { width, height } = Dimensions.get('window');
+  return { width, top: 120, bottom: height - 120 };
+};
 
-/** Home tab: the feed (#22), a shortcut to the want list for signed-in users, plus development tools in dev builds. */
+/**
+ * Home tab: one row with the name, the area and the stash, a search box that stays while scrolling, then the feed
+ * (#22), plus development tools in dev builds.
+ */
 export default function Home() {
   const { t } = useTranslation();
   const router = useRouter();
   const { uid } = useViewer();
   const onScroll = useHideOnScroll();
   const bottomInset = useTabBarInset();
+  const [stage] = useState(() => new NameStage(nameArea));
+  useFocusEffect(
+    useCallback(() => {
+      stage.settled();
+      return () => stage.hush();
+    }, [stage]),
+  );
 
   return (
     <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
-        contentContainerClassName="gap-6 pt-2"
-        contentContainerStyle={{ paddingBottom: bottomInset }}
-        testID="home-scroll"
-      >
-        <View className="gap-3 px-4">
-          <View className="flex-row items-center justify-between">
-            <Text variant="title" className="text-[46px] leading-[48px]" tone="accent">
+      <NameStageContext.Provider value={stage}>
+        <Animated.ScrollView
+          onScroll={onScroll}
+          scrollEventThrottle={16}
+          onScrollBeginDrag={() => stage.hush()}
+          onScrollEndDrag={() => stage.settled()}
+          onMomentumScrollEnd={() => stage.settled()}
+          stickyHeaderIndices={[1]}
+          contentContainerStyle={{ paddingBottom: bottomInset }}
+          testID="home-scroll"
+        >
+          <View className="min-h-[60px] flex-row items-center gap-3 px-4 pt-1">
+            <Text variant="title" className="text-[40px] leading-[42px]" tone="accent">
               {APP_NAME}
             </Text>
-            {uid ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('profile.games.wantlist')}
-                onPress={() =>
-                  router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } })
-                }
-                hitSlop={4}
-                className="min-w-14 items-center active:opacity-80"
-                testID="home-wantlist"
-              >
-                <Image source={CHEST} style={{ width: 46, height: 46 }} accessible={false} />
-                <Text variant="subheading" tone="accent" className="text-[18px] leading-[19px]">
-                  {t('home.stash')}
-                </Text>
-              </Pressable>
-            ) : null}
+            <View className="flex-1">
+              <LocationChip />
+            </View>
+            {uid ? <StashButton uid={uid} /> : null}
           </View>
-          <LocationChip />
-        </View>
-        <HomeScreen />
-        {__DEV__ && (
-          <View className="gap-4 px-4">
-            <FirebaseStatus emulatorHost={initFirebase()} />
-            <Button
-              variant="secondary"
-              label={t('home.kitchenSink')}
-              onPress={() => router.push('/dev/kitchen-sink')}
-            />
-            <Button
-              variant="secondary"
-              label={t('listings.grid.devTitle')}
-              onPress={() => router.push('/dev/grid')}
-            />
-            <SampleFeed />
+          <View className="bg-bg px-4 pb-3 pt-2">
+            <Pressable
+              accessibilityRole="search"
+              accessibilityLabel={t('home.search')}
+              // The number makes every tap a new request to type, also after coming back.
+              onPress={() =>
+                router.push({ pathname: '/search', params: { type: String(Date.now()) } })
+              }
+              className="h-12 justify-center rounded-button border-[3px] border-border bg-surface px-4 active:bg-surface-raised"
+              testID="home-search"
+            >
+              <Text tone="secondary" numberOfLines={1}>
+                {t('home.search')}
+              </Text>
+            </Pressable>
           </View>
-        )}
-      </Animated.ScrollView>
+          <HomeScreen />
+          {__DEV__ && (
+            <View className="gap-4 px-4 pt-6">
+              <FirebaseStatus emulatorHost={initFirebase()} />
+              <Button
+                variant="secondary"
+                label={t('home.kitchenSink')}
+                onPress={() => router.push('/dev/kitchen-sink')}
+              />
+              <Button
+                variant="secondary"
+                label={t('listings.grid.devTitle')}
+                onPress={() => router.push('/dev/grid')}
+              />
+              <SampleFeed />
+            </View>
+          )}
+        </Animated.ScrollView>
+      </NameStageContext.Provider>
     </SafeAreaView>
   );
 }

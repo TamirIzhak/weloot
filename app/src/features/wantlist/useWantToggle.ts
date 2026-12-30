@@ -43,7 +43,7 @@ export function useWantToggle() {
       }
       addWant(signedIn, want).then(
         () => {
-          toast.show(t('wantlist.added', { title: want.gameTitle }), 'success');
+          toast.show(t('wantlist.added', { title: want.gameTitle, total: count + 1 }), 'success');
           // A push when the game shows up nearby is the point of the list: ask with the first one.
           if (count === 0) void registerForPush(true);
         },

@@ -1,0 +1,39 @@
+import { useTranslation } from 'react-i18next';
+
+import { PLATFORMS } from '@weloot/shared';
+
+import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
+
+import type { ListingTileData } from './ListingTile';
+
+/** A listing's facts as words, the same on every kind of card, and all of them together for screen readers. */
+export function useListingLabels(item: ListingTileData) {
+  const { t } = useTranslation();
+  const language = currentLanguage();
+  const amount =
+    item.isForSale && item.askingPriceAgorot !== undefined
+      ? formatPrice(item.askingPriceAgorot, language)
+      : undefined;
+  const distance =
+    item.distanceKm !== undefined
+      ? t('listings.tile.distance', {
+          km: formatNumber(Math.max(1, Math.round(item.distanceKm)), language),
+        })
+      : undefined;
+  const wantsYours = item.wantsYours
+    ? t('listings.tile.wantsYours', { title: item.wantsYours })
+    : undefined;
+  const all = [
+    item.gameTitle,
+    PLATFORMS[item.platform].label,
+    t(`listings.condition.${item.condition}`),
+    // Price, "Trade", or both ("Trade · ₪150").
+    [item.isForTrade ? t('listings.form.forTrade') : null, amount].filter(Boolean).join(' · '),
+    wantsYours,
+    item.hasPhotos ? t('listings.photos.badge') : null,
+    [item.areaName, distance].filter(Boolean).join(', ') || null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return { amount, distance, wantsYours, all };
+}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <path fill="#DD9C2E" d="M14 52H86L85.6 62L83.8 63.500L85.4 65.500L84.6 80L81.5 83.500L62 83L60 81.300L57.5 83.300L19 83.500L15.6 80.500L15 72L16.6 70.500L14.9 68.500z"/>
+  <path fill="none" stroke="#A9691A" stroke-width="1.7" stroke-linecap="round" d="M15.5 63H22M34 65.500H37M63 65.500H66M78 62.500H84M16 73.500H22M34 74.500H47M53 74.500H66M78 73.500H84M60 78.500l4-1.5"/>
+  <path fill="#9C6118" d="M22 52H33.200L32.8 85.500H22.600zM78 52H66.800L67.2 85.500H77.400z"/>
+  <circle cx="27.6" cy="57.5" r="1.9" fill="#FFE2A0"/>
+  <circle cx="27.6" cy="78.5" r="1.9" fill="#FFE2A0"/>
+  <circle cx="72.4" cy="57.5" r="1.9" fill="#FFE2A0"/>
+  <circle cx="72.4" cy="78.5" r="1.9" fill="#FFE2A0"/>
+  <path fill="#FFD67A" stroke="#7E1622" stroke-width="4.4" stroke-linejoin="round" d="M37.5 39.500L62.5 39.500L62 58L58 64L50 69.500L42 64L38 58z"/>
+  <path fill="none" stroke="#7E1622" stroke-width="3.4" stroke-linejoin="miter" stroke-linecap="butt" d="M42.7 46.500L46.4 58.500L50 50.500L53.6 58.500L57.3 46.5"/>
+</svg>

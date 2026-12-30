@@ -1,4 +1,4 @@
-// Draws the app icons from app/assets/brand (needs Playwright): `node scripts/draw-app-icon.js`. Android crops its
+// Draws the app icons and the stash's chest from app/assets/brand (needs Playwright): `node scripts/draw-app-icon.js`. Android crops its
 // icon to a circle or a rounded square, so the chest there stays within the middle 61% that always shows.
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
@@ -13,6 +13,9 @@ const FILES = [
   ['app/assets/images/android-icon-monochrome.png', 'chest-mono', 1024, 0.665, null],
   ['app/assets/images/favicon.png', 'chest-small', 48, 1, BROWN],
   ['hosting/public/icon.png', 'chest', 192, 1, BROWN],
+  // The chest in two parts, so the stash's lid can open.
+  ['app/assets/images/chest-lid.png', 'chest-lid', 192, 1, null],
+  ['app/assets/images/chest-body.png', 'chest-body', 192, 1, null],
 ];
 
 async function main() {

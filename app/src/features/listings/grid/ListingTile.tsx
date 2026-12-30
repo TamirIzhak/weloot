@@ -8,10 +8,10 @@ import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
 import { ConsoleName, GameIcon, Text, type GameIconName } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
-import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { useThumbUrl } from '../usePhotoUrls';
+import { useListingLabels } from './listingLabels';
 import { FULL_CARD_HEIGHT, TILE_INFO_HEIGHT, type Density } from './density';
 
 /** What a listing tile shows (from the listings search index, #18, or Firestore). */
@@ -33,20 +33,6 @@ export type ListingTileData = {
   /** The viewer's game this listing's owner wants (a perfect match). */
   wantsYours?: string;
 };
-
-/** Price, "Trade", or both ("Trade · ₪150"). */
-function useOfferLabel(item: ListingTileData): string {
-  const { t } = useTranslation();
-  const language = currentLanguage();
-  return [
-    item.isForTrade ? t('listings.form.forTrade') : null,
-    item.isForSale && item.askingPriceAgorot !== undefined
-      ? formatPrice(item.askingPriceAgorot, language)
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
 
 function Fact({ icon, text }: { icon: GameIconName; text: string }) {
   return (
@@ -74,32 +60,11 @@ export function ListingTile({
   density: Density;
   width: number;
   onPress?: (item: ListingTileData) => void;
-  /** A control on the tile's top-end corner (e.g. the stash chest), reachable on its own by screen readers. */
+  /** A control on the tile's end side (e.g. the stash chest), reachable on its own by screen readers. */
   accessory?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const language = currentLanguage();
-  const offer = useOfferLabel(item);
-  const distance =
-    item.distanceKm !== undefined
-      ? t('listings.tile.distance', {
-          km: formatNumber(Math.max(1, Math.round(item.distanceKm)), language),
-        })
-      : undefined;
-  const wantsYours = item.wantsYours
-    ? t('listings.tile.wantsYours', { title: item.wantsYours })
-    : undefined;
-  const label = [
-    item.gameTitle,
-    PLATFORMS[item.platform].label,
-    t(`listings.condition.${item.condition}`),
-    offer,
-    wantsYours,
-    item.hasPhotos ? t('listings.photos.badge') : null,
-    [item.areaName, distance].filter(Boolean).join(', ') || null,
-  ]
-    .filter(Boolean)
-    .join(', ');
+  const { amount, distance, wantsYours, all: label } = useListingLabels(item);
 
   const photo = useThumbUrl(item.photoPath);
   const image = photo ?? (item.coverImageId ? coverUrl(item.coverImageId, 'cover_big') : undefined);
@@ -128,10 +93,6 @@ export function ListingTile({
       className="shrink"
     />
   );
-  const amount =
-    item.isForSale && item.askingPriceAgorot !== undefined
-      ? formatPrice(item.askingPriceAgorot, language)
-      : undefined;
   // For sale and for trade: the price and the swap sign. For trade only: the sign and the word.
   const price = (
     <View className="shrink-0 flex-row items-center gap-1">
@@ -226,7 +187,15 @@ export function ListingTile({
       >
         {content}
       </Pressable>
-      {accessory ? <View className="absolute end-1.5 top-1.5">{accessory}</View> : null}
+      {accessory ? (
+        // At the cover's foot: its top is where games put their name.
+        <View
+          className="absolute end-1.5"
+          style={density === 2 ? { top: (width * 4) / 3 - 50 } : { top: 6 }}
+        >
+          {accessory}
+        </View>
+      ) : null}
     </View>
   );
 }

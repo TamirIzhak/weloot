@@ -1,12 +1,17 @@
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { ChestIcon, cn, Text } from '@/components';
 
-/** Puts a game in the stash (the want list, PRD W3) or takes it out: an empty chest, or a filled one. */
+import { ChestOpening } from './ChestOpening';
+
+/** Puts a game in the stash (the want list, PRD W3) or takes it out: an empty chest, or a filled one. It opens when the game goes in. */
 export function WantChest({
   wanted,
   title,
+  coverImageId,
   onPress,
   labelled = false,
   className,
@@ -15,6 +20,8 @@ export function WantChest({
   wanted: boolean;
   /** The game, for the screen-reader label. */
   title: string;
+  /** Drops into the chest when the game is added. */
+  coverImageId?: string | undefined;
   onPress: () => void;
   /** Shows words under a larger chest, for the game page. */
   labelled?: boolean;
@@ -22,12 +29,25 @@ export function WantChest({
   testID?: string;
 }) {
   const { t } = useTranslation();
+  const calm = useReducedMotion();
+  // Only a tap here opens the chest, not a game that was already in or was added on another screen.
+  const [tapped, setTapped] = useState(false);
+  const [opening, setOpening] = useState(false);
+  if (tapped && wanted) {
+    setTapped(false);
+    setOpening(!calm);
+  }
+  const done = useCallback(() => setOpening(false), []);
+  const size = labelled ? 38 : 26;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t(wanted ? 'wantlist.remove' : 'wantlist.add', { title })}
       accessibilityState={{ selected: wanted }}
-      onPress={onPress}
+      onPress={() => {
+        setTapped(!wanted);
+        onPress();
+      }}
       hitSlop={8}
       className={cn(
         'items-center justify-center active:opacity-80',
@@ -36,7 +56,11 @@ export function WantChest({
       )}
       testID={testID}
     >
-      <ChestIcon filled={wanted} size={labelled ? 38 : 26} />
+      {opening && wanted ? (
+        <ChestOpening size={size} coverImageId={coverImageId} onDone={done} />
+      ) : (
+        <ChestIcon filled={wanted} size={size} />
+      )}
       {labelled ? (
         <Text variant="subheading" tone="accent" className="text-[19px] leading-[20px]">
           {t(wanted ? 'wantlist.inStash' : 'wantlist.toStash')}
