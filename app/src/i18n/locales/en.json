@@ -402,6 +402,7 @@
       "gameData": "Game data from IGDB.com"
     },
     "about": {
+      "testSignIn": "Test numbers only (development)",
       "title": "About",
       "version": "Version"
     },

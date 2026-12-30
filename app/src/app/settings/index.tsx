@@ -15,6 +15,7 @@ import {
 } from '@weloot/shared';
 
 import { Button, Chip, StepSlider, useToast } from '@/components';
+import { canUseTestSignIn, isTestSignInOn, setTestSignIn } from '@/features/auth/testSignIn';
 import { useAuth, type AuthState } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { browsingLocationName, useBrowsingLocation } from '@/features/location/browsingLocation';
@@ -356,7 +357,33 @@ function AboutSection() {
         value={Constants.expoConfig?.version ?? '—'}
         testID="app-version"
       />
+      {canUseTestSignIn() ? <TestSignInRow /> : null}
     </SettingsSection>
+  );
+}
+
+/** Development only: sign in with the test phone numbers without Google's human check (#120). */
+function TestSignInRow() {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(isTestSignInOn);
+  return (
+    <SettingsRow
+      icon="flask-outline"
+      label={t('settings.about.testSignIn')}
+      right={
+        <Switch
+          value={on}
+          onValueChange={(next) => {
+            setTestSignIn(next);
+            setOn(next);
+          }}
+          trackColor={{ true: colors.primary, false: colors.border }}
+          thumbColor={colors['text-primary']}
+          accessibilityLabel={t('settings.about.testSignIn')}
+          testID="test-sign-in"
+        />
+      }
+    />
   );
 }
 

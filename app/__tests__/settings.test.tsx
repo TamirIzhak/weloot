@@ -31,6 +31,13 @@ jest.mock('@react-native-firebase/auth', () => ({
   getAuth: jest.fn(() => ({})),
   signOut: (...args: unknown[]) => mockSignOut(...args),
 }));
+const mockSetTestSignIn = jest.fn();
+let mockDevelopment = false;
+jest.mock('@/features/auth/testSignIn', () => ({
+  canUseTestSignIn: () => mockDevelopment,
+  isTestSignInOn: () => false,
+  setTestSignIn: (on: boolean) => mockSetTestSignIn(on),
+}));
 jest.mock('@/features/auth/AuthProvider', () => ({
   ...jest.requireActual<object>('@/features/auth/AuthProvider'),
   useAuth: () => mockAuthState,
@@ -104,6 +111,19 @@ beforeEach(() => {
   useAuthGate.getState().cancel();
   useBrowsingLocation.getState().clear();
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+});
+
+describe('the test sign-in switch', () => {
+  it('shows in development only', async () => {
+    const { unmount } = await render(withSafeArea(<SettingsScreen />));
+    expect(screen.queryByTestId('test-sign-in')).toBeNull();
+    await unmount();
+    mockDevelopment = true;
+    await render(withSafeArea(<SettingsScreen />));
+    await fireEvent(screen.getByTestId('test-sign-in'), 'valueChange', true);
+    expect(mockSetTestSignIn).toHaveBeenCalledWith(true);
+    mockDevelopment = false;
+  });
 });
 
 describe('Profile tab', () => {
