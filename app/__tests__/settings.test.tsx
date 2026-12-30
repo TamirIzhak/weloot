@@ -174,6 +174,11 @@ describe('Settings', () => {
     );
   });
 
+  it('credits IGDB for the game data', async () => {
+    await render(withSafeArea(<SettingsScreen />));
+    expect(screen.getByTestId('legal-igdb')).toBeTruthy();
+  });
+
   it('marks the legal texts as coming soon until they are published', async () => {
     await render(withSafeArea(<SettingsScreen />));
     expect(screen.getByTestId('legal-terms').props.accessibilityState).toMatchObject({

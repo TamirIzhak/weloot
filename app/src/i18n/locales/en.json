@@ -348,7 +348,8 @@
     "legal": {
       "title": "Legal",
       "terms": "Terms of Service",
-      "privacy": "Privacy Policy"
+      "privacy": "Privacy Policy",
+      "gameData": "Game data from IGDB.com"
     },
     "about": {
       "title": "About",

@@ -11,55 +11,34 @@ The `cloud` build has the same app ID as the `development` build, so it replaces
 
 ## One-time setup
 
-Everything here works in a browser. Never paste keys into chat, issues or code.
-
-### 1. App
-
-1. [expo.dev](https://expo.dev) → account settings → **Access tokens** → create one.
-2. GitHub repo → **Settings → Secrets and variables → Actions** → **Secrets** → add `EXPO_TOKEN`.
-3. Same page, **Variables** → add `PUBLISH_APP` = `true`.
-4. expo.dev → project `weloot` → **Environment variables** → environment **development**: add the public `EXPO_PUBLIC_*` values that were in `app/.env`. `EXPO_PUBLIC_USE_EMULATORS` isn't needed.
-5. GitHub → **Actions → Build Android app (cloud) → Run workflow**. When the build finishes on expo.dev, open it on the phone and install.
-
-### 2. Backend
-
-1. Firebase console → dev project → upgrade to **Blaze** and set a budget alert.
-2. **Storage → Get started** → location `me-west1`. The location can't be changed later.
-3. [Secret Manager](https://console.cloud.google.com/security/secret-manager?project=development-1c64a) → create the four secrets below. All must exist or the deploy fails. Without a Discord app, use the value `not-set` for its secret: the feature stays off while `DISCORD_CLIENT_ID` is empty. The same goes for `ALGOLIA_ADMIN_KEY` while `ALGOLIA_APP_ID` is empty. Twitch needs real values, or every catalog sync fails.
-   - `TWITCH_CLIENT_ID`
-   - `TWITCH_CLIENT_SECRET`
-   - `ALGOLIA_ADMIN_KEY`
-   - `DISCORD_CLIENT_SECRET`
-4. Create the deploy account: open [Cloud Shell](https://shell.cloud.google.com/?project=development-1c64a) and run
+1. **Billing:** [Firebase console → Usage and billing](https://console.firebase.google.com/project/development-1c64a/usage/details) → choose **Blaze**, then set a budget alert.
+2. **Keys to have ready:** an [Expo access token](https://expo.dev/settings/access-tokens), and the Twitch and Algolia keys (`docs/OWNER-TODO.md` 4 and 5). Discord and Google sign-in are optional and can be added later. Never paste keys into chat, issues or code.
+3. **Run the setup:** open [Cloud Shell](https://shell.cloud.google.com/?project=development-1c64a) with the Google account that owns the project, and paste:
 
    ```bash
-   P=development-1c64a
-   SA=github-deploy@$P.iam.gserviceaccount.com
-   gcloud services enable cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
-     run.googleapis.com eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com \
-     secretmanager.googleapis.com cloudbilling.googleapis.com --project $P
-   gcloud iam service-accounts create github-deploy --project $P
-   for R in firebase.admin cloudfunctions.admin run.admin cloudscheduler.admin secretmanager.admin \
-     iam.serviceAccountUser artifactregistry.reader resourcemanager.projectIamAdmin serviceusage.serviceUsageAdmin; do
-     gcloud projects add-iam-policy-binding $P --member "serviceAccount:$SA" --role "roles/$R" --condition=None -q
-   done
-   gcloud iam service-accounts keys create key.json --iam-account $SA
-   cat key.json
+   git clone https://github.com/TamirIzhak/weloot && bash weloot/scripts/cloud-setup.sh
    ```
 
-5. Copy the whole JSON into the GitHub secret `FIREBASE_DEV_SERVICE_ACCOUNT`, then delete it: `rm key.json`. This key controls the dev project only. Don't create one for prod.
-6. GitHub **Variables**: `DEPLOY_BACKEND` = `true`, plus `ALGOLIA_APP_ID` and `DISCORD_CLIENT_ID` if you have them. `ENFORCE_APP_CHECK` = `true` turns on App Check for callables (OWNER-TODO §11); it is off by default.
-7. GitHub → **Actions → Deliver to dev → Run workflow**. The very first functions deploy may fail while Google sets up permissions; run it again after a few minutes.
-8. Tell Google to delete old build images. Until this is set, every deploy ends with "could not set up cleanup policy", even though the functions were deployed. In Cloud Shell, after the first deploy has created the `gcf-artifacts` repository:
+   It asks you to sign in to GitHub, asks for the keys (hidden as you type), and does the rest: photo storage, secrets, the deploy account and its GitHub key, then the first deploy and app build. It is safe to run again, for example to add a key you skipped.
+4. **Install the app:** when the build finishes on [expo.dev](https://expo.dev/accounts/tamiri/projects/weloot/builds), open it on the phone and install.
+5. **Fill the game catalog** (needs the Twitch keys), once **Deliver to dev** is green. In Cloud Shell, find the nightly sync and run it now:
 
    ```bash
-   echo '[{"name":"firebase-functions-cleanup","action":{"type":"Delete"},"condition":{"tagState":"any","olderThan":"1d"}}]' > policy.json
-   gcloud artifacts repositories set-cleanup-policies gcf-artifacts --project development-1c64a \
-     --location me-west1 --policy policy.json --no-dry-run
+   gcloud scheduler jobs list --location me-west1 --project development-1c64a
+   gcloud scheduler jobs run <job> --location me-west1 --project development-1c64a
    ```
 
-   Then run **Deliver to dev** again; it should be green.
-9. Fill the game catalog: Cloud Shell → `gcloud scheduler jobs list --location me-west1` lists the nightly sync, which can be run right away with `gcloud scheduler jobs run <job> --location me-west1`.
+If the very first deploy fails, wait a few minutes for Google to set up permissions, then GitHub → **Actions → Deliver to dev → Run workflow**.
+
+### What it sets on GitHub
+
+| Name                                                                                                                     | Kind     | For                                                      |
+| ------------------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------- |
+| `FIREBASE_DEV_SERVICE_ACCOUNT`                                                                                           | Secret   | Deploys to the dev project. Never create one for prod    |
+| `EXPO_TOKEN`                                                                                                             | Secret   | Builds and updates                                       |
+| `DEPLOY_BACKEND`, `PUBLISH_APP`                                                                                          | Variable | `true` turns each half of **Deliver to dev** on          |
+| `ALGOLIA_APP_ID`, `ALGOLIA_SEARCH_KEY`, `DISCORD_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `TERMS_URL`, `PRIVACY_URL`          | Variable | Public app settings, copied to Expo before every publish |
+| `ENFORCE_APP_CHECK`                                                                                                      | Variable | `true` turns on App Check for callables (OWNER-TODO §11) |
 
 ## Every day
 

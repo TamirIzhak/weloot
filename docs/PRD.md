@@ -32,7 +32,7 @@ The app should always feel alive and never leave the user at a dead end, **using
 Registration → first listing; listings per user; searches with zero results (and how many become alerts); conversations started per active user (offer vs question); offer → accepted rate; accepted → completed rate; 7-day and 30-day retention; alert → return rate.
 
 ### 1.4 Launch strategy (not code, but shapes priorities)
-Launch where liquidity is easiest: one region first (Gush Dan by default) and the most traded consoles (PS5, Switch). Seed real listings with the founding team and gaming-group admins. Every shared listing advertises the app. [OPEN-11]
+Launch where liquidity is easiest: one region first (Gush Dan by default) and the most traded consoles (PS5, Switch, Xbox). Seed real listings with the founding team and gaming-group admins. Every shared listing advertises the app. [OPEN-11]
 
 ---
 
@@ -156,7 +156,7 @@ A shared `<ErrorState>` / toast component in the dark theme. Every async call sh
 - **Auth:** Twitch `client_credentials` → app access token (~60-day expiry). Cache the token in Firestore `system/igdbToken` (server-only) and refresh on 401 or near expiry.
 - **Rate limit:** 4 requests/second; queue requests in the sync job.
 - **Catalog sync (scheduled function, nightly + on-demand admin trigger):** pull games for the target platforms, main games only (exclude DLC, bundles, mods; use IGDB's game type field). Platform IDs: PS4 `48`, PS5 `167`, Switch `130`, Xbox One `49`, Xbox Series X|S `169`; **verify Switch 2's ID** before adding it. Store `games/{igdbId}` (title, slug, platforms, cover image id, first release date, genres, alternative names, **similar games** for suggestions) and push to the Algolia `games` index.
-- **Licensing [OPEN-5]:** IGDB's terms require a separate agreement for commercial use. Confirm before launch.
+- **Licensing [OPEN-5]:** IGDB allows commercial use free of charge through its [commercial partnership](https://www.igdb.com/partners), which needs an application (partner@igdb.com) and a visible credit. The credit is in Settings → Legal. Apply before launch.
 - **Barcodes:** IGDB does **not** reliably map UPC/EAN barcodes to games. Approach:
   1. Look up `barcodes/{ean}` (our own mapping table).
   2. On miss → call a UPC lookup provider via Cloud Function [OPEN-6] to get a product title → fuzzy-search Algolia `games` → show top results for the user to confirm.
@@ -201,7 +201,7 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 
 ### W2 — Add Game (listing) — fast by default
 *As a gamer, I list a game in seconds, and can add real photos to get more offers.*
-1. **Identify:** barcode scan (§5.1 flow) or search (Algolia `games`, filtered by platform). User must pick the exact platform.
+1. **Identify:** search only at launch (owner decision, 2026-12-30). Barcode scanning (§5.1 flow) is built but off; `EXPO_PUBLIC_BARCODE_SCANNING=true` turns it on. Search uses Algolia `games`, filtered by platform. User must pick the exact platform.
 2. **Location (saved addresses, like Wolt):** the first post asks for an address: "Use my current location" (device GPS with on-device reverse geocoding) or type an address (on-device geocoding), with a label (Home, Work or a custom name). Saved addresses are offered on later posts; new ones can be added at any time and managed in Settings.
    - **Privacy (owner decision, 2026-10-24): an exact address never leaves the owner's private data** (`users/{uid}/locations`). The listing stores only an area-level location: the locality name and code, and coordinates snapped to a ~1 km grid. Others see e.g. "Ramat Gan · ~3 km"; the exact meeting spot is agreed in chat.
 3. **Details:** condition (`new_sealed`, `like_new`, `good`, `acceptable`), includes original case (bool), notes (≤300 chars), availability: For Trade and/or For Sale; asking price (required if For Sale, ₪10–₪1,000, informational — paid outside the app).
@@ -405,13 +405,13 @@ Push + in-app badge for: new conversation (offer or question), new message (coll
 | ID | Question | Default until answered |
 |---|---|---|
 | OPEN-4 | Is WhatsApp OTP a must-have for launch, or is SMS OK? | SMS via Firebase |
-| OPEN-5 | IGDB commercial-use agreement signed? | Proceed in dev |
-| OPEN-6 | Which UPC/EAN lookup provider (cost, Israeli barcode coverage)? | Interface + mock |
+| OPEN-5 | IGDB commercial-use agreement signed? | Apply for IGDB's free partnership before launch; credit shown in the app |
+| OPEN-6 | Which UPC/EAN lookup provider (cost, Israeli barcode coverage)? | Not needed for launch: scanning is off, search by name (owner, 2026-12-30) |
 | OPEN-8 | Policy for fraud in in-person deals (fake/damaged games, no-shows, repeated cancellations): warnings, bans? | Manual review of reports; no automatic bans |
 | OPEN-9 | Minimum age / ID requirements? | 16+ checkbox in TOS |
 | OPEN-10 | Branding assets (logo, final colors, app icon, splash)? | Placeholder tokens §3.1 |
-| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | Gush Dan; all five platforms supported, PS5 and Switch featured |
-| OPEN-12 | Domain for shared links (`weloot.co.il`?) and store listing timing? | Firebase Hosting default domain of the prod project |
+| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | Gush Dan; all five platforms supported, PS5, Switch and Xbox featured (owner, 2026-12-30) |
+| OPEN-12 | Domain for shared links (`weloot.co.il`?) and store listing timing? | Firebase Hosting default domain for QA and alpha (owner, 2026-12-30); own domain decided before launch |
 
 Phase 2 questions (payments, fees, invoicing, DONE details) are in Appendix A.
 

@@ -21,22 +21,31 @@ type Step =
   | { kind: 'search'; ean: string | null; unknownBarcode: boolean }
   | { kind: 'platform'; game: DraftGame; ean: string | null; preset: PlatformKey | null };
 
+/** Barcode scanning is off for launch (owner decision, 2026-12-30: search by name first). Needs EXPO_PUBLIC_BARCODE_SCANNING. */
+const BARCODE_SCANNING = process.env.EXPO_PUBLIC_BARCODE_SCANNING === 'true';
+
+function firstStep(scanning: boolean): Step {
+  return scanning
+    ? { kind: 'scan', attempt: Date.now() }
+    : { kind: 'search', ean: null, unknownBarcode: false };
+}
+
 /**
  * Add flow, step 1 (PRD W2): identify the game by scanning its barcode (our table, then suggestions) or by search,
  * then pick the exact platform. A scanned barcode is confirmed back to the server so the table improves.
  */
-export function IdentifyScreen() {
+export function IdentifyScreen({ scanning = BARCODE_SCANNING }: { scanning?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const setIdentified = useAddDraft((s) => s.setIdentified);
-  const [step, setStep] = useState<Step>({ kind: 'scan', attempt: 0 });
+  const [step, setStep] = useState<Step>(() => firstStep(scanning));
   const mode = step.kind === 'search' || step.kind === 'platform' ? 'search' : 'scan';
 
   // Back on + after publishing (the draft was cleared): start over.
   useFocusEffect(
     useCallback(() => {
-      if (!useAddDraft.getState().game) setStep({ kind: 'scan', attempt: Date.now() });
-    }, []),
+      if (!useAddDraft.getState().game) setStep(firstStep(scanning));
+    }, [scanning]),
   );
 
   const scanned = async (ean: string) => {
@@ -59,20 +68,22 @@ export function IdentifyScreen() {
     <View className="gap-5" testID="identify">
       <View className="gap-2">
         <Text variant="title">{t('listings.identify.title')}</Text>
-        <View className="flex-row gap-2">
-          <Chip
-            label={t('listings.identify.scan')}
-            selected={mode === 'scan'}
-            onPress={() => setStep({ kind: 'scan', attempt: Date.now() })}
-            testID="mode-scan"
-          />
-          <Chip
-            label={t('listings.identify.search')}
-            selected={mode === 'search'}
-            onPress={() => setStep({ kind: 'search', ean: null, unknownBarcode: false })}
-            testID="mode-search"
-          />
-        </View>
+        {scanning ? (
+          <View className="flex-row gap-2">
+            <Chip
+              label={t('listings.identify.scan')}
+              selected={mode === 'scan'}
+              onPress={() => setStep({ kind: 'scan', attempt: Date.now() })}
+              testID="mode-scan"
+            />
+            <Chip
+              label={t('listings.identify.search')}
+              selected={mode === 'search'}
+              onPress={() => setStep({ kind: 'search', ean: null, unknownBarcode: false })}
+              testID="mode-search"
+            />
+          </View>
+        ) : null}
       </View>
 
       {step.kind === 'scan' ? (
