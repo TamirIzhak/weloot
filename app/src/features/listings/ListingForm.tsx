@@ -14,7 +14,7 @@ import {
   type Condition,
 } from '@weloot/shared';
 
-import { Button, Card, Chip, Input, Text } from '@/components';
+import { Button, Card, Chip, ConsoleName, Input, Text } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { LocationPicker } from '@/features/location/LocationPicker';
 import { isolate } from '@/i18n';
@@ -118,7 +118,7 @@ export function ListingForm({ uid }: { uid: string }) {
           <Text variant="subheading" numberOfLines={2}>
             {game.title}
           </Text>
-          <Chip platform={PLATFORMS[platform].family} label={PLATFORMS[platform].label} />
+          <ConsoleName label={PLATFORMS[platform].label} />
         </View>
       </Card>
 

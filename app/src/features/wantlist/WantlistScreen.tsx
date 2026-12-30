@@ -4,12 +4,21 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { MAX_WANTLIST_ITEMS, PLATFORMS } from '@weloot/shared';
 
-import { Button, Card, Chip, EmptyState, ErrorState, Text, useToast } from '@/components';
+import {
+  Button,
+  Card,
+  Chip,
+  ConsoleName,
+  EmptyState,
+  ErrorState,
+  Text,
+  useToast,
+} from '@/components';
 import { shareDomain, shareWantlist } from '@/features/share/share';
 import { formatNumber, currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
-import { WantHeart } from './WantHeart';
+import { WantChest } from './WantChest';
 import { removeWant, useWantlist } from './wantlistApi';
 
 /**
@@ -72,15 +81,12 @@ export function WantlistScreen({ uid }: { uid: string }) {
               {item.gameTitle}
             </Text>
             {item.platform ? (
-              <Chip
-                platform={PLATFORMS[item.platform].family}
-                label={PLATFORMS[item.platform].label}
-              />
+              <ConsoleName label={PLATFORMS[item.platform].label} />
             ) : (
               <Chip label={t('wantlist.anyConsole')} />
             )}
           </View>
-          <WantHeart
+          <WantChest
             wanted
             title={item.gameTitle}
             onPress={() =>

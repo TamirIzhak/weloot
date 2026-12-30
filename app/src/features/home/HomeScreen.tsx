@@ -20,7 +20,7 @@ import { listingToTile } from '@/features/listings/tileData';
 import { toTile } from '@/features/search/searchFilters';
 import { useViewer } from '@/features/search/useViewer';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { WantHeart } from '@/features/wantlist/WantHeart';
+import { WantChest } from '@/features/wantlist/WantChest';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -69,8 +69,8 @@ export function HomeScreen() {
     router.push({ pathname: '/listings/[id]', params: { id: item.id } });
   const seeAll = (kind: FeedKind) => () =>
     router.push({ pathname: '/feed/[kind]', params: { kind } });
-  const heart = (item: ListingTileData) => (
-    <WantHeart
+  const chest = (item: ListingTileData) => (
+    <WantChest
       wanted={want.isWanted(item.igdbGameId, item.platform)}
       title={item.gameTitle}
       onPress={() =>
@@ -88,13 +88,13 @@ export function HomeScreen() {
     <View className="gap-7" testID="home-feed">
       {signedIn && viewer.uid ? (
         <>
-          <NewForYou uid={viewer.uid} renderAccessory={heart} />
+          <NewForYou uid={viewer.uid} renderAccessory={chest} />
           <Carousel
             title={t('home.perfect.title')}
             items={perfect}
             onSeeAll={seeAll('perfect')}
             onPressItem={open}
-            renderAccessory={heart}
+            renderAccessory={chest}
             testID="home-perfect"
           />
           <Carousel
@@ -102,7 +102,7 @@ export function HomeScreen() {
             items={wanted}
             onSeeAll={seeAll('wanted')}
             onPressItem={open}
-            renderAccessory={heart}
+            renderAccessory={chest}
             empty={
               <Card className="gap-3 p-4">
                 <Text tone="secondary">{t('home.wanted.empty')}</Text>
@@ -123,7 +123,7 @@ export function HomeScreen() {
         items={newItems}
         onSeeAll={seeAll('new')}
         onPressItem={open}
-        renderAccessory={heart}
+        renderAccessory={chest}
         empty={
           <Card className="gap-3 p-4">
             <Text tone="secondary">{t('home.new.empty')}</Text>
@@ -159,7 +159,7 @@ export function HomeScreen() {
             items={items}
             onSeeAll={seeAll(category)}
             onPressItem={open}
-            renderAccessory={heart}
+            renderAccessory={chest}
             testID={`home-${category}`}
           />
         ))

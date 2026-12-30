@@ -1,6 +1,6 @@
 # WeLoot — Product Requirements Document (MVP) · v3
 
-> Source of truth for *what* to build. For *how* to work (branching, commits, PRs, checks) see `CLAUDE.md`. For the ordered work list see `docs/BACKLOG.md`.
+> Source of truth for _what_ to build. For _how_ to work (branching, commits, PRs, checks) see `CLAUDE.md`. For the ordered work list see `docs/BACKLOG.md`.
 >
 > Anything marked **[OPEN]** is an unresolved business/legal/vendor question. Do not invent an answer: build behind a config value or interface and leave a `TODO(OPEN-x)` that references the question in §14.
 >
@@ -10,28 +10,33 @@
 
 ## 1. Product Overview
 
-| | |
-|---|---|
-| **Name** | WeLoot |
-| **Market** | Israel only (ILS, Hebrew + English, Israeli mobile numbers) |
-| **Audience** | Owners of physical console games: PS5, PS4, Nintendo Switch / Switch 2, Xbox Series X\|S, Xbox One |
-| **Positioning** | The first app built only for swapping physical games. Today gamers trade in Facebook/WhatsApp groups and general second-hand apps, where games are mixed with everything else and nothing understands "I have X, I want Y". |
-| **Core loop** | List a game in seconds (barcode or search) → get matched (Have/Want) or search → make an offer or ask a question → agree the deal in chat (games + optional cash top-up) → meet and swap → both confirm "Trade completed" → rate each other |
-| **Revenue (MVP)** | None. Monetization (fees on in-app payments, locker convenience) comes with Phase 2. |
+|                   |                                                                                                                                                                                                                                             |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Name**          | WeLoot                                                                                                                                                                                                                                      |
+| **Market**        | Israel only (ILS, Hebrew + English, Israeli mobile numbers)                                                                                                                                                                                 |
+| **Audience**      | Owners of physical console games: PS5, PS4, Nintendo Switch / Switch 2, Xbox Series X\|S, Xbox One                                                                                                                                          |
+| **Positioning**   | The first app built only for swapping physical games. Today gamers trade in Facebook/WhatsApp groups and general second-hand apps, where games are mixed with everything else and nothing understands "I have X, I want Y".                 |
+| **Core loop**     | List a game in seconds (barcode or search) → get matched (Have/Want) or search → make an offer or ask a question → agree the deal in chat (games + optional cash top-up) → meet and swap → both confirm "Trade completed" → rate each other |
+| **Revenue (MVP)** | None. Monetization (fees on in-app payments, locker convenience) comes with Phase 2.                                                                                                                                                        |
 
 ### 1.1 Out of scope for the MVP — do NOT build
+
 - **Phase 2 (designed, deferred):** in-app payments, escrow, payouts (Tranzila); smart-locker delivery (DONE); fees. See Appendix A.
 - **Not planned:** gamification (levels, XP, achievements, daily rewards), AI condition grading, custom admin/support dashboards, in-app ticketing, digital games/codes, accessories/consoles, multi-currency, a web client (beyond Expo web used for dev previews), map views.
 
 ### 1.2 Engagement principle: real signals only
+
 The app should always feel alive and never leave the user at a dead end, **using only real data**:
+
 - ✅ Instant search with skeletons, real alternatives when nothing matches, "notify me" alerts, real demand and supply counts, new-listing alerts.
 - ❌ Never fake listings, users, activity, counts or "searching…" states that pretend work is happening. They destroy trust in a marketplace, can break app store rules and Israeli consumer protection law, and gaming communities are small and talk.
 
 ### 1.3 Success metrics (Firebase Analytics, §11)
+
 Registration → first listing; listings per user; searches with zero results (and how many become alerts); conversations started per active user (offer vs question); offer → accepted rate; accepted → completed rate; 7-day and 30-day retention; alert → return rate.
 
 ### 1.4 Launch strategy (not code, but shapes priorities)
+
 Open to all of Israel from day one (owner decision, 2026-12-30): results show distance, so nothing is limited by region. Focus the first promotion on one area and the most traded consoles (PS5, Switch, Xbox), so the app feels alive there first. Seed real listings with the founding team and gaming-group admins. Every shared listing advertises the app. [OPEN-11]
 
 ---
@@ -40,30 +45,31 @@ Open to all of Israel from day one (owner decision, 2026-12-30): results show di
 
 These are decisions, not suggestions. Changing one requires the user's approval.
 
-| Concern | Choice | Notes |
-|---|---|---|
-| App | **Expo (React Native) SDK — latest stable**, TypeScript strict | Uses a **development build** (`expo-dev-client`), not Expo Go, because native Firebase modules are required |
-| Routing | **Expo Router** (file-based, built on React Navigation) | Custom tab bar for hide-on-scroll (§3.4) |
-| Styling | **NativeWind** (Tailwind for RN) + a `theme.ts` token file | Use logical utilities only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`) for RTL |
-| Animation | `react-native-reanimated` | Tab bar, splash, skeletons |
-| Client state | **Zustand** for UI/session state; **TanStack Query** for request caching; Firestore `onSnapshot` listeners for realtime data (chat, offers, deal status) | No Redux |
-| Validation | **zod** at every boundary (forms, Cloud Function inputs, third-party responses) | |
-| i18n | `i18next` + `react-i18next` + `expo-localization` | §3.5 for RTL mechanics |
-| Backend | **Firebase**: Auth, Firestore, Storage, Cloud Functions (2nd gen, Node 22, TypeScript), Cloud Scheduler, FCM, Analytics, Crashlytics, Remote Config | Region: **`me-west1` (Tel Aviv)** for Firestore, Storage and Functions in every project (ADR 0001) |
-| Firebase SDK | `@react-native-firebase/*` | |
-| Sign-in | Firebase Auth: Google (`@react-native-google-signin/google-signin`), Facebook and Discord (browser OAuth via `expo-auth-session`; Discord through a custom token from a Cloud Function), phone (SMS) | W1 |
-| Location | `expo-location` (permission, GPS, on-device geocoding) | W1 browsing location, W2 saved addresses |
-| Search | **Algolia** (game catalog index + listings index), synced from Firestore by Cloud Functions | Firestore alone can't do fuzzy search |
-| Camera / barcode | `expo-camera` (`CameraView` with EAN-13/UPC-A) + `expo-image-picker` + `expo-image-manipulator` | |
-| Push | FCM via `@react-native-firebase/messaging` | |
-| Sharing | React Native `Share` + Firebase Hosting landing pages for shared links (§6 W7) | |
-| Testing | Jest + React Native Testing Library; Firebase Emulator Suite for rules & functions; `@firebase/rules-unit-testing` | |
-| CI | GitHub Actions: install → typecheck → lint → test (app, functions, rules) on every PR | |
-| Envs | Three Firebase projects: `development-1c64a` (alias `dev`), `staging-d0c10` (`staging`), `weloot-c5fb2` (`prod`); emulators use `demo-weloot` | |
+| Concern          | Choice                                                                                                                                                                                               | Notes                                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| App              | **Expo (React Native) SDK — latest stable**, TypeScript strict                                                                                                                                       | Uses a **development build** (`expo-dev-client`), not Expo Go, because native Firebase modules are required |
+| Routing          | **Expo Router** (file-based, built on React Navigation)                                                                                                                                              | Custom tab bar for hide-on-scroll (§3.4)                                                                    |
+| Styling          | **NativeWind** (Tailwind for RN) + a `theme.ts` token file                                                                                                                                           | Use logical utilities only (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`) for RTL                           |
+| Animation        | `react-native-reanimated`                                                                                                                                                                            | Tab bar, splash, skeletons                                                                                  |
+| Client state     | **Zustand** for UI/session state; **TanStack Query** for request caching; Firestore `onSnapshot` listeners for realtime data (chat, offers, deal status)                                             | No Redux                                                                                                    |
+| Validation       | **zod** at every boundary (forms, Cloud Function inputs, third-party responses)                                                                                                                      |                                                                                                             |
+| i18n             | `i18next` + `react-i18next` + `expo-localization`                                                                                                                                                    | §3.5 for RTL mechanics                                                                                      |
+| Backend          | **Firebase**: Auth, Firestore, Storage, Cloud Functions (2nd gen, Node 22, TypeScript), Cloud Scheduler, FCM, Analytics, Crashlytics, Remote Config                                                  | Region: **`me-west1` (Tel Aviv)** for Firestore, Storage and Functions in every project (ADR 0001)          |
+| Firebase SDK     | `@react-native-firebase/*`                                                                                                                                                                           |                                                                                                             |
+| Sign-in          | Firebase Auth: Google (`@react-native-google-signin/google-signin`), Facebook and Discord (browser OAuth via `expo-auth-session`; Discord through a custom token from a Cloud Function), phone (SMS) | W1                                                                                                          |
+| Location         | `expo-location` (permission, GPS, on-device geocoding)                                                                                                                                               | W1 browsing location, W2 saved addresses                                                                    |
+| Search           | **Algolia** (game catalog index + listings index), synced from Firestore by Cloud Functions                                                                                                          | Firestore alone can't do fuzzy search                                                                       |
+| Camera / barcode | `expo-camera` (`CameraView` with EAN-13/UPC-A) + `expo-image-picker` + `expo-image-manipulator`                                                                                                      |                                                                                                             |
+| Push             | FCM via `@react-native-firebase/messaging`                                                                                                                                                           |                                                                                                             |
+| Sharing          | React Native `Share` + Firebase Hosting landing pages for shared links (§6 W7)                                                                                                                       |                                                                                                             |
+| Testing          | Jest + React Native Testing Library; Firebase Emulator Suite for rules & functions; `@firebase/rules-unit-testing`                                                                                   |                                                                                                             |
+| CI               | GitHub Actions: install → typecheck → lint → test (app, functions, rules) on every PR                                                                                                                |                                                                                                             |
+| Envs             | Three Firebase projects: `development-1c64a` (alias `dev`), `staging-d0c10` (`staging`), `weloot-c5fb2` (`prod`); emulators use `demo-weloot`                                                        |                                                                                                             |
 
 Phase 2 adds Tranzila (payments) and DONE (lockers); see Appendix A.
 
 ### 2.1 Repo layout (monorepo, npm workspaces)
+
 ```
 /app                 Expo app (Expo Router: src/app/(onboarding), (tabs), (deal) …)
   /src/components    Reusable UI
@@ -84,47 +90,54 @@ Phase 2 adds Tranzila (payments) and DONE (lockers); see Appendix A.
 ## 3. UI/UX Design System
 
 ### 3.1 Tokens (brand "Dragon's hoard", owner-approved 2026-12-30; always reference tokens, never raw hex in components)
-| Token | Value | Use |
-|---|---|---|
-| `bg` | `#180E0E` | App background (dark mode only for MVP) |
-| `surface` | `#261818` | Cards, sheets |
-| `surfaceRaised` | `#352323` | Inputs, elevated elements |
-| `textPrimary` | `#FFFFFF` | |
-| `textSecondary` | `#CFC0BA` | |
-| `primary` | `#F2B840` ("Hoard gold"), dark text `#2A0B0E` on it | Primary CTAs, central `+` button |
-| `accent` | `#FFE1A0` (candlelight) | Highlights, match badges, "Real photos" badge |
-| `success` / `warning` / `danger` | `#22C55E` / `#FB923C` / `#EF4444` | Status, errors |
-| `psBlue` / `xboxGreen` / `nintendoRed` | `#0070D1` / `#107C10` / `#E60012` | Platform chips & card edge accents only |
-| Radius | cards 16, buttons 12, chips 999 | |
-| Spacing | 4-pt scale | |
+
+| Token                            | Value                                               | Use                                                                 |
+| -------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------- |
+| `bg`                             | `#180E0E`                                           | App background (dark mode only for MVP)                             |
+| `surface`                        | `#231515`                                           | Slots, cards, the tab bar                                           |
+| `surfaceRaised`                  | `#33211C`                                           | Pressed and empty parts                                             |
+| `border`                         | `#5C3B26`                                           | The 3 px frame of every slot, card, field and choice                |
+| `textPrimary`                    | `#FFFFFF`                                           |                                                                     |
+| `textSecondary`                  | `#D9CBC3`                                           |                                                                     |
+| `primary` = `accent`             | `#F2B840` ("Hoard gold"), dark text `#2A0B0E` on it | The one accent: prices, links, main actions, what's chosen, the `+` |
+| `success` / `warning` / `danger` | `#22C55E` / `#FB923C` / `#EF4444`                   | Status, errors                                                      |
+| Radius                           | cards, buttons and choices 14                       |                                                                     |
+| Spacing                          | 4-pt scale                                          |                                                                     |
+
+**Look: the loot inventory** (owner decision, 2026-12-30, from mockups). Listings are item slots in a game's inventory: a frame around the cover, then price, console, condition and distance in words. No colored pills: covers bring the color, gold is the only accent. The small chest (empty / filled) puts a game in the stash, instead of a heart.
 
 Text contrast must meet WCAG AA (4.5:1) against `bg`/`surface`.
 
 ### 3.2 Typography
-**Suez One** for titles, headings and screen headers; **Rubik** for everything else (both Google Fonts, Hebrew + Latin) via `expo-font`. Large headers (28/22/18), body 16, caption 13. The same fonts in both languages so layouts don't jump on language switch.
+
+**Handjet** (pixel letters) for titles, headings, prices, buttons and console names; **IBM Plex Sans Hebrew** for everything else (both Google Fonts, Hebrew + Latin) via `expo-font`. Large headers (36/29/24, Handjet is narrow), body 16, caption 13. The same fonts in both languages so layouts don't jump on language switch.
 
 ### 3.3 Layout
-Card-based feeds; game cards are rounded and cover-art-first. A card shows the owner's first photo when the listing has photos (with the **"Real photos"** badge), otherwise the IGDB cover (`t_cover_big` / `t_720p`). Also: platform chip, condition, "Trade" and/or price badge, area and distance (area level, ~1 km). Every list has a loading skeleton, a helpful empty state (§6 W4) and an error state with retry.
+
+Card-based feeds; game slots are framed, rounded and cover-art-first. A card shows the owner's first photo when the listing has photos (with the **"Real photos"** badge), otherwise the IGDB cover (`t_cover_big` / `t_720p`). Also: console name, condition, "Trade" and/or price badge, area and distance (area level, ~1 km). Every list has a loading skeleton, a helpful empty state (§6 W4) and an error state with retry.
 
 **Adaptive listing grid (issue #57).** Listing feeds (search results, "New near you", "Has games you want" full lists) use one shared `ListingGrid` with a density of **1, 2 or 3 tiles per row, default 2** (Marketplace style: more games per screen).
+
 - **Pinch** out for bigger tiles (fewer columns), pinch in for more tiles: one step per gesture, animated, keeping the scroll position.
 - A **visible layout toggle** (1/2/3 icon button) sits at the top of each feed, because pinch alone is hard to discover and not usable by everyone.
 - The choice is **remembered per user**: on the device first, synced to the profile once profiles exist.
 - **Tile content adapts to density:**
 
-| Density | Tile shows |
-|---|---|
-| 1 per row | Full card: cover/photo, title, platform chip, condition, distance, badges, price/"Trade" |
-| 2 per row | Cover, title (max 2 lines), platform chip, price or "Trade", "Real photos" badge |
-| 3 per row | Cover with a platform color strip and price/"Trade" badge; title read by screen readers |
+| Density   | Tile shows                                                                                    |
+| --------- | --------------------------------------------------------------------------------------------- |
+| 1 per row | Cover/photo, title, condition, distance, area, "Real photos", price/"Trade", console          |
+| 2 per row | Cover, title (1 line), price or "Trade", console, condition and distance, "Real photos" badge |
+| 3 per row | Cover and price/"Trade"; title read by screen readers                                         |
 
 - Columns fill start → end (mirrors in RTL); works with the hide-on-scroll tab bar (§3.4).
 - Horizontal Home carousels keep fixed-size cards; the grid applies to vertical feeds.
 
 ### 3.4 Bottom tab bar (hide-on-scroll)
+
 Custom tab bar, 5 destinations, center `+` elevated. Scrolling **down** past a 10px threshold slides it out (translateY, ~200ms); **any** upward scroll brings it back immediately. Always visible when: content is shorter than the screen, scroll is at top, keyboard is closed after input, or a screen opts out. Implemented with a shared Reanimated scroll value exposed by a `useHideOnScroll()` hook that feed screens attach to their `FlatList`/`ScrollView`. Respect safe-area insets.
 
 ### 3.5 Localization & RTL (strict)
+
 - Every user-facing string is an i18n key in `en.json` **and** `he.json`. Keys are namespaced by feature (`offers.cash.label`). A CI check fails if a key is missing from either file.
 - Default language = device language if Hebrew, else English. User can change it in Profile Setup and Settings.
 - **RN mechanics:** layout direction in React Native is set via `I18nManager.forceRTL()` and **only takes effect after an app reload**. On language change: save preference → `I18nManager.allowRTL(true); I18nManager.forceRTL(isHebrew)` → `Updates.reloadAsync()` (expo-updates). Show a short "Applying language…" state. Enable RTL support in the Expo app config (expo-localization plugin `supportsRTL`).
@@ -134,6 +147,7 @@ Custom tab bar, 5 destinations, center `+` elevated. Scrolling **down** past a 1
 - Prices formatted with `Intl.NumberFormat(locale, { style: 'currency', currency: 'ILS' })`.
 
 ### 3.6 Errors
+
 A shared `<ErrorState>` / toast component in the dark theme. Every async call shows a localized, human message (mapped from typed error codes, never raw API messages) and a retry where it makes sense. A root React error boundary catches render crashes.
 
 ---
@@ -142,7 +156,7 @@ A shared `<ErrorState>` / toast component in the dark theme. Every async call sh
 
 1. **The client never talks to IGDB, Algolia admin or other third-party APIs with secrets.** Those calls go through Cloud Functions. The client reads Algolia only with a search-only key.
 2. **Secrets live in Firebase Secret Manager** (`defineSecret`), never in the app bundle. Anything in the app's `.env` prefixed `EXPO_PUBLIC_` is **public**. A `.env.example` lists every variable with a comment.
-3. **The server owns state.** Clients may create listings, messages and offer *requests*; only Cloud Functions change offer status, deal status, listing reservation, ratings aggregates, trade counts and match/alert data. Enforced by Firestore Security Rules + rules tests.
+3. **The server owns state.** Clients may create listings, messages and offer _requests_; only Cloud Functions change offer status, deal status, listing reservation, ratings aggregates, trade counts and match/alert data. Enforced by Firestore Security Rules + rules tests.
 4. **Money is integer agorot** (`amountAgorot: number`, 100 = ₪1), even though the MVP only records agreed amounts. Never floats.
 5. **All timestamps are Firestore server timestamps.**
 6. **State machines are explicit** (§7) and defined once in `packages/shared`; any transition not in the table is rejected.
@@ -153,6 +167,7 @@ A shared `<ErrorState>` / toast component in the dark theme. Every async call sh
 ## 5. External Integrations
 
 ### 5.1 IGDB (Twitch) — game catalog
+
 - **Auth:** Twitch `client_credentials` → app access token (~60-day expiry). Cache the token in Firestore `system/igdbToken` (server-only) and refresh on 401 or near expiry.
 - **Rate limit:** 4 requests/second; queue requests in the sync job.
 - **Catalog sync (scheduled function, nightly + on-demand admin trigger):** pull games for the target platforms, main games only (exclude DLC, bundles, mods; use IGDB's game type field). Platform IDs: PS4 `48`, PS5 `167`, Switch `130`, Switch 2 `508`, Xbox One `49`, Xbox Series X|S `169`. A console added later is loaded whole on the next nightly run, without reloading the rest. Store `games/{igdbId}` (title, slug, platforms, cover image id, first release date, genres, alternative names, **similar games** for suggestions) and push to the Algolia `games` index.
@@ -164,6 +179,7 @@ A shared `<ErrorState>` / toast component in the dark theme. Every async call sh
   4. Always allow falling back to manual search. Free-text titles are **not** allowed.
 
 ### 5.2 Algolia
+
 Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (only `active` listings, with `_geoloc` at area level (~1 km), platform, condition, trade/sale, price, `hasPhotos`). Ranking boosts `hasPhotos` and recency. The app queries with a search-only key.
 
 ---
@@ -171,18 +187,21 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 ## 6. MVP Workflows & Acceptance Criteria
 
 ### W1 — Guest browsing, sign-in on action & trust
-*As a visitor, I see everything. I sign in with one tap when I want to save something, and verify my phone once before I trade.*
+
+_As a visitor, I see everything. I sign in with one tap when I want to save something, and verify my phone once before I trade._
 
 **Guest first (owner decisions, 2026-10-21 and 2026-10-24).** The app opens straight to the tabs; nobody has to sign in to look around.
+
 - **Open to guests, with nothing hidden:** Home, Search, and game pages with everything a listing holds (cover and photos, condition, case, notes, trade/price, area and distance, the owner's username and trust signals), plus sharing. Signing in never reveals more listing information; it only unlocks actions.
 - **Needs an account (any sign-in method):** add to the want list, "notify me" alerts, Inbox, and the user's own profile data.
 - **Needs a verified phone, once per account:** make an offer, ask a question or send a message, and add a listing (+). Users who signed in with their phone are already verified. Users who signed in with Google, Facebook or Discord verify their phone the first time they do one of these, inside the same sheet, and are never asked again.
-- **Sign in at the moment of intent, never a locked page.** A protected action opens a **sign-in sheet** (modal) with a reason tied to the action, e.g. *"Sign in to send your offer"*. When the sheet is done, it closes and **the original action continues** (the offer composer opens, the game is added to the want list, the Add flow starts…).
+- **Sign in at the moment of intent, never a locked page.** A protected action opens a **sign-in sheet** (modal) with a reason tied to the action, e.g. _"Sign in to send your offer"_. When the sheet is done, it closes and **the original action continues** (the offer composer opens, the game is added to the want list, the Add flow starts…).
 - **Tab bar is identical for everyone.**
   - **+ (Add)** opens the sheet for guests and for users without a verified phone, then continues to the Add flow. **Inbox** opens the sheet for guests.
   - **Profile** is useful for guests too: a **"Join WeLoot"** card plus language, support and terms; signed-in users get their full profile.
 
 **The sign-in sheet**
+
 - **Methods:** "Continue with Google", "Continue with Facebook", "Continue with Discord" and "Continue with phone".
   - Google and Facebook are Firebase Auth providers (Google via the native Google Sign-In SDK; Facebook via browser OAuth).
   - Discord isn't a Firebase provider: the app runs Discord OAuth (PKCE) in the browser, and a Cloud Function exchanges the code, reads the Discord profile and returns a Firebase custom token (uid `discord:<id>`).
@@ -200,24 +219,31 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 **Browsing location.** Distances on Home and Search are measured from a browsing location: the device location (with permission, rounded to ~1 km) or a city picked from the CBS locality list, shown as a chip (e.g. "Near: Haifa"). It's kept on the device, works for guests, and signed-in users can also pick one of their saved addresses.
 
 ### W2 — Add Game (listing) — fast by default
-*As a gamer, I list a game in seconds, and can add real photos to get more offers.*
+
+_As a gamer, I list a game in seconds, and can add real photos to get more offers._
+
 1. **Identify:** search only at launch (owner decision, 2026-12-30). Barcode scanning (§5.1 flow) is built but off; `EXPO_PUBLIC_BARCODE_SCANNING=true` turns it on. Search uses Algolia `games`, filtered by platform. User must pick the exact platform.
 2. **Location (saved addresses, like Wolt):** the first post asks for an address: "Use my current location" (device GPS with on-device reverse geocoding) or type an address (on-device geocoding), with a label (Home, Work or a custom name). Saved addresses are offered on later posts; new ones can be added at any time and managed in Settings.
    - **Privacy (owner decision, 2026-10-24): an exact address never leaves the owner's private data** (`users/{uid}/locations`). The listing stores only an area-level location: the locality name and code, and coordinates snapped to a ~1 km grid. Others see e.g. "Ramat Gan · ~3 km"; the exact meeting spot is agreed in chat.
 3. **Details:** condition (`new_sealed`, `like_new`, `good`, `acceptable`), includes original case (bool), notes (≤300 chars), availability: For Trade and/or For Sale; asking price (required if For Sale, ₪10–₪1,000, informational — paid outside the app).
 4. **Photos (optional):** up to 6, taken in-app or from the gallery. Client compresses to ≤1600px long edge, JPEG ~0.8, and **strips EXIF/GPS**. Uploaded to `listings/{listingId}/{n}.jpg` in Storage (owner-only writes, images only, ≤5MB). Listings with ≥1 photo get the **"Real photos"** badge and a ranking boost. After publishing without photos, show one nudge: "Add a photo of your disc to get more offers".
+
 - **Quick Add:** the whole flow is reusable as a modal that returns the new listing (used from the offer composer, W5).
 - AC: can't publish without game + platform + location + condition + at least one of trade/sale; listings never contain the exact address. Publishing takes under ~15 seconds with barcode and no photos. `game_listed` event (with `hasPhotos`). Listing appears in search within ~10s.
 
 ### W3 — Want List & Matches
-*As a collector, I see people who have what I want and want what I have.*
+
+_As a collector, I see people who have what I want and want what I have._
+
 - Users add games to their Want List from search results, a game page, or an empty search (W4) (game + optional platform).
-- **Perfect Match** = user B has an *active* listing for a game on A's want list **and** A has an *active* listing for a game on B's want list (same platform). **One-way match** = B has something A wants. Computed by Cloud Functions on listing/wantlist writes, stored in `matches/{userId}/items/{otherUserId}` with listing IDs and a score (more mutual games + shorter distance + photos = higher).
+- **Perfect Match** = user B has an _active_ listing for a game on A's want list **and** A has an _active_ listing for a game on B's want list (same platform). **One-way match** = B has something A wants. Computed by Cloud Functions on listing/wantlist writes, stored in `matches/{userId}/items/{otherUserId}` with listing IDs and a score (more mutual games + shorter distance + photos = higher).
 - Home: carousels **Perfect Matches**, **Has games you want**, **New near you**, plus **"Wanted near you"** (real counts of nearby users who want games the user owns, e.g. "4 people near you want Zelda TOTK"). Below them, up to six rows by category: consoles, genres, up to ₪100, new and sealed (owner, 2026-12-30); guests see these too. "Hot" and "trending" rows wait for real demand data (§1.2). "See all" on a carousel opens the full list in the adaptive listing grid (§3.3).
 - Exclude everywhere: own listings, blocked users, listings not `active`.
 
 ### W4 — Search & never a dead end
-*As a gamer, I search for a game and always get something useful.*
+
+_As a gamer, I search for a game and always get something useful._
+
 - Search tab: Algolia `listings`; filters: platform, genre, games on the user's want list, trade/sale, condition, price range, distance (area-level geo, from the browsing location). Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
 - Instant results with skeletons while loading; recent searches and popular games when the query is empty.
 - **When nothing matches**, show in order (all real data):
@@ -229,7 +255,9 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 - AC: zero-result searches log `search_no_results`; every empty state has at least one action.
 
 ### W5 — Conversations & Offers
-*As a gamer, I start a deal with a concrete offer, or just ask a question first.*
+
+_As a gamer, I start a deal with a concrete offer, or just ask a question first._
+
 - **Openers on a game page** (only while the viewer has no conversation with that owner about that listing): primary **"Make an offer"** and secondary **"Ask a question"**. Either one creates the conversation. Once it exists, both are replaced by **"Open chat"**.
 - **One conversation per (listing, interested user)**; the listing owner sees it in the Inbox.
 - **Free chat:** realtime text messages. System messages for every offer/deal change. A "safety tips" card appears when a deal is agreed (W6).
@@ -244,11 +272,13 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 - AC: `conversation_started` (with `opener: offer|question`), `offer_sent`, `offer_countered`, `offer_accepted` events; rules prevent anyone but the two participants from reading or writing the conversation.
 
 ### W6 — Deal, meetup & closing the swap
-*As an owner, I close my listing the moment I've swapped it. As a trader, a confirmed trade builds my reputation.*
+
+_As an owner, I close my listing the moment I've swapped it. As a trader, a confirmed trade builds my reputation._
 
 Closing a swap has two separate jobs with different rules (owner decision, 2026-10-20):
 
 **1. Listing accuracy: the owner decides alone, immediately.**
+
 - On any own listing (active, paused or reserved) the owner taps **"Swapped"** (or **"Sold"** for a sale) and answers **"Who with?"**:
   - the counterpart of an accepted deal on that listing (suggested first);
   - people they recently chatted with about that listing (last 30 days);
@@ -257,34 +287,41 @@ Closing a swap has two separate jobs with different rules (owner decision, 2026-
 - "Outside WeLoot" closes the listing without a deal (`closedWith: outside`); it's tracked for analytics (`listing_closed_outside`).
 
 **2. Trust (trade count and ratings): both people must confirm.**
-- Choosing a WeLoot user records the owner's confirmation on their deal (it's created if there was no accepted offer yet, e.g. they agreed in chat), and the other person gets a one-tap prompt (push + chat banner): *"Did you swap {game} with {owner}?"* → **Yes / No**.
+
+- Choosing a WeLoot user records the owner's confirmation on their deal (it's created if there was no accepted offer yet, e.g. they agreed in chat), and the other person gets a one-tap prompt (push + chat banner): _"Did you swap {game} with {owner}?"_ → **Yes / No**.
 - **Yes** → deal `completed`: the trade counts for both (`completedTrades` +1) and both are asked to rate each other (W9). Ratings exist **only** for completed deals.
 - **No answer within 7 days** (reminders on day 1 and 3) → deal `unconfirmed`: no trade count, no ratings. Listings are unaffected (already closed by their owners).
 - **"No, it didn't happen"** → deal `disputed`, a report is opened for support (W9). Support resolves it to `completed` or `cancelled`.
 - Either side may confirm first: in a game-for-game swap each owner closes their own listing, and the second owner's "Swapped" doubles as the other confirmation.
 
 **Around the meetup**
+
 - After an offer is accepted the chat header shows the **deal summary** (games, cash, status) and actions **"Swapped"** and **"Cancel deal"**.
 - **Safety tips card** (shown once per deal, both languages): meet in a public place, check the disc/cartridge before swapping, prefer Bit over carrying cash, never pay in advance to someone you haven't met, report anything suspicious.
-- **Swap reminder:** 2 days after acceptance, if nobody has closed it, both get *"Did the swap happen?"* with Swapped / Not yet / Cancel.
+- **Swap reminder:** 2 days after acceptance, if nobody has closed it, both get _"Did the swap happen?"_ with Swapped / Not yet / Cancel.
 - **Cancel deal** (before anyone confirmed, either side, reason required) → reserved listings back to `active`; repeated cancellations are visible to support.
 - AC: a listing closes on its owner's action alone; trade counts and ratings require both confirmations; `listing_closed`, `listing_closed_outside`, `deal_confirmed`, `deal_completed`, `deal_cancelled`, `deal_disputed` events.
 
 ### W7 — Share to WhatsApp / Facebook
-*As a gamer, I share my listing or want list to my gaming groups.*
+
+_As a gamer, I share my listing or want list to my gaming groups._
+
 - Share button on own listings, any game page, and the want list. Uses the native share sheet with localized text + a link `https://<hosting-domain>/l/{listingId}` (Firebase Hosting [OPEN-12]).
 - The landing page shows the game cover, title, platform and condition (no personal data beyond username and area) and buttons "Open in WeLoot" / "Get the app" (store links; before store release: a "coming soon" message).
 - In the app, opening the link (Android App Links / iOS Universal Links via Expo Router) goes straight to the game page.
 - AC: `listing_shared` event; landing pages never expose phone numbers, exact location or photos of a removed listing.
 
 ### W8 — Alerts ("Notify me")
-*As a collector, the app tells me when a game I want shows up.*
+
+_As a collector, the app tells me when a game I want shows up._
+
 - Saved searches from W4 and every want-list item act as alerts. A Cloud Function on new/reactivated listings finds matching alerts (game + platform, within the user's radius) and sends a push: "Zelda TOTK (Switch) was just listed in Ramat Gan".
 - Rate limits: max 1 push per alert per 6 hours, max 5 alert pushes per user per day; the rest go to an in-app "New for you" list.
 - Users manage alerts in Profile → Alerts.
 - AC: `alert_created`, `alert_notified`, `alert_opened` events.
 
 ### W9 — Ratings, Reporting & Safety (required for App Store/Play approval of user-generated content)
+
 - After a completed deal each party rates the other (1–5 + optional comment). `users.ratingAvg` / `ratingCount` / `completedTrades` updated by a function. Profiles show these plus account age as **trust signals**.
 - **Report** a user, listing or message (reason + details); **block** a user (blocked users can't see each other's listings or message each other). Reports land in `reports` for manual review in the console; support contact via WhatsApp/email link.
 - Delete account (Settings): required by both stores. Deletes/anonymizes personal data, cancels open offers and deals.
@@ -294,6 +331,7 @@ Closing a swap has two separate jobs with different rules (owner decision, 2026-
 ## 7. State Machines (implement in `packages/shared`, enforce in Functions)
 
 **Listing** (owner-controlled closing, W6):
+
 ```
 draft ──publish──▶ active ⇄ paused                    (pause / resume, owner)
 active ──reserve──▶ reserved                           (an offer including it is accepted, system)
@@ -302,9 +340,11 @@ active | paused | reserved ──closeTraded──▶ traded     (owner taps "Sw
 active | paused | reserved ──closeSold────▶ sold       (owner taps "Sold")
 draft | active | paused ──remove──▶ removed            (owner)
 ```
+
 `traded`, `sold` and `removed` are final; to offer the game again the owner lists it anew.
 
 **Offer** (one pending per conversation):
+
 ```
 pending ──accept────▶ accepted     (creates the deal)
 pending ──decline───▶ declined
@@ -315,6 +355,7 @@ pending ──listing reserved elsewhere / removed──▶ declined (system)
 ```
 
 **Deal** (at most one active per conversation; `fulfillmentMethod: 'in_person'`). Its status only affects trust (trade counts, ratings); listings are closed by their owners (W6).
+
 ```
 agreed ──first confirm──▶ awaiting_confirmation ──second confirm──▶ completed
    (a deal created by an owner's "Swapped" without an accepted offer starts in awaiting_confirmation)
@@ -323,6 +364,7 @@ awaiting_confirmation ──7 days without the second confirm──▶ unconfirm
 awaiting_confirmation ──"it didn't happen" (the side asked to confirm)──▶ disputed
 disputed ──ops resolves──▶ completed | cancelled
 ```
+
 Each participant confirms at most once. Only `completed` deals increment `completedTrades` and allow ratings.
 
 ---
@@ -331,25 +373,25 @@ Each participant confirms at most once. Only `completed` deals increment `comple
 
 All docs have `createdAt`, `updatedAt` (server timestamps). `🔒` = server-write only.
 
-| Collection | Key fields |
-|---|---|
-| `users/{uid}` | **Public profile**, readable by everyone incl. guests: `username`, `usernameLower`, `ratingAvg🔒`, `ratingCount🔒`, `completedTrades🔒`, `createdAt`, `updatedAt`, `deletedAt🔒`. The phone number is **not** stored in Firestore; it stays in Firebase Auth. |
-| `users/{uid}/private/settings` | **Owner only:** `firstName`, `lastName`, `email` (lower-case), `marketingOptIn`, `marketingOptInAt?`, `preferredLanguage ('he'\|'en')`, `tosVersion`, `tosAcceptedAt`, `ageConfirmed`, `fcmTokens[]`, `blockedUserIds[]`, `searchRadiusKm` (default 25). Other users never read this doc: conversations get the participants' names from a Cloud Function. |
-| `users/{uid}/locations/{id}` | **Owner only:** saved addresses for posting: `label`, `address`, `lat`, `lng` (exact), `cityId` (CBS code, when known), `areaName`. Never copied to public docs as-is |
-| `usernames/{usernameLower}` | `uid` (uniqueness guard). Written in the same atomic batch as the profile and settings; Security Rules check the three together |
-| `games/{igdbId}` 🔒 | `title`, `slug`, `platformIds[]`, `coverImageId`, `releaseDate`, `genres[]`, `altNames[]`, `similarGameIds[]` |
-| `barcodes/{ean}` 🔒 | `igdbGameId`, `platformId`, `confirmations`, `trusted` |
-| `listings/{id}` | `userId`, `igdbGameId`, `platformId`, denormalized `gameTitle`, `coverImageId`, `condition`, `hasCase`, `notes`, `isForTrade`, `isForSale`, `askingPriceAgorot`, `photoPaths[]`, `hasPhotos🔒`, `status🔒` (after create), `location🔒 {areaName, cityId?, lat, lng, geohash}` (area-level: snapped to a ~1 km grid from the chosen saved address; set by the publish function), `closedWith🔒?` (`{kind: 'deal', userId, conversationId}` or `{kind: 'outside'}`), `closedAt🔒?` |
-| `wantlist/{uid}/items/{igdbGameId_platformId}` | `igdbGameId`, `platformId`, `gameTitle` |
-| `alerts/{uid}/items/{id}` | `igdbGameId`, `platformId?`, `query?`, `radiusKm`, `source ('search'\|'wantlist')`, `lastNotifiedAt🔒` |
-| `matches/{uid}/items/{otherUid}` 🔒 | `theirListingIds[]`, `myListingIds[]`, `perfect`, `score`, `distanceKm` |
-| `conversations/{id}` | `listingId`, `ownerId`, `otherId`, `participants[2]`, `openedWith ('offer'\|'question')`, `lastMessageAt🔒`, `lastMessagePreview🔒`, `unread {uid: n}🔒`, `currentOfferId🔒`, `deal🔒 {status, offerId? (absent when an owner's "Swapped" created the deal), itemsOwner[], itemsOther[], cashAgorot, cashPayerId, confirmedBy[], awaitingSince?, fulfillmentMethod: 'in_person', agreedAt, completedAt?, cancelReason?}` |
-| `conversations/{id}/messages/{id}` | `senderId` (`'system'` for system messages), `type ('text'\|'offer'\|'system'\|'safety_tips')`, `text?`, `offerId?`, `createdAt` |
-| `conversations/{id}/offers/{id}` | `fromUid`, `toUid`, `itemsFrom[]`, `itemsTo[]` (listing IDs), `cashAgorot`, `cashPayerId?`, `note?`, `status🔒`, `supersedesOfferId?`, `expiresAt🔒` (clients create via callable function only) |
-| `ratings/{dealConversationId_raterId}` | `raterId`, `rateeId`, `stars`, `comment` |
-| `reports/{id}` | `reporterId`, `targetType ('user'\|'listing'\|'message'\|'deal')`, `targetId`, `reason`, `details` |
-| `config/{doc}` | admin-edited public settings (`config/app`: min app version, launch regions; `config/limits`: offer expiry, alert limits) |
-| `system/*` 🔒 | provider tokens; denied to all clients |
+| Collection                                     | Key fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users/{uid}`                                  | **Public profile**, readable by everyone incl. guests: `username`, `usernameLower`, `ratingAvg🔒`, `ratingCount🔒`, `completedTrades🔒`, `createdAt`, `updatedAt`, `deletedAt🔒`. The phone number is **not** stored in Firestore; it stays in Firebase Auth.                                                                                                                                                                                                                     |
+| `users/{uid}/private/settings`                 | **Owner only:** `firstName`, `lastName`, `email` (lower-case), `marketingOptIn`, `marketingOptInAt?`, `preferredLanguage ('he'\|'en')`, `tosVersion`, `tosAcceptedAt`, `ageConfirmed`, `fcmTokens[]`, `blockedUserIds[]`, `searchRadiusKm` (default 25). Other users never read this doc: conversations get the participants' names from a Cloud Function.                                                                                                                        |
+| `users/{uid}/locations/{id}`                   | **Owner only:** saved addresses for posting: `label`, `address`, `lat`, `lng` (exact), `cityId` (CBS code, when known), `areaName`. Never copied to public docs as-is                                                                                                                                                                                                                                                                                                             |
+| `usernames/{usernameLower}`                    | `uid` (uniqueness guard). Written in the same atomic batch as the profile and settings; Security Rules check the three together                                                                                                                                                                                                                                                                                                                                                   |
+| `games/{igdbId}` 🔒                            | `title`, `slug`, `platformIds[]`, `coverImageId`, `releaseDate`, `genres[]`, `altNames[]`, `similarGameIds[]`                                                                                                                                                                                                                                                                                                                                                                     |
+| `barcodes/{ean}` 🔒                            | `igdbGameId`, `platformId`, `confirmations`, `trusted`                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `listings/{id}`                                | `userId`, `igdbGameId`, `platformId`, denormalized `gameTitle`, `coverImageId`, `condition`, `hasCase`, `notes`, `isForTrade`, `isForSale`, `askingPriceAgorot`, `photoPaths[]`, `hasPhotos🔒`, `status🔒` (after create), `location🔒 {areaName, cityId?, lat, lng, geohash}` (area-level: snapped to a ~1 km grid from the chosen saved address; set by the publish function), `closedWith🔒?` (`{kind: 'deal', userId, conversationId}` or `{kind: 'outside'}`), `closedAt🔒?` |
+| `wantlist/{uid}/items/{igdbGameId_platformId}` | `igdbGameId`, `platformId`, `gameTitle`                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `alerts/{uid}/items/{id}`                      | `igdbGameId`, `platformId?`, `query?`, `radiusKm`, `source ('search'\|'wantlist')`, `lastNotifiedAt🔒`                                                                                                                                                                                                                                                                                                                                                                            |
+| `matches/{uid}/items/{otherUid}` 🔒            | `theirListingIds[]`, `myListingIds[]`, `perfect`, `score`, `distanceKm`                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `conversations/{id}`                           | `listingId`, `ownerId`, `otherId`, `participants[2]`, `openedWith ('offer'\|'question')`, `lastMessageAt🔒`, `lastMessagePreview🔒`, `unread {uid: n}🔒`, `currentOfferId🔒`, `deal🔒 {status, offerId? (absent when an owner's "Swapped" created the deal), itemsOwner[], itemsOther[], cashAgorot, cashPayerId, confirmedBy[], awaitingSince?, fulfillmentMethod: 'in_person', agreedAt, completedAt?, cancelReason?}`                                                          |
+| `conversations/{id}/messages/{id}`             | `senderId` (`'system'` for system messages), `type ('text'\|'offer'\|'system'\|'safety_tips')`, `text?`, `offerId?`, `createdAt`                                                                                                                                                                                                                                                                                                                                                  |
+| `conversations/{id}/offers/{id}`               | `fromUid`, `toUid`, `itemsFrom[]`, `itemsTo[]` (listing IDs), `cashAgorot`, `cashPayerId?`, `note?`, `status🔒`, `supersedesOfferId?`, `expiresAt🔒` (clients create via callable function only)                                                                                                                                                                                                                                                                                  |
+| `ratings/{dealConversationId_raterId}`         | `raterId`, `rateeId`, `stars`, `comment`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `reports/{id}`                                 | `reporterId`, `targetType ('user'\|'listing'\|'message'\|'deal')`, `targetId`, `reason`, `details`                                                                                                                                                                                                                                                                                                                                                                                |
+| `config/{doc}`                                 | admin-edited public settings (`config/app`: min app version, launch regions; `config/limits`: offer expiry, alert limits)                                                                                                                                                                                                                                                                                                                                                         |
+| `system/*` 🔒                                  | provider tokens; denied to all clients                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 Composite indexes live in `firestore.indexes.json`. Security rules are tested for every collection: **guests (unauthenticated) may read `games` and `active` listings** (W1, browsing); users read public profile fields of others and write only their own permitted fields; conversations, messages and offers are readable only by the two participants; blocked users can't open conversations with each other; all 🔒 fields and collections are client-write denied.
 
@@ -360,6 +402,7 @@ Composite indexes live in `firestore.indexes.json`. Security rules are tested fo
 **A. Start & sign-in:** `Splash` (logo animation while auth state loads) → straight to the tabs. **Sign-in sheet** (modal, opened by protected actions, W1): `Methods` (Google, Facebook, Discord, phone) → for phone: `Phone` (+972, validation) → `Verify` (6-digit code, resend timer 30s) → `ProfileSetup` on first sign-in (username, name, email, opt-in, TOS) → closes and continues the action. Offers, messages and posts by a user without a verified phone open the sheet at `Phone` → `Verify` (links the number to the account).
 
 **B. Tabs (custom hide-on-scroll bar):**
+
 1. `Home`: Perfect Matches, Has games you want, New near you, Wanted near you, New for you (alerts).
 2. `Search`: query + filters, list view, smart empty states (W4).
 3. `Add` (center `+`, sign-in required; guests get the sign-in sheet): `Identify (Scan | Search)` → `Location` (saved addresses / add one) → `Details` → `Photos (optional)` → success (share prompt).
@@ -373,11 +416,13 @@ Composite indexes live in `firestore.indexes.json`. Security rules are tested fo
 ---
 
 ## 10. Notifications (FCM)
+
 Push + in-app badge for: new conversation (offer or question), new message (collapsed per conversation), counter-offer, offer accepted/declined/expired, deal confirmation requested, deal reminders, rating request, alert matches (rate-limited, W8). Text localized server-side using the recipient's `preferredLanguage`.
 
 ---
 
 ## 11. Analytics, Admin, Support
+
 - **Analytics** (`@react-native-firebase/analytics`), events: `sign_in_prompted` (reason), `user_registered`, `game_listed`, `photo_added`, `wantlist_added`, `search_performed`, `search_no_results`, `alert_created`, `alert_notified`, `alert_opened`, `conversation_started`, `offer_sent`, `offer_countered`, `offer_accepted`, `deal_completed`, `deal_cancelled`, `deal_disputed`, `listing_shared`, `listing_closed`, `listing_closed_outside`, `deal_confirmed`, `report_submitted`. No PII in event params (IDs only).
 - **Crash reporting:** Firebase Crashlytics.
 - **Admin:** Firebase console / Rowy only. No admin screens. Ops tasks (review reports, resolve disputed deals, edit `config/*`, ban users) are done there.
@@ -386,6 +431,7 @@ Push + in-app badge for: new conversation (offer or question), new message (coll
 ---
 
 ## 12. Non-Functional Requirements
+
 - **Performance:** cold start < 3s on a mid-range Android; search results < 300ms; feed images via `expo-image` with caching; lists virtualized.
 - **Privacy (Israeli Privacy Protection Law incl. Amendment 13):** data minimization, exact addresses only in the owner's private data and area-level location (~1 km) everywhere else, EXIF stripped, privacy policy in Hebrew, account deletion. Users' phone numbers are never shown to other users; people may share contact details in chat themselves.
 - **Accessibility:** labels on all touchables, dynamic type up to 1.3×, contrast AA, RTL screen reader order.
@@ -395,6 +441,7 @@ Push + in-app badge for: new conversation (offer or question), new message (coll
 ---
 
 ## 13. Environments & Configuration
+
 - `.env.example` (app, public only): `EXPO_PUBLIC_FIREBASE_*`, `EXPO_PUBLIC_ALGOLIA_APP_ID`, `EXPO_PUBLIC_ALGOLIA_SEARCH_KEY`, `EXPO_PUBLIC_SUPPORT_WHATSAPP`, `EXPO_PUBLIC_SUPPORT_EMAIL`, `EXPO_PUBLIC_ENV`, `EXPO_PUBLIC_USE_EMULATORS` (dev only).
 - Functions secrets (Secret Manager), MVP: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `ALGOLIA_ADMIN_KEY`, `UPC_LOOKUP_API_KEY`. Phase 2: Tranzila and DONE credentials (already declared in `functions/src/secrets.ts`, unbound).
 - EAS Build profiles: `development`, `preview` (staging), `production`, one app ID and Firebase project each (README).
@@ -403,16 +450,16 @@ Push + in-app badge for: new conversation (offer or question), new message (coll
 
 ## 14. Open Questions (owner: product/business — the agent must not decide these)
 
-| ID | Question | Default until answered |
-|---|---|---|
-| OPEN-4 | Is WhatsApp OTP a must-have for launch, or is SMS OK? | SMS via Firebase |
-| OPEN-5 | IGDB commercial-use agreement signed? | Apply for IGDB's free partnership before launch; credit shown in the app |
-| OPEN-6 | Which UPC/EAN lookup provider (cost, Israeli barcode coverage)? | Not needed for launch: scanning is off, search by name (owner, 2026-12-30) |
-| OPEN-8 | Policy for fraud in in-person deals (fake/damaged games, no-shows, repeated cancellations): warnings, bans? | Manual review of reports; no automatic bans |
-| OPEN-9 | Minimum age / ID requirements? | 16+; under 18 with a parent's permission (owner, 2026-12-30). Revisit for payments (Phase 2): 18+ |
-| OPEN-10 | Branding assets (logo, final colors, app icon, splash)? | Done (owner, 2026-12-30): battered gold chest with a W lock on dragon red `#7E1622`; sources in `app/assets/brand`. Trademark check still to do before launch |
-| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | All of Israel (owner, 2026-12-30); who lists first is still open; all six platforms supported (Switch 2 is its own console), PS5, Switch and Xbox featured (owner, 2026-12-30) |
-| OPEN-12 | Domain for shared links (`weloot.co.il`?) and store listing timing? | Firebase Hosting default domain for QA and alpha (owner, 2026-12-30); own domain decided before launch |
+| ID      | Question                                                                                                    | Default until answered                                                                                                                                                         |
+| ------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OPEN-4  | Is WhatsApp OTP a must-have for launch, or is SMS OK?                                                       | SMS via Firebase                                                                                                                                                               |
+| OPEN-5  | IGDB commercial-use agreement signed?                                                                       | Apply for IGDB's free partnership before launch; credit shown in the app                                                                                                       |
+| OPEN-6  | Which UPC/EAN lookup provider (cost, Israeli barcode coverage)?                                             | Not needed for launch: scanning is off, search by name (owner, 2026-12-30)                                                                                                     |
+| OPEN-8  | Policy for fraud in in-person deals (fake/damaged games, no-shows, repeated cancellations): warnings, bans? | Manual review of reports; no automatic bans                                                                                                                                    |
+| OPEN-9  | Minimum age / ID requirements?                                                                              | 16+; under 18 with a parent's permission (owner, 2026-12-30). Revisit for payments (Phase 2): 18+                                                                              |
+| OPEN-10 | Branding assets (logo, final colors, app icon, splash)?                                                     | Done (owner, 2026-12-30): battered gold chest with a W lock on dragon red `#7E1622`; sources in `app/assets/brand`. Trademark check still to do before launch                  |
+| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)?                                  | All of Israel (owner, 2026-12-30); who lists first is still open; all six platforms supported (Switch 2 is its own console), PS5, Switch and Xbox featured (owner, 2026-12-30) |
+| OPEN-12 | Domain for shared links (`weloot.co.il`?) and store listing timing?                                         | Firebase Hosting default domain for QA and alpha (owner, 2026-12-30); own domain decided before launch                                                                         |
 
 Phase 2 questions (payments, fees, invoicing, DONE details) are in Appendix A.
 
@@ -423,10 +470,13 @@ Phase 2 questions (payments, fees, invoicing, DONE details) are in Appendix A.
 Kept so Phase 2 can start from the research already done. **Do not build in the MVP.** GitHub issues #28–#35 hold the work, in the "P2" milestones.
 
 ### A.1 Goals
+
 Let users pay a cash top-up or buy a game inside the app with protection (funds held until the buyer has the game), and swap without meeting via DONE smart lockers. Revenue: a platform fee on in-app payments and a locker convenience fee.
 
 ### A.2 DONE Smart Lockers (Locker2Locker API)
+
 Documented in `Done-l2l-API-24042024.docx`. Swagger: `https://l2l-api-test.cleanbox.co.il/swagger/index.html` (test). The Word doc is incomplete; read the Swagger first.
+
 - **Auth:** `POST /api/Login` `{ userName, password }` → `{ token, result }`; JWT ≈ 24h, cache server-side.
 - **Endpoints:** `GET /api/Station` (cache; show `isAlive && isAvailableToEveryOne && emptyLockers > 0`), `POST /api/Station/location?lat=&lng=` (nearest, `distance` unit unconfirmed), `POST /api/Order` (one leg: `externalOrderNumber`, `toStationNumber`, from/to names and 10-digit Israeli mobiles; HTTP 200 with `status:false` is a failure), `POST /api/Order/return/{externalOrderNumber}`.
 - **Status codes:** 3 New (awaiting drop-off), 0 in source locker, 1 picked by driver, 4 in target locker, 5 collected by receiver, 6 cancelled (New orders auto-cancel after 7 days).
@@ -434,6 +484,7 @@ Documented in `Done-l2l-API-24042024.docx`. Swagger: `https://l2l-api-test.clean
 - One order per direction: a trade has two legs, a sale one. Drop-off deadline 72h; inspection window 24h after collection; failure paths (no-show, one-sided drop-off, problem report) refund or return.
 
 ### A.3 Payments — Tranzila
+
 - Tranzila is a card gateway; it doesn't hold funds or pay out to sellers. Holding buyers' money for sellers **may require a license** under Israeli payment-services regulation: legal review first.
 - Hosted payment page in a WebView; card data never touches WeLoot. Only the server-to-server notify callback (verified, idempotent) marks a payment paid.
 - `PaymentProvider` interface: `capture_then_payout` (capture at acceptance, hold in a ledger, manual/batch payouts, refunds via API) or `preauth` (J5; likely too short for locker round trips).
@@ -441,9 +492,10 @@ Documented in `Done-l2l-API-24042024.docx`. Swagger: `https://l2l-api-test.clean
 - Data (Phase 2): `payments`, `payouts`, `payoutAccounts`, `lockerLegs`, `lockerStations`, `events`; deal gains `fulfillmentMethod: 'locker'` and an escrow status (`none | pending | held | released | refunded | disputed`).
 
 ### A.4 Phase 2 open questions
-| ID | Question |
-|---|---|
-| OPEN-1 | Platform fee % (on in-app payments) and locker fee per leg (₪)? Who pays the locker fee? DONE's per-shipment cost? |
+
+| ID     | Question                                                                                                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| OPEN-1 | Platform fee % (on in-app payments) and locker fee per leg (₪)? Who pays the locker fee? DONE's per-shipment cost?                                                                                |
 | OPEN-2 | Legal structure for holding buyer funds (license, a licensed payment facilitator/marketplace provider, or capture-and-manual-payout)? Tranzila terminal type, J5 availability, refund API access. |
-| OPEN-3 | Who issues receipts/tax invoices for WeLoot fees (VAT 18%)? Invoicing provider? |
-| OPEN-7 | DONE: webhook or status polling? Sender drop-off station selectable? How users get drop-off/pick-up codes? `externalOrderNumber` limits? Production credentials and pricing? |
+| OPEN-3 | Who issues receipts/tax invoices for WeLoot fees (VAT 18%)? Invoicing provider?                                                                                                                   |
+| OPEN-7 | DONE: webhook or status polling? Sender drop-off station selectable? How users get drop-off/pick-up codes? `externalOrderNumber` limits? Production credentials and pricing?                      |

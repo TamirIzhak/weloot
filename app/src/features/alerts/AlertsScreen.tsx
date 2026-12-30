@@ -4,7 +4,16 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
-import { Button, Card, Chip, EmptyState, ErrorState, Text, useToast } from '@/components';
+import {
+  Button,
+  Card,
+  Chip,
+  ConsoleName,
+  EmptyState,
+  ErrorState,
+  Text,
+  useToast,
+} from '@/components';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -56,10 +65,7 @@ export function AlertsScreen({ uid }: { uid: string }) {
               </Text>
               <View className="flex-row flex-wrap items-center gap-1.5">
                 {alert.platform ? (
-                  <Chip
-                    platform={PLATFORMS[alert.platform].family}
-                    label={PLATFORMS[alert.platform].label}
-                  />
+                  <ConsoleName label={PLATFORMS[alert.platform].label} />
                 ) : (
                   <Chip label={t('wantlist.anyConsole')} />
                 )}

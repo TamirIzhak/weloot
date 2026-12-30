@@ -44,7 +44,7 @@ export function Carousel({
             hitSlop={8}
             testID={`${testID}-all`}
           >
-            <Text variant="caption" tone="accent" className="font-medium">
+            <Text variant="subheading" tone="accent">
               {t('home.seeAll')}
             </Text>
           </Pressable>
@@ -54,7 +54,7 @@ export function Carousel({
         <View className="flex-row gap-3 px-4" testID={`${testID}-loading`}>
           {SKELETONS.map((i) => (
             // Card-sized (148 wide, cover 3:4 + info), so nothing jumps when the real ones arrive.
-            <Skeleton key={i} className="h-[269px] w-[148px] rounded-card" />
+            <Skeleton key={i} className="h-[277px] w-[148px] rounded-card" />
           ))}
         </View>
       ) : items.length === 0 ? (

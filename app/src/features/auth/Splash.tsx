@@ -34,7 +34,7 @@ export function Splash() {
           style={{ width: 160, height: 160 }}
           accessible={false}
         />
-        <Text variant="title" className="text-[44px] leading-[56px] text-center" tone="accent">
+        <Text variant="title" className="text-[56px] leading-[60px] text-center" tone="accent">
           {APP_NAME}
         </Text>
       </Animated.View>

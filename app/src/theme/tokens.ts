@@ -22,14 +22,8 @@ export type ColorToken =
   | 'warning'
   | 'danger'
   | 'on-primary'
-  | 'on-accent'
-  | 'ps'
-  | 'xbox'
-  | 'nintendo';
+  | 'on-accent';
 
 export const colors = palette.colors;
 export const radius = palette.radius;
 export const fontFamily = palette.fontFamily;
-
-/** Console platforms we support, with their accent color token (PRD §3.1). */
-export type Platform = 'ps' | 'xbox' | 'nintendo';

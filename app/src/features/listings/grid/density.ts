@@ -70,5 +70,5 @@ export function gridLayout(contentWidth: number, density: Density, gap: number) 
 
 /** Full card (1 per row): cover thumbnail beside the details. */
 export const FULL_CARD_HEIGHT = 136;
-/** Under the cover at 2 per row: two title lines and a row of chips. */
-export const TILE_INFO_HEIGHT = 72;
+/** Under the cover at 2 per row: the title, the price and console, and the condition and distance. */
+export const TILE_INFO_HEIGHT = 80;
