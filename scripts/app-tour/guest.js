@@ -90,7 +90,34 @@ module.exports = async function guest() {
     await tap('filter-sort-new');
     await find('search-results');
   });
+  await step('results on a map', async () => {
+    await launch();
+    await tap('home-search');
+    await sleep(1000);
+    hideKeyboard();
+    await press('search-browse-all');
+    await tap('search-map-toggle');
+    await find('results-map');
+    await sleep(12_000); // The map's own tiles load.
+  });
+  await step('games at a place', async () => {
+    await tap(/^map-point-/);
+    await find('map-selection');
+  });
+  await step('back to the list', async () => {
+    await tap('search-list-toggle');
+    await find('search-results');
+  });
+  await step('the icon among the apps', async () => {
+    key(3);
+    await sleep(1500);
+    adb('shell', 'input', 'swipe', '540', '1900', '540', '500', '300');
+    await sleep(2500);
+    adb('shell', 'input', 'text', 'weloot');
+    await sleep(2500);
+  });
   await step('add as a guest', async () => {
+    await launch();
     await tap(/^tab-add/);
     await find('methods-step');
   });
