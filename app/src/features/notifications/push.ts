@@ -39,7 +39,7 @@ async function androidPermission(ask: boolean): Promise<boolean> {
 
 /**
  * Registers this device for pushes. With `ask`, the system permission prompt may appear: it's asked at moments
- * where a push obviously helps (after making an offer, asking a question, or turning on an alert), not at launch.
+ * where a push obviously helps (after listing a game, the first game on the want list, an offer, a question, or an alert), not at launch.
  * Never throws: pushes are a convenience.
  */
 export async function registerForPush(ask: boolean): Promise<boolean> {

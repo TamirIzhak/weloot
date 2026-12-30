@@ -13,6 +13,7 @@ const mockDeleteDoc = jest.fn();
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
 const mockRequireAuth = jest.fn();
+const mockRegisterForPush = jest.fn();
 let mockDocs: { id: string; data: Record<string, unknown> }[] = [];
 let mockCurrentUid: string | undefined = 'me';
 let mockAuthState: unknown = { status: 'signedIn', user: { uid: 'me' } };
@@ -43,6 +44,9 @@ jest.mock('@react-native-firebase/analytics', () => ({
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
 jest.mock('@/features/auth/authGate', () => ({
   useRequireAuth: () => (reason: string, action: () => void) => mockRequireAuth(reason, action),
+}));
+jest.mock('@/features/notifications/push', () => ({
+  registerForPush: (ask: boolean) => mockRegisterForPush(ask),
 }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
@@ -102,6 +106,17 @@ describe('useWantToggle', () => {
       igdb_game_id: 1942,
       platform: 'switch',
     });
+  });
+
+  it('asks for notifications with the first game on the list only', async () => {
+    const want = { igdbGameId: 1942, platform: 'switch' as const, gameTitle: 'The Witcher 3' };
+    const later = await renderHook(() => useWantToggle(), { wrapper: Providers });
+    await act(async () => later.result.current.toggle(want));
+    expect(mockRegisterForPush).not.toHaveBeenCalled();
+    mockDocs = [];
+    const first = await renderHook(() => useWantToggle(), { wrapper: Providers });
+    await act(async () => first.result.current.toggle(want));
+    expect(mockRegisterForPush).toHaveBeenCalledWith(true);
   });
 
   it('removes a wanted game', async () => {
