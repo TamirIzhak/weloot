@@ -37,7 +37,8 @@ jobs:
           ALGOLIA_APP_ID: ${{ vars.ALGOLIA_APP_ID }}
           ALGOLIA_SEARCH_KEY: ${{ vars.ALGOLIA_SEARCH_KEY }}
           DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
-          FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID }}
+          # The dev app's ID is public: it shows in the address of Facebook's own sign-in page.
+          FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '1244394947913648' }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_MAPS_ANDROID_KEY: ${{ vars.GOOGLE_MAPS_ANDROID_KEY }}
           TERMS_URL: ${{ vars.TERMS_URL }}
