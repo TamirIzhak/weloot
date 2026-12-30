@@ -79,13 +79,20 @@ async function scan(data: string) {
 }
 
 describe('IdentifyScreen', () => {
+  it('goes straight to search when scanning is off (the default)', async () => {
+    await render(<IdentifyScreen />);
+    expect(screen.getByTestId('game-search')).toBeTruthy();
+    expect(screen.queryByTestId('mode-scan')).toBeNull();
+    expect(mockScan).toBeUndefined();
+  });
+
   it('matches a known barcode instantly and continues with its platform', async () => {
     mockLookup.mockResolvedValue({
       ean: EAN,
       match: { game: ELDEN_RING, platform: 'ps5', trusted: true },
       suggestions: [],
     });
-    await render(<IdentifyScreen />);
+    await render(<IdentifyScreen scanning />);
     await scan('711719541783'); // UPC-A, normalized to EAN-13
     expect(mockLookup).toHaveBeenCalledWith(EAN);
     expect(screen.getByText('Is this your game?')).toBeTruthy();
@@ -104,14 +111,14 @@ describe('IdentifyScreen', () => {
   });
 
   it('ignores codes that are not valid barcodes', async () => {
-    await render(<IdentifyScreen />);
+    await render(<IdentifyScreen scanning />);
     await scan('hello');
     expect(mockLookup).not.toHaveBeenCalled();
   });
 
   it('offers suggestions for an unknown barcode, then saves the confirmed mapping', async () => {
     mockLookup.mockResolvedValue({ ean: EAN, suggestions: [ELDEN_RING] });
-    await render(<IdentifyScreen />);
+    await render(<IdentifyScreen scanning />);
     await scan(EAN);
     expect(screen.getByText('Which one is it?')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-119133'));
@@ -126,7 +133,7 @@ describe('IdentifyScreen', () => {
 
   it('falls back to search for a barcode nobody knows, and remembers it', async () => {
     mockLookup.mockResolvedValue({ ean: EAN, suggestions: [] });
-    await render(<IdentifyScreen />);
+    await render(<IdentifyScreen scanning />);
     await scan(EAN);
     await fireEvent.press(screen.getByTestId('unknown-search'));
     expect(screen.getByTestId('barcode-unknown')).toBeTruthy();
@@ -138,7 +145,7 @@ describe('IdentifyScreen', () => {
   });
 
   it('identifies by search alone, without touching the barcode table', async () => {
-    await render(<IdentifyScreen />);
+    await render(<IdentifyScreen scanning />);
     await fireEvent.press(screen.getByTestId('mode-search'));
     await act(async () => mockSelectGame?.(ZELDA));
     await fireEvent.press(screen.getByTestId('identify-continue'));
@@ -148,7 +155,7 @@ describe('IdentifyScreen', () => {
 
   it('lets the user retry or search when the lookup fails', async () => {
     mockLookup.mockRejectedValueOnce(new Error('offline'));
-    await render(<IdentifyScreen />);
+    await render(<IdentifyScreen scanning />);
     await scan(EAN);
     expect(screen.getByTestId('barcode-failed')).toBeTruthy();
   });
@@ -156,7 +163,7 @@ describe('IdentifyScreen', () => {
   describe('camera permission', () => {
     it('asks for the camera, with search as an alternative', async () => {
       mockPermission = { granted: false, canAskAgain: true };
-      await render(<IdentifyScreen />);
+      await render(<IdentifyScreen scanning />);
       await fireEvent.press(screen.getByTestId('camera-permission-button'));
       expect(mockRequestPermission).toHaveBeenCalled();
       await fireEvent.press(screen.getByTestId('search-instead'));
@@ -166,7 +173,7 @@ describe('IdentifyScreen', () => {
     it('sends the user to settings when access was refused for good', async () => {
       mockPermission = { granted: false, canAskAgain: false };
       const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
-      await render(<IdentifyScreen />);
+      await render(<IdentifyScreen scanning />);
       expect(screen.getByText('Open settings')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('camera-permission-button'));
       expect(openSettings).toHaveBeenCalled();

@@ -303,6 +303,9 @@ function SupportSection({ uid }: { uid?: string }) {
   );
 }
 
+/** IGDB asks commercial users for a visible credit (PRD §5.1). */
+const IGDB_URL = 'https://www.igdb.com';
+
 function LegalSection() {
   const { t } = useTranslation();
   const language = currentLanguage();
@@ -326,6 +329,12 @@ function LegalSection() {
         disabled={!privacy}
         onPress={privacy ? () => void Linking.openURL(privacy) : undefined}
         testID="legal-privacy"
+      />
+      <SettingsRow
+        icon="game-controller-outline"
+        label={t('settings.legal.gameData')}
+        onPress={() => void Linking.openURL(IGDB_URL)}
+        testID="legal-igdb"
       />
     </SettingsSection>
   );
