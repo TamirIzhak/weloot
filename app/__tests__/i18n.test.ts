@@ -3,11 +3,21 @@ import { I18nManager } from 'react-native';
 import i18n, { currentLanguage, formatPrice, isolate, setLanguage } from '@/i18n';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { check } = require('../scripts/i18n-check') as {
+const { check, missingKeys } = require('../scripts/i18n-check') as {
+  missingKeys: (source: string, locale: object) => string[];
   check: (locales: Record<string, unknown>) => { errors: string[]; keyCount: number };
 };
 
 describe('i18n-check', () => {
+  it('finds keys the code names that have no text', () => {
+    const locale = {
+      game: { add: 'Add', count_one: '1', count_other: '{{count}}', sort: { new: 'New' } },
+    };
+    const source =
+      "t(on ? 'game.onList' : 'game.add'); t('game.count'); t(`game.sort.${s}`); t(`game.by.${s}`)";
+    expect(missingKeys(source, locale)).toEqual(['game.onList', 'game.by.…']);
+  });
+
   it('passes for matching locales', () => {
     const result = check({ en: { a: { b: 'Hi {{name}}' } }, he: { a: { b: 'שלום {{name}}' } } });
     expect(result).toEqual({ errors: [], keyCount: 1 });

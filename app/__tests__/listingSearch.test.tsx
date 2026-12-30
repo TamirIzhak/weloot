@@ -556,6 +556,7 @@ describe('Search tab', () => {
       answer({});
       await searchFor('zelda totk');
       expect(screen.getByText('No one has Zelda: Tears of the Kingdom listed yet')).toBeTruthy();
+      expect(screen.getByText('Add to my stash')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('empty-notify'));
       expect(mockNotifyToggle).toHaveBeenCalledWith({
         igdbGameId: 119388,

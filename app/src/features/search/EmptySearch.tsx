@@ -21,7 +21,7 @@ import { useViewer } from './useViewer';
 
 /**
  * A search that found nothing (PRD W4 "never a dead end", #48), in the PRD's order, real data only: the game with
- * "Add to my want list", titles that may have been meant, the same game on other consoles, how many results wider
+ * "Add to my stash", titles that may have been meant, the same game on other consoles, how many results wider
  * filters would give, similar games that are listed, then anything else that is, nearest first. With nothing listed at
  * all, it suggests games to search for: the screen is never empty.
  */
@@ -117,7 +117,7 @@ export function EmptySearch({
         {game ? (
           <Button
             variant="secondary"
-            label={t(wanted ? 'wantlist.onList' : 'wantlist.addButton')}
+            label={t(wanted ? 'search.empty.inStash' : 'search.empty.toStash')}
             onPress={() =>
               want.toggle({
                 igdbGameId: Number(game.objectID),

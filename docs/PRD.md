@@ -247,7 +247,7 @@ _As a gamer, I search for a game and always get something useful._
 - Search tab: Algolia `listings`; filters on their own screen: several platforms and genres, games on the user's want list, "can be swapped for my game" (people who want one of the user's games and have some to trade; shown only when there are any), only with real photos, trade/buy, condition or better, highest price, distance (area-level geo, from the browsing location). The button there says how many games match (counted in the same search as the results), and set filters show above the results, where a tap takes one off (owner, 2026-12-30). Sorted by nearest (default), newest or cheapest, chosen above the results. **Map** (owner, 2026-12-30): the same results by place on a Google map, at area level (~1 km, never an address); games close together share a marker with their number, and tapping it lists them. Styled in the app, without a map ID, so it stays free. Results in the adaptive listing grid (§3.3: 1–3 per row, default 2, pinch or layout toggle).
 - Instant results with skeletons while loading; recent searches and popular games when the query is empty.
 - **When nothing matches**, show in order (all real data):
-  1. "No one has it yet" plus **"Notify me when it's listed"** (creates a saved search / alert, W8) and **"Add to my want list"**.
+  1. "No one has it yet" plus **"Notify me when it's listed"** (creates a saved search / alert, W8) and **"Add to my stash"**.
   2. The same game on other platforms, if listed.
   3. Similar games that are listed (IGDB similar games / same genre).
   4. Relaxed filters ("12 results if you widen to 50 km").

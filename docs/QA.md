@@ -189,7 +189,7 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 
 ## Smart empty search (#48)
 Run the catalog sync once after this deploys (index settings changed: console counts).
-- [ ] Search a game nobody listed: "No one has <game> listed yet" with Add to my want list (adds on the chosen console filter, or any).
+- [ ] Search a game nobody listed: "No one has <game> listed yet" with "Add to my stash" (adds on the chosen console filter, or any).
 - [ ] Filter by a console where the game isn't listed but it is on another: "Listed on other consoles: PS4 · 3" → tapping switches the filter and shows them.
 - [ ] Similar games that are listed appear as cards (only real listings; none → the row is hidden).
 - [ ] With a small radius: "12 results if you widen to 50 km" (or "anywhere in Israel" past 50 km) → tapping widens it. With filters on: "5 results without filters" → clears them.
