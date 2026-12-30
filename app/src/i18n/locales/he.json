@@ -634,8 +634,7 @@
     },
     "popular": {
       "title": "פופולרי ב־WeLoot",
-      "nearYou": "פופולרי לידך",
-      "game": "{{title}} · {{count}}"
+      "nearYou": "פופולרי לידך"
     },
     "browseAll": "לכל המודעות",
     "browseNearYou": "לכל המודעות לידך",

@@ -21,7 +21,7 @@ import { LocationChip } from '@/features/location/LocationChip';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { WantChest } from '@/features/wantlist/WantChest';
-import { currentLanguage, formatNumber } from '@/i18n';
+import { currentLanguage } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
 
@@ -383,7 +383,6 @@ function Idle({
   onBrowseAll: () => void;
 }) {
   const { t } = useTranslation();
-  const language = currentLanguage();
   const recent = useRecentSearches((s) => s.queries);
   const removeRecent = useRecentSearches((s) => s.remove);
   const clearRecent = useRecentSearches((s) => s.clear);
@@ -439,10 +438,7 @@ function Idle({
             {popular.map((game) => (
               <Chip
                 key={game.title}
-                label={t('search.popular.game', {
-                  title: game.title,
-                  count: formatNumber(game.count, language),
-                })}
+                label={game.title}
                 onPress={() => onSearch(game.title)}
                 testID={`popular-${game.title}`}
               />

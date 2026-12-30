@@ -6,6 +6,7 @@ import {
   listingRecordSchema,
   SEARCH_INDEXES,
   sortListings,
+  titlesContaining,
   type ListingFilters,
   type ListingRecord,
   type ListingSort,
@@ -56,33 +57,68 @@ export const SORTED_RESULTS = 1000;
  */
 const DISTANCE_BAND_METERS = 3000;
 
+/** Shorter text is inside too many titles. */
+const INSIDE_WORDS_MIN = 3;
+/** The most different titles Algolia lists, and the most a filter gets. */
+const LISTED_TITLES = 1000;
+const MATCHED_TITLES = 50;
+
 type Pages = { key: string; hits: ListingRecord[]; total: number; nbPages: number; page: number };
 
-/** One Algolia query for a page of listings. */
+/** A page of listings. */
 async function fetchPage(params: ListingSearchParams, page: number) {
   const client = searchClient();
   if (!client) throw new Error('search not configured');
-  const filters = listingFilters(params.filters);
   const { area, sort = 'near' } = params;
-  const { results } = await client.searchForHits<Record<string, unknown>>({
-    requests: [
-      {
-        indexName: SEARCH_INDEXES.listings,
-        query: params.query.trim(),
-        page,
-        hitsPerPage: sort === 'near' ? (params.perPage ?? LISTINGS_PER_PAGE) : SORTED_RESULTS,
-        ...(filters ? { filters } : {}),
-        ...(area
-          ? {
-              aroundLatLng: `${area.lat}, ${area.lng}`,
-              aroundPrecision: DISTANCE_BAND_METERS,
-              ...(area.radiusKm !== null ? { aroundRadius: area.radiusKm * 1000 } : {}),
-            }
-          : {}),
-      },
-    ],
-  });
-  const result = results[0];
+  const query = params.query.trim();
+  const within = (filters: ListingFilters) => {
+    const value = listingFilters(filters);
+    return {
+      ...(value ? { filters: value } : {}),
+      ...(area
+        ? {
+            aroundLatLng: `${area.lat}, ${area.lng}`,
+            aroundPrecision: DISTANCE_BAND_METERS,
+            ...(area.radiusKm !== null ? { aroundRadius: area.radiusKm * 1000 } : {}),
+          }
+        : {}),
+    };
+  };
+  const search = async (text: string, filters: ListingFilters) => {
+    const { results } = await client.searchForHits<Record<string, unknown>>({
+      requests: [
+        {
+          indexName: SEARCH_INDEXES.listings,
+          query: text,
+          page,
+          hitsPerPage: sort === 'near' ? (params.perPage ?? LISTINGS_PER_PAGE) : SORTED_RESULTS,
+          ...within(filters),
+        },
+      ],
+    });
+    return results[0];
+  };
+
+  let result = await search(query, params.filters);
+  // Algolia matches words from their start. With no match, look inside the listed titles ("rio" in "Mario").
+  if (result?.nbHits === 0 && query.length >= INSIDE_WORDS_MIN) {
+    const { results } = await client.searchForHits<Record<string, unknown>>({
+      requests: [
+        {
+          indexName: SEARCH_INDEXES.listings,
+          query: '',
+          hitsPerPage: 0,
+          facets: ['gameTitle'],
+          maxValuesPerFacet: LISTED_TITLES,
+          ...within(params.filters),
+        },
+      ],
+    });
+    const titles = titlesContaining(Object.keys(results[0]?.facets?.gameTitle ?? {}), query);
+    if (titles.length > 0) {
+      result = await search('', { ...params.filters, titles: titles.slice(0, MATCHED_TITLES) });
+    }
+  }
   const hits = (result?.hits ?? []).flatMap((hit) => {
     const parsed = listingRecordSchema.safeParse(hit);
     return parsed.success ? [parsed.data] : [];

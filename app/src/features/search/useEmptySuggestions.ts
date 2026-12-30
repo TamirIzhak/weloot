@@ -11,6 +11,7 @@ import {
   type ListingFilters,
   type ListingRecord,
   type PlatformKey,
+  meantGame,
   rankGames,
 } from '@weloot/shared';
 
@@ -19,7 +20,7 @@ import type { ListingSearchParams, SearchArea } from './useListingSearch';
 
 /** What an empty search can still offer (PRD W4: "never a dead end"), all from real listings. */
 export type EmptySuggestions = {
-  /** The catalog game the text most likely means (for "Add to my want list" and "Notify me"). */
+  /** The catalog game the text means, when only one fits (for "Add to my want list" and "Notify me"). */
   game: GameRecord | null;
   /** Other catalog games with a similar title, also when some of the words match nothing. */
   didYouMean: string[];
@@ -105,7 +106,7 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
         })
       ).results
     : [];
-  const game = rankGames(toGames(catalog[0]?.hits), text)[0] ?? null;
+  const game = meantGame(rankGames(toGames(catalog[0]?.hits), text), text);
   const typed = text.toLowerCase();
   const didYouMean = [...new Set(rankGames(toGames(catalog[1]?.hits), text).map((g) => g.title))]
     .filter((title) => title !== game?.title && title.toLowerCase() !== typed)

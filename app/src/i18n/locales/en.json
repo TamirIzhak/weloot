@@ -634,8 +634,7 @@
     },
     "popular": {
       "title": "Popular on WeLoot",
-      "nearYou": "Popular near you",
-      "game": "{{title}} · {{count}}"
+      "nearYou": "Popular near you"
     },
     "browseAll": "See all listings",
     "browseNearYou": "See all listings near you",

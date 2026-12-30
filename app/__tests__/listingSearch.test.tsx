@@ -259,8 +259,8 @@ describe('Search tab', () => {
     await act(async () => undefined);
     expect(screen.getByTestId('search-idle')).toBeTruthy();
     expect(screen.getByText('Mario Kart')).toBeTruthy();
-    expect(screen.getByText('FIFA 25 · 5')).toBeTruthy();
-    expect(screen.getByText('Elden Ring · 3')).toBeTruthy();
+    expect(screen.getByText('FIFA 25')).toBeTruthy();
+    expect(screen.getByText('Elden Ring')).toBeTruthy();
     expect(screen.getByText('Popular on WeLoot')).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('popular-Elden Ring'));
@@ -490,6 +490,24 @@ describe('Search tab', () => {
     expect(listingRequests().at(-1)).not.toHaveProperty('aroundRadius');
   });
 
+  it('finds listed games by the middle of a word', async () => {
+    mockSearch.mockImplementation(
+      async ({ requests }: { requests: { facets?: string[]; filters?: string }[] }) => {
+        if (requests[0]!.facets) return facets({ 'Mario Kart 8 Deluxe': 2, 'Elden Ring': 1 });
+        return requests[0]!.filters?.includes('gameTitle')
+          ? page([{ ...RECORD, gameTitle: 'Mario Kart 8 Deluxe' }])
+          : page([]);
+      },
+    );
+    await render(<ListingSearchScreen />);
+    await type('rio');
+    expect(screen.getByText('Mario Kart 8 Deluxe')).toBeTruthy();
+    expect(listingRequests().at(-1)).toMatchObject({
+      query: '',
+      filters: 'gameTitle:"Mario Kart 8 Deluxe"',
+    });
+  });
+
   describe('when nothing matches (#48)', () => {
     const GAME = {
       objectID: '119388',
@@ -515,6 +533,7 @@ describe('Search tab', () => {
       wider?: number;
       unfiltered?: number;
       noGame?: boolean;
+      games?: string[];
       closest?: string[];
       available?: unknown[];
     }) {
@@ -524,6 +543,8 @@ describe('Search tab', () => {
             return {
               hits: (opts.closest ?? []).map((title, i) => ({ ...GAME, objectID: `c${i}`, title })),
             };
+          if (r.indexName === 'games' && opts.games)
+            return { hits: opts.games.map((title, i) => ({ ...GAME, objectID: `g${i}`, title })) };
           if (r.indexName === 'games') return { hits: opts.noGame ? [] : [GAME] };
           if (r.facets?.includes('platform'))
             return { hits: [], facets: { platform: opts.otherPlatforms ?? {} } };
@@ -592,6 +613,16 @@ describe('Search tab', () => {
       expect(mockGameDoc).toHaveBeenCalledWith('games/119388');
       expect(screen.getByText('Similar games that are listed')).toBeTruthy();
       expect(screen.getByText('Breath of the Wild')).toBeTruthy();
+    });
+
+    it("doesn't guess when several games fit", async () => {
+      const games = ['Riot: Civil Unrest', 'Rocket Riot'];
+      answer({ games, closest: games });
+      await searchFor('rio');
+      expect(screen.queryByText(/^No one has/)).toBeNull();
+      expect(screen.queryByTestId('empty-notify')).toBeNull();
+      expect(screen.getByText('Riot: Civil Unrest')).toBeTruthy();
+      expect(screen.getByText('Rocket Riot')).toBeTruthy();
     });
 
     it('suggests close titles, and searches for one', async () => {
