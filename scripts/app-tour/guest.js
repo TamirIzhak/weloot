@@ -1,5 +1,17 @@
 // Everything a guest can do.
-const { adb, back, find, launch, press, scrollTo, search, sleep, step, tap } = require('./phone');
+const {
+  adb,
+  back,
+  find,
+  isOpen,
+  launch,
+  press,
+  scrollTo,
+  search,
+  sleep,
+  step,
+  tap,
+} = require('./phone');
 
 module.exports = async function guest() {
   await step('first start', launch);
@@ -43,12 +55,30 @@ module.exports = async function guest() {
   });
   await step('filters', () => tap('search-filters-toggle'));
   await step('filter by genre', async () => {
-    await press('filter-genre-rpg');
     await press('filter-distance');
+    await press('filter-genres-open');
+    await press('filter-genre-rpg');
+    await press('filter-genre-adventure');
+  });
+  await step('back to all filters', async () => {
+    await tap('genres-back');
+    await press('filter-platform-ps5');
+    await press('filter-platform-switch');
+    await sleep(3000); // The button says how many games match.
   });
   await step('genre results', async () => {
     await press('filters-done');
     await find(/^search-(results|empty)$/);
+  });
+  await step('take a filter off', async () => {
+    await tap('active-filter-platforms');
+    await find(/^search-(results|empty)$/);
+  });
+  await step('newest first', async () => {
+    if (!(await isOpen('search-sort'))) return; // Nothing found: nothing to sort.
+    await tap('search-sort');
+    await tap('filter-sort-new');
+    await find('search-results');
   });
   await step('add as a guest', async () => {
     await tap(/^tab-add/);
