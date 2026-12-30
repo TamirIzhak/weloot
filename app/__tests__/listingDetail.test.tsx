@@ -46,7 +46,15 @@ jest.mock('@/features/safety/reportApi', () => {
   }
   return { ReportError, submitReport: (...args: unknown[]) => mockSubmit(...args) };
 });
+const mockDetails = jest.fn();
+const mockCallDetails = jest.fn();
+jest.mock('@react-native-firebase/app', () => ({ getApp: () => ({}) }));
+jest.mock('@react-native-firebase/functions', () => ({
+  getFunctions: () => ({}),
+  httpsCallable: () => (input: unknown) => mockCallDetails(input),
+}));
 jest.mock('@react-native-firebase/firestore', () => ({
+  getDoc: async (path: string) => ({ data: () => mockDetails(path) }),
   getFirestore: () => ({}),
   doc: (_db: unknown, ...segments: string[]) => segments.join('/'),
   onSnapshot: (...args: unknown[]) => mockOnSnapshot(...args),
@@ -114,6 +122,8 @@ beforeEach(() => {
   mockPhotos = [];
   useBrowsingLocation.setState({ location: null });
   listingDoc(LISTING);
+  mockDetails.mockReturnValue(undefined);
+  mockCallDetails.mockRejectedValue(new Error('offline'));
 });
 
 describe('useListing', () => {
@@ -163,6 +173,41 @@ describe('ListingDetailScreen', () => {
     expect(screen.getByText(/^Tel Aviv/)).toBeTruthy();
     expect(screen.getByTestId('listing-notes').props.children).toBe('Includes the map');
     expect(screen.getByTestId('listing-cover')).toBeTruthy();
+  });
+
+  describe('about the game (#128)', () => {
+    const DETAILS = {
+      ageRating: { system: 'PEGI', label: '16', minAge: 16 },
+      summary: 'Rise, Tarnished. '.repeat(20).trim(),
+    };
+
+    it('shows the age and the description from the saved copy, folded until asked', async () => {
+      mockDetails.mockReturnValue({ ...DETAILS, loadedAt: at(Date.now()) });
+      await renderScreen(<ListingDetailScreen listingId="l1" />);
+      expect(await screen.findByLabelText(/^Age: 16\+ · .*PEGI 16/)).toBeTruthy();
+      expect(mockDetails).toHaveBeenCalledWith('gameDetails/119133');
+      expect(mockCallDetails).not.toHaveBeenCalled();
+      expect(screen.getByText(DETAILS.summary).props.numberOfLines).toBe(4);
+      await fireEvent.press(screen.getByTestId('listing-about-more'));
+      expect(screen.getByText(DETAILS.summary).props.numberOfLines).toBeUndefined();
+      expect(screen.getByText('Read less')).toBeTruthy();
+    });
+
+    it('asks the server the first time, and leaves out what a game does not have', async () => {
+      mockCallDetails.mockResolvedValue({ data: { summary: 'A short one.' } });
+      await renderScreen(<ListingDetailScreen listingId="l1" />);
+      expect(await screen.findByText('A short one.')).toBeTruthy();
+      expect(mockCallDetails).toHaveBeenCalledWith({ igdbGameId: 119133 });
+      expect(screen.queryByTestId('listing-age')).toBeNull();
+      expect(screen.queryByTestId('listing-about-more')).toBeNull();
+    });
+
+    it('shows the page without them when they cannot be loaded', async () => {
+      await renderScreen(<ListingDetailScreen listingId="l1" />);
+      await act(async () => undefined);
+      expect(screen.getByTestId('listing-detail')).toBeTruthy();
+      expect(screen.queryByTestId('listing-about')).toBeNull();
+    });
   });
 
   it('shows the owner’s real trust signals', async () => {

@@ -54,6 +54,13 @@ describe('games (catalog, PRD §5.1)', () => {
     }
   });
 
+  it('lets anyone read about a game, and no one write it (#128)', async () => {
+    for (const db of [guest(), as('alice')]) {
+      await assertSucceeds(getDoc(doc(db, 'gameDetails/119133')));
+      await assertFails(setDoc(doc(db, 'gameDetails/119133'), { summary: 'Fake' }));
+    }
+  });
+
   it('keeps the sync state and IGDB token private', async () => {
     await assertFails(getDoc(doc(as('alice'), 'system/igdbToken')));
     await assertFails(getDoc(doc(guest(), 'system/catalogSync')));
