@@ -4,7 +4,7 @@
 const palette = require('./palette') as {
   colors: Record<ColorToken, string>;
   radius: Record<'card' | 'button' | 'chip', number>;
-  fontFamily: Record<'regular' | 'medium' | 'bold' | 'black', string>;
+  fontFamily: Record<'display' | 'regular' | 'medium' | 'bold' | 'black', string>;
 };
 
 export type ColorToken =

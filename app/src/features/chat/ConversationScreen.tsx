@@ -263,7 +263,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
             <Ionicons
               name="send"
               size={18}
-              color={colors['text-primary']}
+              color={colors['on-primary']}
               style={{ transform: [{ scaleX: currentLanguage() === 'he' ? -1 : 1 }] }}
             />
           </Pressable>

@@ -20,7 +20,14 @@ const LABEL: Record<ButtonVariant, string> = {
   primary: 'text-on-primary',
   secondary: 'text-text-primary',
   ghost: 'text-accent',
-  danger: 'text-on-primary',
+  danger: 'text-bg',
+};
+
+const LOADER: Record<ButtonVariant, string> = {
+  primary: colors['on-primary'],
+  secondary: colors['text-primary'],
+  ghost: colors['text-primary'],
+  danger: colors.bg,
 };
 
 const SIZE: Record<ButtonSize, string> = {
@@ -78,11 +85,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator
           testID={testID ? `${testID}-loading` : undefined}
-          color={
-            variant === 'secondary' || variant === 'ghost'
-              ? colors['text-primary']
-              : colors['on-primary']
-          }
+          color={LOADER[variant]}
         />
       ) : (
         <View className="flex-row items-center gap-2">

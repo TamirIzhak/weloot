@@ -1,21 +1,21 @@
 // Single source of design-token values (PRD §3.1). Plain CommonJS so tailwind.config.js can read it;
-// TypeScript code imports the typed re-export from ./tokens instead. Provisional until branding (OPEN-10).
+// TypeScript code imports the typed re-export from ./tokens instead. Brand: "Dragon's hoard".
 const colors = {
-  bg: '#121212',
-  surface: '#1E1E1E',
-  'surface-raised': '#2A2A2A',
+  bg: '#180E0E',
+  surface: '#261818',
+  'surface-raised': '#352323',
   'text-primary': '#FFFFFF',
-  'text-secondary': '#B3B3B3',
-  'text-muted': '#8A8A8A',
-  border: '#333333',
-  primary: '#7C4DFF',
-  'primary-pressed': '#6A3DE8',
-  accent: '#00E5FF',
+  'text-secondary': '#CFC0BA',
+  'text-muted': '#A8958F',
+  border: '#4A3331',
+  primary: '#F2B840',
+  'primary-pressed': '#D99C2A',
+  accent: '#FFE1A0',
   success: '#22C55E',
-  warning: '#F59E0B',
+  warning: '#FB923C',
   danger: '#EF4444',
-  'on-primary': '#FFFFFF',
-  'on-accent': '#003A40',
+  'on-primary': '#2A0B0E',
+  'on-accent': '#2A0B0E',
   ps: '#0070D1',
   xbox: '#107C10',
   nintendo: '#E60012',
@@ -24,6 +24,8 @@ const colors = {
 const radius = { card: 16, button: 12, chip: 999 };
 
 const fontFamily = {
+  // Titles and headings; one weight only, never combine with font-bold.
+  display: 'SuezOne_400Regular',
   regular: 'Rubik_400Regular',
   medium: 'Rubik_500Medium',
   bold: 'Rubik_700Bold',

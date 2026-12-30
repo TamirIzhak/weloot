@@ -74,12 +74,12 @@ export async function renderListingPage(
 <meta property="og:description" content="${escapeHtml(t.tagline)}">
 ${image ? `<meta property="og:image" content="${escapeHtml(image)}">` : ''}
 <style>
-body{margin:0;background:#121212;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",Rubik,sans-serif}
+body{margin:0;background:#180e0e;color:#f5f5f5;font-family:system-ui,-apple-system,"Segoe UI",Rubik,sans-serif}
 main{max-width:420px;margin:0 auto;padding:24px 16px;display:flex;flex-direction:column;gap:12px}
-img{width:180px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;align-self:center;background:#1e1e1e}
-h1{font-size:22px;margin:8px 0 0}.muted{color:#a0a0a0;font-size:14px}.chip{display:inline-block;background:#2a2a2a;border-radius:999px;padding:4px 10px;font-size:13px}
-a.button{display:block;text-align:center;padding:14px;border-radius:12px;background:#7c4dff;color:#fff;text-decoration:none;font-weight:600}
-a.secondary{background:#2a2a2a}
+img{width:180px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;align-self:center;background:#261818}
+h1{font-size:22px;margin:8px 0 0}.muted{color:#cfc0ba;font-size:14px}.chip{display:inline-block;background:#352323;border-radius:999px;padding:4px 10px;font-size:13px}
+a.button{display:block;text-align:center;padding:14px;border-radius:12px;background:#f2b840;color:#2a0b0e;text-decoration:none;font-weight:600}
+a.secondary{background:#352323;color:#fff}
 </style>
 </head>
 <body><main>${body}

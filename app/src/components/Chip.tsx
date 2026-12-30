@@ -38,7 +38,7 @@ export function Chip({ label, platform, selected = false, onPress, testID, class
       variant="caption"
       className={cn(
         'font-medium',
-        platform || selected ? 'text-on-primary' : 'text-text-secondary',
+        platform ? 'text-text-primary' : selected ? 'text-on-primary' : 'text-text-secondary',
       )}
     >
       {label}

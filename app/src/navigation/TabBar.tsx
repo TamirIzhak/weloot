@@ -125,7 +125,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                   className="absolute -end-2 -top-1 min-w-4 items-center rounded-chip bg-danger px-1"
                   testID="inbox-badge"
                 >
-                  <Text variant="caption" className="text-[10px] font-semibold text-on-primary">
+                  <Text variant="caption" className="text-[10px] font-semibold text-bg">
                     {unread > 99 ? t('tabs.manyUnread') : formatNumber(unread, currentLanguage())}
                   </Text>
                 </View>
