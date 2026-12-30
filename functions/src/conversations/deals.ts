@@ -57,6 +57,7 @@ type ConversationData = {
   ownerId: string;
   otherId: string;
   participants: [string, string];
+  currentOfferId?: string;
   deal?: Deal;
 };
 
@@ -64,17 +65,19 @@ type ConversationData = {
 export const isOpenDeal = (deal: Deal | undefined): boolean =>
   deal?.status === 'agreed' || deal?.status === 'awaiting_confirmation';
 
-function systemMessage(
+export function systemMessage(
   tx: Transaction,
   conversationRef: DocumentReference,
   event: SystemEvent,
   now: Timestamp,
   notify: readonly string[],
+  offerId?: string,
 ) {
   tx.set(conversationRef.collection('messages').doc(), {
     senderId: 'system',
     type: 'system',
     event,
+    ...(offerId ? { offerId } : {}),
     createdAt: now,
   });
   const update: Record<string, unknown> = { lastMessageAt: now, updatedAt: now };

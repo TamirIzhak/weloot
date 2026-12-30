@@ -241,7 +241,7 @@
       "nameHint": "Only people you chat with see your name.",
       "nameInvalid": "Letters only.",
       "marketingOptInHint": "Optional. You can stop them anytime.",
-      "acceptTermsHint": "I’m 16 or older and I accept the Terms of Service and the Privacy Policy."
+      "acceptTermsHint": "I’m 16 or older, and if I’m under 18 I have a parent’s permission. I accept the Terms of Service and the Privacy Policy."
     },
     "finish": {
       "title": "Finish setting up",

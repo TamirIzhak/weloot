@@ -32,7 +32,7 @@ The app should always feel alive and never leave the user at a dead end, **using
 Registration → first listing; listings per user; searches with zero results (and how many become alerts); conversations started per active user (offer vs question); offer → accepted rate; accepted → completed rate; 7-day and 30-day retention; alert → return rate.
 
 ### 1.4 Launch strategy (not code, but shapes priorities)
-Launch where liquidity is easiest: one region first (Gush Dan by default) and the most traded consoles (PS5, Switch, Xbox). Seed real listings with the founding team and gaming-group admins. Every shared listing advertises the app. [OPEN-11]
+Open to all of Israel from day one (owner decision, 2026-12-30): results show distance, so nothing is limited by region. Focus the first promotion on one area and the most traded consoles (PS5, Switch, Xbox), so the app feels alive there first. Seed real listings with the founding team and gaming-group admins. Every shared listing advertises the app. [OPEN-11]
 
 ---
 
@@ -190,7 +190,7 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 - **Phone:** Firebase Auth SMS (Israeli mobiles only, `+972` prefilled), then the 6-digit code (auto-submit, 30 s resend). WhatsApp OTP is **not** supported by Firebase Auth; it is a post-MVP option via a custom-token flow [OPEN-4].
   - For an account created with Google, Facebook or Discord, the verified number is **linked** to the same account (`linkWithCredential`). A number already linked to another account can't be reused; the user is told to sign in with that phone instead.
   - The server and Security Rules treat a user as verified when their ID token carries a `phone_number` claim.
-- **Profile setup** runs inside the sheet right after the first sign-in (#9): username (unique, 3–20 English letters/digits/_, availability shown while typing), first and last name (required, private: shown only to people the user has a conversation with), email (required, private), an **unticked** "Email me news and offers" opt-in (separate consent for promotional messages, stored with its time), and "I'm 16 or older and agree to the Terms and Privacy Policy" (versioned, timestamp stored). Name and email are prefilled from the provider.
+- **Profile setup** runs inside the sheet right after the first sign-in (#9): username (unique, 3–20 English letters/digits/_, availability shown while typing), first and last name (required, private: shown only to people the user has a conversation with), email (required, private), an **unticked** "Email me news and offers" opt-in (separate consent for promotional messages, stored with its time), and "I'm 16 or older (under 18: with a parent's permission) and agree to the Terms and Privacy Policy" (versioned, timestamp stored). Name and email are prefilled from the provider.
   - **No location at sign-up:** an address is asked for only when posting a game (W2); distances while browsing use the browsing location (below).
   - Language isn't asked again: the app's current language is saved, and Settings changes it.
   - The pending action continues only once the profile is complete. A user who closes the sheet during setup stays signed in; their next protected action (or "Finish setting up" on Profile) reopens the sheet at this step.
@@ -408,9 +408,9 @@ Push + in-app badge for: new conversation (offer or question), new message (coll
 | OPEN-5 | IGDB commercial-use agreement signed? | Apply for IGDB's free partnership before launch; credit shown in the app |
 | OPEN-6 | Which UPC/EAN lookup provider (cost, Israeli barcode coverage)? | Not needed for launch: scanning is off, search by name (owner, 2026-12-30) |
 | OPEN-8 | Policy for fraud in in-person deals (fake/damaged games, no-shows, repeated cancellations): warnings, bans? | Manual review of reports; no automatic bans |
-| OPEN-9 | Minimum age / ID requirements? | 16+ checkbox in TOS |
+| OPEN-9 | Minimum age / ID requirements? | 16+; under 18 with a parent's permission (owner, 2026-12-30). Revisit for payments (Phase 2): 18+ |
 | OPEN-10 | Branding assets (logo, final colors, app icon, splash)? | Placeholder tokens §3.1 |
-| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | Gush Dan; all five platforms supported, PS5, Switch and Xbox featured (owner, 2026-12-30) |
+| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | All of Israel (owner, 2026-12-30); who lists first is still open; all five platforms supported, PS5, Switch and Xbox featured (owner, 2026-12-30) |
 | OPEN-12 | Domain for shared links (`weloot.co.il`?) and store listing timing? | Firebase Hosting default domain for QA and alpha (owner, 2026-12-30); own domain decided before launch |
 
 Phase 2 questions (payments, fees, invoicing, DONE details) are in Appendix A.
