@@ -1,3 +1,4 @@
+import { alsoPlaysOn, PLAYS_OLDER } from './consoles';
 import { z } from 'zod';
 
 import { CONDITIONS, PLATFORM_KEYS, type Condition, type PlatformKey } from './enums';
@@ -106,6 +107,8 @@ export const listingRecordSchema = z.object({
   igdbGameId: z.number().int().positive(),
   gameTitle: z.string().min(1),
   platform: z.enum(PLATFORM_KEYS as [PlatformKey, ...PlatformKey[]]),
+  /** Other consoles this copy plays on. */
+  playsOn: z.array(z.enum(PLATFORM_KEYS as [PlatformKey, ...PlatformKey[]])).optional(),
   coverImageId: z.string().optional(),
   genres: z.array(z.string()).default([]),
   condition: z.enum(CONDITIONS),
@@ -127,12 +130,14 @@ export type ListingRecord = z.infer<typeof listingRecordSchema>;
 /** The search record of a listing, or null when it shouldn't be searchable (anything but `active`). */
 export function toListingRecord(id: string, listing: ListingDoc): ListingRecord | null {
   if (listing.status !== 'active') return null;
+  const others = alsoPlaysOn(listing);
   return {
     objectID: id,
     userId: listing.userId,
     igdbGameId: listing.igdbGameId,
     gameTitle: listing.gameTitle,
     platform: listing.platform,
+    ...(others.length > 0 ? { playsOn: others } : {}),
     ...(listing.coverImageId ? { coverImageId: listing.coverImageId } : {}),
     genres: listing.genres,
     condition: listing.condition,
@@ -153,8 +158,10 @@ export function toListingRecord(id: string, listing: ListingDoc): ListingRecord 
 
 /** Search tab filters (PRD W4). A price range only matches listings for sale (trade-only ones have no price). */
 export type ListingFilters = {
-  /** Any of these consoles. */
+  /** Made for any of these consoles. */
   platforms?: readonly PlatformKey[];
+  /** Plays on any of these consoles, whichever it was made for. */
+  playableOn?: readonly PlatformKey[];
   /** Any of these genres. */
   genres?: readonly GenreKey[];
   /** Only these catalog games (the searcher's want list). */
@@ -194,6 +201,16 @@ export function listingFilters(filters: ListingFilters): string {
     parts.push(values.length > 1 ? `(${any})` : any);
   };
   anyOf('platform', filters.platforms);
+  const playable = filters.playableOn ?? [];
+  if (playable.length > 0) {
+    const any = playable.flatMap((key) =>
+      // Only these take another console's copies.
+      PLAYS_OLDER[key] || key === 'xbox_one'
+        ? [`platform:${key}`, `playsOn:${key}`]
+        : [`platform:${key}`],
+    );
+    parts.push(any.length > 1 ? `(${any.join(' OR ')})` : any.join(''));
+  }
   anyOf('genres', filters.genres);
   anyOf('igdbGameId', filters.gameIds);
   anyOf('gameTitle', (filters.titles ?? []).map(quoted));

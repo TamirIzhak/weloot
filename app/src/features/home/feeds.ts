@@ -145,7 +145,7 @@ export function useNewNearYou(platform?: PlatformKey) {
   const search = useListingSearch({
     query: '',
     filters: {
-      ...(platform ? { platforms: [platform] } : {}),
+      ...(platform ? { playableOn: [platform] } : {}),
       listedAfterMs: since,
       excludeUserIds: [...viewer.excludedUserIds].sort(),
     },
@@ -167,7 +167,7 @@ export function useCategoryFeed(category: Category, platform?: PlatformKey) {
     query: '',
     filters: {
       ...CATEGORIES[category],
-      ...(platform ? { platforms: [platform] } : {}),
+      ...(platform ? { playableOn: [platform] } : {}),
       excludeUserIds,
     },
     area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
@@ -202,7 +202,8 @@ export function useHomeListings(platform: PlatformKey | null, shown: ReadonlySet
   if (pending || pool.status === 'loading' || fresh.search.status === 'loading') return null;
 
   const language = currentLanguage();
-  const fits = (hit: ListingRecord) => platform === null || hit.platform === platform;
+  const fits = (hit: ListingRecord) =>
+    platform === null || hit.platform === platform || (hit.playsOn ?? []).includes(platform);
   const around = pool.status === 'ready' ? pool.hits.filter(fits) : [];
   const near = (hit: ListingRecord) => !browsing || distanceKm(browsing, hit._geoloc) <= radiusKm;
   // The newest nearby first, then others the bigger search found (a chosen console may leave few of the first).

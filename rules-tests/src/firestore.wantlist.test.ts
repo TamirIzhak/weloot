@@ -101,6 +101,31 @@ describe('wantlist', () => {
     await assertFails(setDoc(item(db, 'alice', '-1_ps5'), want({ igdbGameId: -1 })));
   });
 
+  it('lets the owner ask for one console’s version only, keeping the game’s place in the list', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const old = {
+        igdbGameId: 119133,
+        gameTitle: 'Elden Ring',
+        createdAt: Timestamp.fromMillis(0),
+      };
+      await setDoc(doc(ctx.firestore(), 'wantlist/alice/items/119133_ps5'), {
+        ...old,
+        platform: 'ps5',
+      });
+      await setDoc(doc(ctx.firestore(), 'wantlist/alice/items/119133_any'), old);
+    });
+    const db = as('alice');
+    await assertSucceeds(updateDoc(item(db, 'alice', '119133_ps5'), { exactConsole: true }));
+    await assertSucceeds(updateDoc(item(db, 'alice', '119133_ps5'), { exactConsole: false }));
+    await assertFails(updateDoc(item(db, 'alice', '119133_ps5'), { exactConsole: 'yes' }));
+    await assertFails(
+      updateDoc(item(db, 'alice', '119133_ps5'), { exactConsole: true, gameTitle: 'X' }),
+    );
+    // Any console: there's no "only this one".
+    await assertFails(updateDoc(item(db, 'alice', '119133_any'), { exactConsole: true }));
+    await assertFails(updateDoc(item(as('bob'), 'alice', '119133_ps5'), { exactConsole: true }));
+  });
+
   it('lets the owner add an item again (replaced whole), but never edit one in part', async () => {
     const db = as('alice');
     await assertSucceeds(setDoc(item(db, 'alice', '119133_ps5'), want()));

@@ -90,6 +90,11 @@ export async function handlePublishListing(
     userId: uid,
     igdbGameId: listing.igdbGameId,
     platform: listing.platform,
+    ...(listing.alsoXboxOne &&
+    listing.platform === 'xbox_series' &&
+    game.data.platforms.includes('xbox_one')
+      ? { alsoXboxOne: true }
+      : {}),
     gameTitle: game.data.title,
     ...(game.data.coverImageId ? { coverImageId: game.data.coverImageId } : {}),
     genres: genreKeys(game.data.genres),

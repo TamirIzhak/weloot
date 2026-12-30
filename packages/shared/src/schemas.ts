@@ -218,6 +218,8 @@ export const listingInputSchema = z
   .object({
     igdbGameId: z.number().int().positive(),
     platform,
+    /** The box of an Xbox Series disc also says Xbox One. */
+    alsoXboxOne: z.boolean().optional(),
     condition: z.enum(CONDITIONS),
     hasCase: z.boolean(),
     notes: z.string().max(300).default(''),
@@ -325,6 +327,8 @@ export const listingSchema = z.object({
   userId: uid,
   igdbGameId: z.number().int().positive(),
   platform,
+  /** An Xbox Series disc that plays on Xbox One too. */
+  alsoXboxOne: z.boolean().optional(),
   gameTitle: z.string().min(1),
   coverImageId: z.string().optional(),
   /** From the catalog when published; listings from before genres existed have none. */
@@ -355,6 +359,8 @@ export type ListingDoc = z.infer<typeof listingSchema>;
 export const wantlistItemSchema = z.object({
   igdbGameId: z.number().int().positive(),
   platform: platform.optional(),
+  /** Only this console's version. Without it, an older console's copy that plays on it will do. */
+  exactConsole: z.boolean().optional(),
   gameTitle: z.string().min(1).max(200),
   createdAt: timestampSchema,
 });

@@ -129,6 +129,18 @@ describe('matching', () => {
     expect(await match('alice', 'bob')).toBeUndefined();
   });
 
+  it('takes an older console’s copy that plays on the wanted one, until only that version will do', async () => {
+    await putWant('alice', ELDEN, 'ps5');
+    await putListing('b1', listingData('bob', ELDEN, { platform: 'ps4' }));
+    expect(await match('alice', 'bob')).toMatchObject({ theirListingIds: ['b1'] });
+
+    const ref = db.doc(`wantlist/alice/items/${ELDEN}_ps5`);
+    const before = (await ref.get()).data();
+    await ref.update({ exactConsole: true });
+    await matchOnWantWrite(db, 'alice', before, (await ref.get()).data());
+    expect(await match('alice', 'bob')).toBeUndefined();
+  });
+
   it('ignores alerts that share the `items` name', async () => {
     await db.doc('alerts/dave/items/x').set({ igdbGameId: ELDEN, radiusKm: 25, source: 'search' });
     await expect(putListing('b1', listingData('bob', ELDEN))).resolves.toBe(0);

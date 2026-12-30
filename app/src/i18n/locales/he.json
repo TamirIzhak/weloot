@@ -71,7 +71,7 @@
       "switch2": "משחקי Nintendo Switch 2",
       "switch": "משחקי Nintendo Switch",
       "bargains": "מציאות עד ₪100",
-      "xboxSeries": "משחקי Xbox Series X|S",
+      "xboxSeries": "משחקי Xbox Series X",
       "sealed": "חדשים באריזה",
       "ps4": "משחקי PS4",
       "xboxOne": "משחקי Xbox One"
@@ -521,7 +521,9 @@
         "condition": "מצב",
         "availability": "החלפה או מכירה",
         "price": "מחיר"
-      }
+      },
+      "alsoXboxOne": "על הקופסה כתוב גם Xbox One",
+      "alsoXboxOneHint": "אז הוא עובד בשתיהן."
     },
     "done": {
       "title": "המשחק שלך פורסם!",
@@ -592,7 +594,8 @@
     },
     "tile": {
       "distance": "~{{km}} ק״מ",
-      "wantsYours": "רוצים את {{title}} שלך"
+      "wantsYours": "רוצים את {{title}} שלך",
+      "worksOn": "עובד ב־{{console}}"
     },
     "detail": {
       "title": "משחק",
@@ -620,7 +623,8 @@
       "distance": "מרחק",
       "genre": "ז׳אנר",
       "orTrade": "או החלפה",
-      "listedOn": "פורסם {{date}}"
+      "listedOn": "פורסם {{date}}",
+      "alsoOn": "עובד גם ב־{{consoles}}"
     }
   },
   "search": {
@@ -668,7 +672,9 @@
       "showNone": "אין כאלה. מה כן יש?",
       "remove": "להסיר סינון: {{filter}}",
       "conditionUp": "{{condition}} ומעלה",
-      "sealed": "חדש"
+      "sealed": "חדש",
+      "olderToo": "גם משחקי {{consoles}} (עובדים גם הם)",
+      "olderTooLabel": "גם משחקים ישנים יותר שעובדים בקונסולה"
     },
     "recent": {
       "title": "חיפושים אחרונים",
@@ -783,7 +789,8 @@
       "full": "רשימת המשאלות מלאה ({{max}} משחקים). הסירו משחק כדי להוסיף אחר."
     },
     "toStash": "לסטאש",
-    "inStash": "בסטאש"
+    "inStash": "בסטאש",
+    "exact": "רק גרסת {{console}}"
   },
   "alerts": {
     "notifyMe": "עדכנו אותי כשיתפרסם",

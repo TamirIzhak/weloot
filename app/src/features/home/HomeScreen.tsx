@@ -17,6 +17,7 @@ import { useRequireAuth } from '@/features/auth/authGate';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { groupOf } from '@/features/inbox/groups';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
+import { fitsConsole, onConsoles } from '@/features/listings/grid/worksOn';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import { useMyListings } from '@/features/listings/myListings';
 import { listingToTile } from '@/features/listings/tileData';
@@ -49,7 +50,10 @@ export function HomeScreen() {
   const { uid } = viewer;
   const hasArea = useBrowsingLocation((s) => s.location !== null);
   const platform = useHomeConsole((s) => s.platform);
-  const fits = (item: ListingTileData) => platform === null || item.platform === platform;
+  const fits = (item: ListingTileData) => platform === null || fitsConsole(item, platform);
+  /** An older console's copy says it works on the one chosen above, or the one it's wanted for. */
+  const told = <T extends ListingTileData>(item: T) =>
+    onConsoles(item, [platform ?? want.wishFor(item.igdbGameId, item.platform)?.platform]);
 
   const perfect = useMatchFeed('perfect', SHELF_SIZE);
   const wanted = useMatchFeed('wanted', SHELF_SIZE);
@@ -115,7 +119,7 @@ export function HomeScreen() {
             {...shelf}
             title={t('home.forYou')}
             // Matches come in a moment; a row that may turn out empty doesn't hold a place meanwhile.
-            items={forYou ?? []}
+            items={(forYou ?? []).map(told)}
             onSeeAll={matchesLeft ? seeAll(matchesLeft) : undefined}
             testID="home-for-you"
           />
@@ -126,7 +130,7 @@ export function HomeScreen() {
       <Shelf
         {...shelf}
         title={t(hasArea ? 'home.new.title' : 'home.new.titleAnywhere')}
-        items={around?.latest ?? null}
+        items={around?.latest.map(told) ?? null}
         onSeeAll={seeAll('new')}
         testID="home-new"
       />
@@ -134,7 +138,7 @@ export function HomeScreen() {
         {...shelf}
         layout="list"
         title={t('home.categories.bargains')}
-        items={around?.bargains ?? []}
+        items={(around?.bargains ?? []).map(told)}
         onSeeAll={seeAll('bargains')}
         testID="home-bargains"
       />

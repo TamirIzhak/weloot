@@ -9,6 +9,7 @@ import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
 
 const mockSetDoc = jest.fn();
+const mockUpdateDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
@@ -32,6 +33,7 @@ jest.mock('@react-native-firebase/firestore', () => ({
     return () => undefined;
   },
   setDoc: (...args: unknown[]) => mockSetDoc(...args),
+  updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
 }));
 jest.mock('@react-native-firebase/auth', () => ({
@@ -79,6 +81,7 @@ beforeEach(() => {
   // A signed-in user goes straight through the gate.
   mockRequireAuth.mockImplementation((_reason: string, action: () => void) => action());
   mockSetDoc.mockResolvedValue(undefined);
+  mockUpdateDoc.mockResolvedValue(undefined);
   mockDeleteDoc.mockResolvedValue(undefined);
 });
 
@@ -86,8 +89,21 @@ describe('useWantToggle', () => {
   it('knows which games are wanted, per console or any', async () => {
     const { result } = await renderHook(() => useWantToggle(), { wrapper: Providers });
     expect(result.current.isWanted(119133, 'ps5')).toBe(true);
-    expect(result.current.isWanted(119133, 'ps4')).toBe(false);
+    // An older console's copy that plays on it will do, not one of another maker.
+    expect(result.current.isWanted(119133, 'ps4')).toBe(true);
+    expect(result.current.isWanted(119133, 'xbox_one')).toBe(false);
     expect(result.current.isWanted(119388)).toBe(true);
+  });
+
+  it('takes the PS5 wish off from a PS4 copy, but not once only the PS5 version will do', async () => {
+    const copy = { igdbGameId: 119133, platform: 'ps4' as const, gameTitle: 'Elden Ring' };
+    const { result } = await renderHook(() => useWantToggle(), { wrapper: Providers });
+    await act(async () => result.current.toggle(copy));
+    expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
+
+    mockDocs = [{ ...ELDEN, data: { ...ELDEN.data, exactConsole: true } }];
+    const exact = await renderHook(() => useWantToggle(), { wrapper: Providers });
+    expect(exact.result.current.isWanted(119133, 'ps4')).toBe(false);
   });
 
   it('adds a game with the server time and logs it, behind the want list sign-in', async () => {
@@ -174,6 +190,15 @@ describe('WantlistScreen', () => {
     await fireEvent.press(screen.getByTestId('want-remove-119133_ps5'));
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));
     expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
+  });
+
+  it('asks about the older console’s version only where there is one', async () => {
+    await renderScreen(<WantlistScreen uid="me" />);
+    await fireEvent(screen.getByTestId('want-exact-119133_ps5'), 'valueChange', true);
+    expect(mockUpdateDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5', {
+      exactConsole: true,
+    });
+    expect(screen.queryByTestId('want-exact-119388_any')).toBeNull();
   });
 
   it('shares the want list as text (#50)', async () => {

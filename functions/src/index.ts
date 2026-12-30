@@ -57,7 +57,11 @@ import {
   type AlgoliaAdmin,
   type AlgoliaSearcher,
 } from './search/gamesIndex';
-import { configureListingsIndex, syncListingRecord } from './search/listingsIndex';
+import {
+  configureListingsIndex,
+  refreshListingsIndex,
+  syncListingRecord,
+} from './search/listingsIndex';
 import {
   ALGOLIA_ADMIN_KEY,
   ALGOLIA_APP_ID,
@@ -135,7 +139,10 @@ async function runCatalogSync(mode: SyncMode) {
   const db = adminDb();
   // Index settings are idempotent; applying them on every run keeps a new Algolia app configured.
   const algolia = algoliaAdmin();
-  if (algolia) await Promise.all([configureGamesIndex(algolia), configureListingsIndex(algolia)]);
+  if (algolia) {
+    await Promise.all([configureGamesIndex(algolia), configureListingsIndex(algolia)]);
+    await refreshListingsIndex(db, algolia);
+  }
   return syncCatalog(createIgdbClient({ fetch, db, clientId, clientSecret }), db, mode);
 }
 

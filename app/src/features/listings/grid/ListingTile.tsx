@@ -30,6 +30,10 @@ export type ListingTileData = {
   askingPriceAgorot?: number;
   areaName?: string;
   distanceKm?: number;
+  /** Other consoles this copy plays on. */
+  playsOn?: PlatformKey[];
+  /** The viewer's console, when this copy is for an older one that plays on it. */
+  worksOn?: PlatformKey | undefined;
   /** The viewer's game this listing's owner wants (a perfect match). */
   wantsYours?: string;
 };
@@ -84,7 +88,7 @@ export function ListingTile({
   accessory?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { amount, distance, wantsYours, all: label } = useListingLabels(item);
+  const { amount, distance, wantsYours, worksOn, all: label } = useListingLabels(item);
 
   const cover = (coverWidth: number) => (
     <View className="flex-1 overflow-hidden bg-surface-raised">
@@ -103,7 +107,7 @@ export function ListingTile({
   );
 
   const platform = <ConsoleName label={PLATFORMS[item.platform].label} className="shrink" />;
-  // Narrow slots: the price always shows whole, and the longest name loses its first word ("Series X|S").
+  // Narrow slots: the price always shows whole, and the longest name loses its first word ("Series X").
   const shortPlatform = (
     <ConsoleName
       label={PLATFORMS[item.platform].label.replace(/^Xbox (?=Series)/, '')}
@@ -143,6 +147,14 @@ export function ListingTile({
       <GameIcon name="photos" size={17} />
     </View>
   ) : null;
+  /** On the picture where there's no room beside the console's name. */
+  const worksSign = worksOn ? (
+    <View className="absolute end-1 top-1.5 rounded-[7px] bg-bg/90 px-1.5 py-0.5">
+      <Text variant="caption" tone="accent" numberOfLines={1} className="text-[12px]">
+        {worksOn}
+      </Text>
+    </View>
+  ) : null;
   // An item slot, as in a game's inventory: one frame around the cover and what it costs.
   const slot = 'overflow-hidden rounded-card border-[3px] border-border bg-surface';
 
@@ -166,7 +178,14 @@ export function ListingTile({
           </View>
           <View className="flex-row items-center justify-between gap-2">
             {price}
-            {platform}
+            <View className="shrink items-end">
+              {worksOn ? (
+                <Text variant="caption" tone="accent" numberOfLines={1}>
+                  {worksOn}
+                </Text>
+              ) : null}
+              {platform}
+            </View>
           </View>
         </View>
       </View>
@@ -176,6 +195,7 @@ export function ListingTile({
       <View className={slot} style={{ height: (width * 4) / 3 + TILE_INFO_HEIGHT }}>
         {cover(width - 6)}
         {photosSign}
+        {worksSign}
         <View className="px-2 pb-1.5 pt-1">
           <Text variant="caption" className="font-medium" numberOfLines={1}>
             {item.gameTitle}
@@ -192,6 +212,7 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 }}>
         {cover(width - 6)}
+        {worksSign}
         <View className="px-1.5 py-0.5">
           {price}
           {item.areaName ? (

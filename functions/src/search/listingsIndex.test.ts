@@ -1,7 +1,8 @@
-import { syncListingRecord } from './listingsIndex';
+import type { Firestore } from 'firebase-admin/firestore';
+import { syncListingRecord, refreshListingsIndex } from './listingsIndex';
 import type { AlgoliaAdmin } from './gamesIndex';
 
-jest.mock('firebase-functions', () => ({ logger: { warn: jest.fn() } }));
+jest.mock('firebase-functions', () => ({ logger: { warn: jest.fn(), info: jest.fn() } }));
 
 const at = (ms: number) => ({ toMillis: () => ms });
 const LISTING = {
@@ -90,5 +91,26 @@ describe('syncListingRecord', () => {
     await syncListingRecord(algolia, 'l1', { ...LISTING, status: 'paused' }, undefined);
     expect(algolia.saveObject).not.toHaveBeenCalled();
     expect(algolia.deleteObject).toHaveBeenCalled();
+  });
+});
+
+describe('refreshListingsIndex', () => {
+  it('saves every active listing again, once per record version', async () => {
+    let version: number | undefined;
+    const db = {
+      doc: () => ({
+        get: async () => ({ get: () => version }),
+        set: async (data: { version: number }) => {
+          version = data.version;
+        },
+      }),
+      collection: () => ({
+        where: () => ({ get: async () => ({ docs: [{ id: 'l1', data: () => LISTING }] }) }),
+      }),
+    } as unknown as Firestore;
+    const algolia = fakeAlgolia();
+    await expect(refreshListingsIndex(db, algolia)).resolves.toBe(1);
+    await expect(refreshListingsIndex(db, algolia)).resolves.toBe(0);
+    expect(algolia.saveObject).toHaveBeenCalledTimes(1);
   });
 });

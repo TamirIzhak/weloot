@@ -87,7 +87,8 @@ service cloud.firestore {
 
       function isWant(d) {
         return d.keys().hasAll(['igdbGameId', 'gameTitle', 'createdAt'])
-          && d.keys().hasOnly(['igdbGameId', 'platform', 'gameTitle', 'createdAt'])
+          && d.keys().hasOnly(['igdbGameId', 'platform', 'exactConsole', 'gameTitle', 'createdAt'])
+          && (!('exactConsole' in d) || (d.exactConsole is bool && 'platform' in d))
           && d.igdbGameId is int && d.igdbGameId > 0
           && ((!('platform' in d) && itemId == string(d.igdbGameId) + '_any')
             || ('platform' in d && itemId == string(d.igdbGameId) + '_' + d.platform
@@ -98,6 +99,11 @@ service cloud.firestore {
 
       allow read: if signedInAs(uid);
       allow create, update: if signedInAs(uid) && isWant(request.resource.data);
+      // "Only this console's version", without moving the game to the top of the list.
+      allow update: if signedInAs(uid)
+        && resource.data.keys().hasAll(['platform'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['exactConsole'])
+        && request.resource.data.exactConsole is bool;
       allow delete: if signedInAs(uid);
     }
 

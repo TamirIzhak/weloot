@@ -98,6 +98,16 @@ describe('wantedNearYou', () => {
     await expect(ask()).resolves.toEqual({ games: [] });
   });
 
+  it('counts people whose newer console plays the copy, once the box says so for Xbox', async () => {
+    await listing('m1', 'me', ELDEN);
+    await db.doc('listings/m1').update({ platform: 'xbox_series', alsoXboxOne: true });
+    await wants('a', ELDEN, 'xbox_one');
+    await home('a', TEL_AVIV);
+    await expect(ask()).resolves.toEqual({
+      games: [{ igdbGameId: ELDEN, gameTitle: 'Elden Ring', platform: 'xbox_series', count: 1 }],
+    });
+  });
+
   it('never counts with a tiny radius (5 km minimum, areas snapped)', async () => {
     await listing('m1', 'me', ELDEN);
     await wants('a', ELDEN);

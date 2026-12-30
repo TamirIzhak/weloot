@@ -34,7 +34,8 @@ async function wantsOf(tx: Transaction, db: Firestore, uid: string): Promise<Mat
     return [
       {
         igdbGameId: parsed.data.igdbGameId,
-        ...(parsed.data.platform ? { platform: parsed.data.platform } : {}),
+        platform: parsed.data.platform,
+        exactConsole: parsed.data.exactConsole,
       },
     ];
   });
@@ -57,6 +58,8 @@ async function activeListingsOf(
         id: d.id,
         igdbGameId: l.igdbGameId,
         platform: l.platform,
+        gameTitle: l.gameTitle,
+        alsoXboxOne: l.alsoXboxOne,
         hasPhotos: l.hasPhotos,
         isForTrade: l.isForTrade,
         lat: l.location.lat,
@@ -185,6 +188,7 @@ function matchKey(data: unknown): string | null {
   return JSON.stringify([
     l.igdbGameId,
     l.platform,
+    l.alsoXboxOne ?? false,
     l.hasPhotos,
     l.isForTrade,
     l.location.lat,

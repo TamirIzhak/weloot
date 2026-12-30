@@ -9,6 +9,7 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
 } from '@react-native-firebase/firestore';
 import { useEffect, useState } from 'react';
 
@@ -64,6 +65,11 @@ export async function addWant(uid: string, want: NewWant): Promise<void> {
   } catch {
     // Analytics never blocks the change.
   }
+}
+
+/** Whether an older console's copy, one that plays on this console, will do. */
+export function setExactConsole(uid: string, id: string, exactConsole: boolean): Promise<void> {
+  return updateDoc(doc(items(uid), id), { exactConsole });
 }
 
 export function removeWant(uid: string, id: string): Promise<void> {

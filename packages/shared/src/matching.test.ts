@@ -26,6 +26,20 @@ describe('wantsListing', () => {
     expect(wantsListing({ igdbGameId: ELDEN, platform: 'ps4' }, listing('l', ELDEN))).toBe(false);
     expect(wantsListing({ igdbGameId: ZELDA }, listing('l', ELDEN))).toBe(false);
   });
+
+  it('takes an older console’s copy that plays on the wanted one, unless only that version will do', () => {
+    const ps4 = listing('l', ELDEN, { platform: 'ps4' });
+    expect(wantsListing({ igdbGameId: ELDEN, platform: 'ps5' }, ps4)).toBe(true);
+    expect(wantsListing({ igdbGameId: ELDEN, platform: 'ps5', exactConsole: true }, ps4)).toBe(
+      false,
+    );
+    expect(
+      wantsListing(
+        { igdbGameId: ELDEN, platform: 'ps5' },
+        { ...ps4, gameTitle: 'Robinson: The Journey' },
+      ),
+    ).toBe(false);
+  });
 });
 
 describe('computeMatch', () => {
@@ -124,6 +138,16 @@ describe('computeMatch', () => {
       bListings: [listing('b1', ELDEN, { isForTrade: false }), listing('b2', FIFA)],
     });
     expect(forA).toMatchObject({ perfect: true, theirListingIds: ['b2', 'b1'] });
+  });
+
+  it('puts the console asked for before an older one’s copy', () => {
+    const { forA } = computeMatch({
+      aWants: [{ igdbGameId: ELDEN, platform: 'ps5' }],
+      bWants: [],
+      aListings: [],
+      bListings: [listing('b1', ELDEN, { platform: 'ps4' }), listing('b2', ELDEN)],
+    });
+    expect(forA?.theirListingIds).toEqual(['b2', 'b1']);
   });
 
   it('lists every matching listing, sorted', () => {

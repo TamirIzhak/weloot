@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PLATFORMS } from '@weloot/shared';
+import { alsoPlaysOn, PLATFORMS } from '@weloot/shared';
 
 import {
   Badge,
@@ -106,6 +106,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const want = useWantToggle();
   const details = useGameDetails(listing.igdbGameId);
   const wanted = want.isWanted(listing.igdbGameId, listing.platform);
+  const others = alsoPlaysOn(listing);
   const viewer = auth.status === 'signedIn' && !own ? auth.user.uid : undefined;
   const match = useSwapMatch(viewer, listing.userId);
   // Or a game of mine that this listing asks for by name (#173).
@@ -149,6 +150,13 @@ function ListingDetail({ listing }: { listing: Listing }) {
             <View className="flex-row flex-wrap items-center gap-1.5">
               <GameIcon name={mediumIcon(listing.platform)} color={colors['text-secondary']} />
               <ConsoleName label={PLATFORMS[listing.platform].label} />
+              {others.length > 0 ? (
+                <Text variant="caption" tone="secondary" testID="listing-also-on">
+                  {t('listings.detail.alsoOn', {
+                    consoles: others.map((key) => isolate(PLATFORMS[key].label)).join(', '),
+                  })}
+                </Text>
+              ) : null}
               {listing.hasPhotos ? (
                 <Badge tone="accent" label={t('listings.photos.badge')} />
               ) : null}

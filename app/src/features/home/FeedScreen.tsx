@@ -8,6 +8,7 @@ import type { PlatformKey } from '@weloot/shared';
 import { EmptyState, ErrorState } from '@/components';
 import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
+import { onConsoles } from '@/features/listings/grid/worksOn';
 import { toTile } from '@/features/search/searchFilters';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantChest } from '@/features/wantlist/WantChest';
@@ -97,7 +98,7 @@ function MatchList({ kind }: { kind: MatchFeed }) {
 }
 
 function NewFeed({ platform }: { platform: PlatformKey | undefined }) {
-  return <SearchFeed {...useNewNearYou(platform)} />;
+  return <SearchFeed {...useNewNearYou(platform)} platform={platform} />;
 }
 
 function CategoryFeed({
@@ -107,10 +108,15 @@ function CategoryFeed({
   category: Category;
   platform: PlatformKey | undefined;
 }) {
-  return <SearchFeed {...useCategoryFeed(category, platform)} />;
+  return <SearchFeed {...useCategoryFeed(category, platform)} platform={platform} />;
 }
 
-function SearchFeed({ search, pending, browsing }: ReturnType<typeof useCategoryFeed>) {
+function SearchFeed({
+  search,
+  pending,
+  browsing,
+  platform,
+}: ReturnType<typeof useCategoryFeed> & { platform: PlatformKey | undefined }) {
   const { t } = useTranslation();
   const language = currentLanguage();
   if (pending || search.status === 'loading') {
@@ -121,7 +127,7 @@ function SearchFeed({ search, pending, browsing }: ReturnType<typeof useCategory
   }
   return (
     <Grid
-      items={search.hits.map((hit) => toTile(hit, browsing, language))}
+      items={search.hits.map((hit) => onConsoles(toTile(hit, browsing, language), [platform]))}
       onEndReached={search.hasMore ? search.loadMore : undefined}
       footer={
         search.loadingMore ? (
