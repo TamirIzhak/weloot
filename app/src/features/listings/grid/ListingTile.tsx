@@ -102,16 +102,23 @@ export function ListingTile({
     </View>
   );
 
-  const platform = <ConsoleName label={PLATFORMS[item.platform].label} />;
+  const platform = <ConsoleName label={PLATFORMS[item.platform].label} className="shrink" />;
+  // Narrow slots: the price always shows whole, and the longest name loses its first word ("Series X|S").
+  const shortPlatform = (
+    <ConsoleName
+      label={PLATFORMS[item.platform].label.replace(/^Xbox (?=Series)/, '')}
+      className="shrink"
+    />
+  );
   const price = (
-    <Text variant="subheading" tone="accent" numberOfLines={1} className="shrink text-[22px]">
+    <Text variant="subheading" tone="accent" numberOfLines={1} className="shrink-0 text-[22px]">
       {offer}
     </Text>
   );
   // For trade and for sale: the price and a swap sign, so neither is cut off beside "Switch 2" in a narrow slot.
   const shortPrice =
     item.isForTrade && item.isForSale && item.askingPriceAgorot !== undefined ? (
-      <View className="shrink flex-row items-center gap-1">
+      <View className="shrink-0 flex-row items-center gap-1">
         <Text variant="subheading" tone="accent" numberOfLines={1} className="text-[22px]">
           {formatPrice(item.askingPriceAgorot, language)}
         </Text>
@@ -169,7 +176,7 @@ export function ListingTile({
           </Text>
           <View className="flex-row items-center justify-between gap-1.5">
             {shortPrice}
-            {platform}
+            {shortPlatform}
           </View>
           {facts}
         </View>

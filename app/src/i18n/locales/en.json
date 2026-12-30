@@ -547,7 +547,7 @@
       "coverLabel": "Cover of {{title}}",
       "photoLabel": "Photo {{n}} of {{total}}",
       "photoCount": "{{n}}/{{total}}",
-      "closeness": "Closeness"
+      "closeness": "Nearby"
     }
   },
   "search": {
