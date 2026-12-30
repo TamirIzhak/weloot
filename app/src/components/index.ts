@@ -8,5 +8,6 @@ export { EmptyState, type EmptyStateAction, type EmptyStateProps } from './Empty
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { Input, type InputProps } from './Input';
 export { Skeleton, type SkeletonProps } from './Skeleton';
+export { StepSlider, stopAt, type StepSliderProps } from './StepSlider';
 export { Text, type TextProps, type TextTone, type TextVariant } from './Text';
 export { ToastProvider, useToast, type ToastTone } from './Toast';

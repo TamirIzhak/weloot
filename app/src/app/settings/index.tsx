@@ -4,9 +4,16 @@ import { Stack, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, Switch, View } from 'react-native';
 
-import { NOTIFICATION_KINDS, wantsNotification, type UserSettings } from '@weloot/shared';
+import {
+  DEFAULT_SEARCH_RADIUS_KM,
+  nearestRadiusStop,
+  NOTIFICATION_KINDS,
+  RADIUS_STOPS_KM,
+  wantsNotification,
+  type UserSettings,
+} from '@weloot/shared';
 
-import { Button, Chip, Text, useToast } from '@/components';
+import { Button, Chip, StepSlider, useToast } from '@/components';
 import { useAuth, type AuthState } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { browsingLocationName, useBrowsingLocation } from '@/features/location/browsingLocation';
@@ -17,9 +24,6 @@ import { updateSettings, useUserSettings } from '@/features/profile/settingsApi'
 import { SettingsRow, SettingsSection } from '@/features/profile/SettingsRow';
 import { currentLanguage, LANGUAGES, setLanguage, type Language } from '@/i18n';
 import { colors } from '@/theme/tokens';
-
-/** Radius choices for "games near me" (PRD §9-D); the stored value is any whole km from 1 to 200. */
-const RADIUS_OPTIONS_KM = [5, 10, 25, 50, 100] as const;
 
 /**
  * Settings (PRD §9-D). Everyone gets language, browsing location, support, legal and the app version; signed-in
@@ -183,19 +187,14 @@ function PreferencesSection({ uid, settings }: { uid?: string; settings: UserSet
         testID="settings-browsing-location"
       />
       {uid && settings ? (
-        <View className="gap-3 border-t border-border px-4 py-3.5" testID="settings-radius">
-          <Text>{t('settings.preferences.radius')}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {RADIUS_OPTIONS_KM.map((km) => (
-              <Chip
-                key={km}
-                label={t('common.km', { value: km })}
-                selected={settings.searchRadiusKm === km}
-                onPress={() => changeRadius(km)}
-                testID={`radius-${km}`}
-              />
-            ))}
-          </View>
+        <View className="border-t border-border px-4 py-3.5" testID="settings-radius">
+          <StepSlider
+            label={t('settings.preferences.radius')}
+            stops={RADIUS_STOPS_KM.map((km) => t('common.km', { value: km }))}
+            index={nearestRadiusStop(settings.searchRadiusKm)}
+            onChange={(i) => changeRadius(RADIUS_STOPS_KM[i] ?? DEFAULT_SEARCH_RADIUS_KM)}
+            testID="radius"
+          />
         </View>
       ) : null}
     </SettingsSection>

@@ -18,6 +18,8 @@ export type ListingSearchParams = {
   query: string;
   filters: ListingFilters;
   area: SearchArea | null;
+  /** Results per page, when not `LISTINGS_PER_PAGE`. */
+  perPage?: number;
 };
 
 export type ListingSearchState =
@@ -57,7 +59,7 @@ async function fetchPage(params: ListingSearchParams, page: number) {
         indexName: SEARCH_INDEXES.listings,
         query: params.query.trim(),
         page,
-        hitsPerPage: LISTINGS_PER_PAGE,
+        hitsPerPage: params.perPage ?? LISTINGS_PER_PAGE,
         ...(filters ? { filters } : {}),
         ...(area
           ? {

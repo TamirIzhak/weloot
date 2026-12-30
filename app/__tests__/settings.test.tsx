@@ -238,11 +238,10 @@ describe('Settings', () => {
     mockAuthState = signedIn();
     mockSettings = { status: 'ready', settings: SETTINGS };
     await render(withSafeArea(<SettingsScreen />));
-    expect(screen.getByTestId('radius-25').props.accessibilityState).toMatchObject({
-      selected: true,
-    });
-    await fireEvent.press(screen.getByTestId('radius-50'));
-    expect(mockUpdateSettings).toHaveBeenCalledWith('u1', { searchRadiusKm: 50 });
+    const slider = screen.getByTestId('radius');
+    expect(slider.props.accessibilityValue).toEqual({ text: '25 km' });
+    await fireEvent(slider, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
+    expect(mockUpdateSettings).toHaveBeenCalledWith('u1', { searchRadiusKm: 30 });
     await fireEvent(screen.getByTestId('email-offers'), 'valueChange', true);
     expect(mockUpdateSettings).toHaveBeenCalledWith('u1', { marketingOptIn: true });
   });

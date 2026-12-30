@@ -11,9 +11,6 @@ import {
 
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 
-/** Distance choices on the Search tab; `null` = anywhere in Israel. */
-export const DISTANCE_OPTIONS_KM = [5, 10, 25, 50, 100, null] as const;
-
 /** What the Search tab's filter panel holds (prices as typed, in whole shekels). */
 export type SearchFilterState = {
   platform?: PlatformKey;

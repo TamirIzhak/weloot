@@ -16,6 +16,8 @@ jest.mock('@react-native-firebase/firestore', () => ({
   getDoc: (...args: unknown[]) => mockGetDoc(...args),
 }));
 
+let mockUid: string | undefined;
+jest.mock('@/features/search/useViewer', () => ({ useViewer: () => ({ uid: mockUid }) }));
 jest.mock('@/lib/firebase', () => ({ initFirebase: jest.fn(() => '192.168.1.10') }));
 // The feed itself is tested in homeFeed.test.tsx.
 jest.mock('@/features/home/HomeScreen', () => ({
@@ -49,6 +51,21 @@ describe('Home tab', () => {
     expect(screen.getByText('WeLoot')).toBeTruthy();
     expect(screen.getByTestId('location-chip')).toBeTruthy();
     expect(screen.getByTestId('home-feed')).toBeTruthy();
+  });
+
+  it('opens the want list from the heart, for signed-in users only', async () => {
+    mockUid = undefined;
+    const guest = await renderHome();
+    expect(screen.queryByTestId('home-wantlist')).toBeNull();
+    await guest.unmount();
+    mockUid = 'me';
+    await renderHome();
+    await fireEvent.press(screen.getByTestId('home-wantlist'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/me/[section]',
+      params: { section: 'wantlist' },
+    });
+    mockUid = undefined;
   });
 
   it('shows a successful Firestore read in development', async () => {

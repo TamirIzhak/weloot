@@ -213,7 +213,7 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
 *As a collector, I see people who have what I want and want what I have.*
 - Users add games to their Want List from search results, a game page, or an empty search (W4) (game + optional platform).
 - **Perfect Match** = user B has an *active* listing for a game on A's want list **and** A has an *active* listing for a game on B's want list (same platform). **One-way match** = B has something A wants. Computed by Cloud Functions on listing/wantlist writes, stored in `matches/{userId}/items/{otherUserId}` with listing IDs and a score (more mutual games + shorter distance + photos = higher).
-- Home: carousels **Perfect Matches**, **Has games you want**, **New near you**, plus **"Wanted near you"** (real counts of nearby users who want games the user owns, e.g. "4 people near you want Zelda TOTK"). "See all" on a carousel opens the full list in the adaptive listing grid (§3.3).
+- Home: carousels **Perfect Matches**, **Has games you want**, **New near you**, plus **"Wanted near you"** (real counts of nearby users who want games the user owns, e.g. "4 people near you want Zelda TOTK"). Below them, a row per category: each console, up to ₪100, new and sealed (owner, 2026-12-30); guests see these too. "Hot" and "trending" rows wait for real demand data (§1.2). "See all" on a carousel opens the full list in the adaptive listing grid (§3.3).
 - Exclude everywhere: own listings, blocked users, listings not `active`.
 
 ### W4 — Search & never a dead end
@@ -368,7 +368,7 @@ Composite indexes live in `firestore.indexes.json`. Security rules are tested fo
 
 **C. Deal stack:** `GameDetail` (cover/photos, owner card with trust signals, Make an offer / Ask a question / Open chat, Share, Report), `OfferComposer` (with Quick Add modal), `Conversation` (chat + offer cards + deal header), `RateUser`, `Report`.
 
-**D. Settings:** Account (username, sign-in methods, phone (verify), saved addresses, delete account) · Preferences (language, browsing location, search radius) · Notifications (offers, messages, alerts, deal reminders) · Safety (tips, blocked users) · Support (WhatsApp deep link `https://wa.me/<EXPO_PUBLIC_SUPPORT_WHATSAPP>?text=` prefilled with user ID; email fallback via `mailto:`) · Legal (TOS, Privacy: remote URLs, both languages) · App version.
+**D. Settings:** Account (username, sign-in methods, phone (verify), saved addresses, delete account) · Preferences (language, browsing location, search radius: a bar to drag between stops from 5 to 100 km) · Notifications (offers, messages, alerts, deal reminders) · Safety (tips, blocked users) · Support (WhatsApp deep link `https://wa.me/<EXPO_PUBLIC_SUPPORT_WHATSAPP>?text=` prefilled with user ID; email fallback via `mailto:`) · Legal (TOS, Privacy: remote URLs, both languages) · App version.
 
 ---
 

@@ -1,5 +1,12 @@
 import { CITIES, cityGeo, findCity, nearestCity, searchCities } from './cities';
-import { CITY_GEOHASH_PRECISION, distanceKm, encodeGeohash, snapToArea } from './geo';
+import {
+  CITY_GEOHASH_PRECISION,
+  distanceKm,
+  encodeGeohash,
+  snapToArea,
+  nearestRadiusStop,
+  RADIUS_STOPS_KM,
+} from './geo';
 import { cityIdSchema, geoSchema, savedLocationInputSchema } from './schemas';
 
 describe('encodeGeohash', () => {
@@ -165,5 +172,14 @@ describe('savedLocationInputSchema', () => {
     ['a bad locality code', { cityId: 'tel-aviv' }],
   ])('rejects %s', (_, overrides) => {
     expect(savedLocationInputSchema.safeParse({ ...valid, ...overrides }).success).toBe(false);
+  });
+});
+
+describe('nearestRadiusStop', () => {
+  it('finds the closest stop on the distance bar', () => {
+    expect(RADIUS_STOPS_KM[nearestRadiusStop(25)]).toBe(25);
+    expect(RADIUS_STOPS_KM[nearestRadiusStop(1)]).toBe(5);
+    expect(RADIUS_STOPS_KM[nearestRadiusStop(60)]).toBe(50);
+    expect(RADIUS_STOPS_KM[nearestRadiusStop(200)]).toBe(100);
   });
 });

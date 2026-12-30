@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,13 +12,16 @@ import { FirebaseStatus } from '@/features/dev/FirebaseStatus';
 import { SampleFeed } from '@/features/dev/SampleFeed';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { LocationChip } from '@/features/location/LocationChip';
+import { useViewer } from '@/features/search/useViewer';
 import { initFirebase } from '@/lib/firebase';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
+import { colors } from '@/theme/tokens';
 
-/** Home tab: the feed (#22), plus development tools in dev builds. */
+/** Home tab: the feed (#22), a shortcut to the want list for signed-in users, plus development tools in dev builds. */
 export default function Home() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { uid } = useViewer();
   const onScroll = useHideOnScroll();
   const bottomInset = useTabBarInset();
 
@@ -31,9 +35,25 @@ export default function Home() {
         testID="home-scroll"
       >
         <View className="gap-3 px-4">
-          <Text variant="title" className="text-[34px] leading-[40px]">
-            {APP_NAME}
-          </Text>
+          <View className="flex-row items-center justify-between">
+            <Text variant="title" className="text-[34px] leading-[40px]">
+              {APP_NAME}
+            </Text>
+            {uid ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('profile.games.wantlist')}
+                onPress={() =>
+                  router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } })
+                }
+                hitSlop={4}
+                className="h-10 w-10 items-center justify-center rounded-full bg-surface-raised active:bg-surface"
+                testID="home-wantlist"
+              >
+                <Ionicons name="heart-outline" size={22} color={colors.accent} />
+              </Pressable>
+            ) : null}
+          </View>
           <LocationChip />
         </View>
         <HomeScreen />

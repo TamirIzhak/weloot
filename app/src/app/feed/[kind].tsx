@@ -2,14 +2,8 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { FEED_KINDS, type FeedKind } from '@/features/home/feeds';
+import { FEED_KINDS, FEED_TITLE_KEYS, type FeedKind } from '@/features/home/feeds';
 import { FeedScreen } from '@/features/home/FeedScreen';
-
-const TITLE_KEY: Record<FeedKind, string> = {
-  perfect: 'home.perfect.title',
-  wanted: 'home.wanted.title',
-  new: 'home.new.title',
-};
 
 /** Home → See all (#22). */
 export default function Feed() {
@@ -20,7 +14,7 @@ export default function Feed() {
     : 'new';
   return (
     <View className="flex-1 bg-bg">
-      <Stack.Screen options={{ title: t(TITLE_KEY[kind]) }} />
+      <Stack.Screen options={{ title: t(FEED_TITLE_KEYS[kind]) }} />
       <FeedScreen kind={kind} />
     </View>
   );

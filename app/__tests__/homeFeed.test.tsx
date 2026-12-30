@@ -1,9 +1,10 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
-import { useMatchFeed } from '@/features/home/feeds';
+import { CATEGORY_POOL, useMatchFeed } from '@/features/home/feeds';
+import { FeedScreen } from '@/features/home/FeedScreen';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { useListingsByIds } from '@/features/home/homeData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
@@ -61,6 +62,14 @@ jest.mock('@react-native-firebase/firestore', () => ({
   serverTimestamp: () => 'SERVER_TIME',
   getDoc: (path: string) => mockGetDoc(path),
 }));
+
+jest.mock('react-native-gesture-handler', () => {
+  const chain = { runOnJS: () => chain, onEnd: () => chain };
+  return {
+    GestureDetector: ({ children }: { children: unknown }) => children,
+    Gesture: { Pinch: () => chain },
+  };
+});
 
 const at = (ms: number) => ({ toMillis: () => ms });
 const listing = (userId: string, igdbGameId: number, gameTitle: string, status = 'active') => ({
@@ -161,6 +170,60 @@ describe('Home feed', () => {
     expect(screen.queryByTestId('home-perfect')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-join-cta'));
     expect(mockRequireAuth).toHaveBeenCalledWith('profile', expect.any(Function));
+  });
+
+  it('shows a row per category from one search, and opens the whole category', async () => {
+    const hit = (objectID: string, extra: Record<string, unknown>) => ({
+      ...RECORD,
+      objectID,
+      gameTitle: `Game ${objectID}`,
+      ...extra,
+    });
+    mockSearch.mockImplementation(
+      async ({ requests }: { requests: { hitsPerPage: number }[] }) => ({
+        results: [
+          {
+            hits:
+              requests[0]?.hitsPerPage === CATEGORY_POOL
+                ? [
+                    hit('a', { platform: 'ps5', isForSale: true, askingPriceAgorot: 9000 }),
+                    hit('b', { platform: 'ps5', isForSale: true, askingPriceAgorot: 10000 }),
+                    hit('c', { platform: 'ps5', isForSale: true, askingPriceAgorot: 10100 }),
+                    hit('d', { platform: 'switch', condition: 'new_sealed' }),
+                  ]
+                : [],
+          },
+        ],
+      }),
+    );
+    await renderHome();
+    await settle();
+    expect(mockSearch).toHaveBeenCalledTimes(2);
+    expect(within(screen.getByTestId('home-ps5')).getAllByTestId(/^listing-tile-/)).toHaveLength(3);
+    expect(
+      within(screen.getByTestId('home-bargains')).getAllByTestId(/^listing-tile-/),
+    ).toHaveLength(2);
+    // One listing doesn't make a row.
+    expect(screen.queryByTestId('home-switch')).toBeNull();
+    expect(screen.queryByTestId('home-sealed')).toBeNull();
+    await fireEvent.press(screen.getByTestId('home-ps5-all'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'ps5' } });
+  });
+
+  it('opens a category nearest first, from anywhere', async () => {
+    useBrowsingLocation.setState({
+      location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
+    });
+    await renderHome(<FeedScreen kind="bargains" />);
+    await settle();
+    const request = (mockSearch.mock.calls[0]?.[0] as { requests: Record<string, unknown>[] })
+      .requests[0];
+    expect(request).toMatchObject({
+      aroundLatLng: '32.79, 34.99',
+      filters: 'isForSale:true AND askingPriceAgorot:0 TO 10000',
+    });
+    expect(request).not.toHaveProperty('aroundRadius');
+    expect(screen.getByText('Fresh Game')).toBeTruthy();
   });
 
   it('asks only for the last two weeks, without the viewer’s own or blocked listings', async () => {

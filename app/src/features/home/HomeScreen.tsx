@@ -25,7 +25,13 @@ import { currentLanguage, formatNumber } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { Carousel } from './Carousel';
-import { useMatchFeed, useNewNearYou, type FeedKind } from './feeds';
+import {
+  FEED_TITLE_KEYS,
+  useCategoryRows,
+  useMatchFeed,
+  useNewNearYou,
+  type FeedKind,
+} from './feeds';
 import { useListingsByIds, useWantedNearYou } from './homeData';
 
 /** Cards per carousel; "See all" has the rest. */
@@ -33,7 +39,8 @@ export const CAROUSEL_SIZE = 10;
 
 /**
  * Home feed (PRD W3, #22), real data only (PRD §1.2): Perfect Matches, Has games you want, New near you and Wanted
- * near you. Guests see New near you and an invitation to join. Empty carousels offer the next step (build the want
+ * near you, then a row per category (consoles, bargains, sealed), so there's always more below. Guests see New near
+ * you, an invitation to join and the categories. Empty carousels offer the next step (build the want
  * list, list a game) instead of fake content.
  */
 export function HomeScreen() {
@@ -47,6 +54,7 @@ export function HomeScreen() {
   const perfect = useMatchFeed('perfect', CAROUSEL_SIZE);
   const wanted = useMatchFeed('wanted', CAROUSEL_SIZE);
   const fresh = useNewNearYou();
+  const rows = useCategoryRows(CAROUSEL_SIZE);
   const language = currentLanguage();
   const newItems =
     fresh.pending || fresh.search.status === 'loading'
@@ -109,17 +117,7 @@ export function HomeScreen() {
             testID="home-wanted"
           />
         </>
-      ) : (
-        <Card className="mx-4 gap-3 p-4" testID="home-join">
-          <Text variant="heading">{t('home.join.title')}</Text>
-          <Text tone="secondary">{t('home.join.body')}</Text>
-          <Button
-            label={t('home.join.cta')}
-            onPress={() => requireAuth('profile', () => undefined)}
-            testID="home-join-cta"
-          />
-        </Card>
-      )}
+      ) : null}
       <Carousel
         title={t(fresh.browsing ? 'home.new.title' : 'home.new.titleAnywhere')}
         items={newItems}
@@ -138,7 +136,34 @@ export function HomeScreen() {
         }
         testID="home-new"
       />
-      {signedIn ? <WantedNearYou /> : null}
+      {signedIn ? (
+        <WantedNearYou />
+      ) : (
+        <Card className="mx-4 gap-3 p-4" testID="home-join">
+          <Text variant="heading">{t('home.join.title')}</Text>
+          <Text tone="secondary">{t('home.join.body')}</Text>
+          <Button
+            label={t('home.join.cta')}
+            onPress={() => requireAuth('profile', () => undefined)}
+            testID="home-join-cta"
+          />
+        </Card>
+      )}
+      {rows === null ? (
+        <Carousel title={t(FEED_TITLE_KEYS.ps5)} items={null} testID="home-categories" />
+      ) : (
+        rows.map(({ category, items }) => (
+          <Carousel
+            key={category}
+            title={t(FEED_TITLE_KEYS[category])}
+            items={items}
+            onSeeAll={seeAll(category)}
+            onPressItem={open}
+            renderAccessory={heart}
+            testID={`home-${category}`}
+          />
+        ))
+      )}
     </View>
   );
 }
