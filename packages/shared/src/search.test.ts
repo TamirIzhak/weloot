@@ -3,8 +3,10 @@ import {
   listingFilters,
   listingRecordSchema,
   MAX_EXCLUDED_USERS,
+  meantGame,
   rankGames,
   sortListings,
+  titlesContaining,
   toListingRecord,
   type ListingRecord,
   type ListingSort,
@@ -165,5 +167,40 @@ describe('sortListings', () => {
     expect(ids('near')).toEqual(['a', 'b', 'c']);
     expect(ids('new')).toEqual(['b', 'c', 'a']);
     expect(ids('price')).toEqual(['c', 'a', 'b']);
+  });
+});
+
+describe('meantGame', () => {
+  const meant = (query: string, ...titles: string[]) =>
+    meantGame(
+      titles.map((title) => ({ title })),
+      query,
+    )?.title;
+
+  it('takes the only game that fits, with its editions, another name or a typo', () => {
+    const khazan = 'The First Berserker: Khazan';
+    expect(meant('khazan', khazan, 'Ninja Kazan', `${khazan} - Deluxe Edition`)).toBe(khazan);
+    expect(meant('zelda totk', 'Tears of the Kingdom')).toBe('Tears of the Kingdom');
+    expect(meant('eldan ring', 'Elden Ring')).toBe('Elden Ring');
+  });
+
+  it('takes the exact title among others', () => {
+    expect(meant('elden ring', 'Elden Ring', 'Elden Ring Nightreign')).toBe('Elden Ring');
+    expect(meant('fifa 23', 'FIFA 23', 'Women FIFA 23')).toBe('FIFA 23');
+  });
+
+  it('takes none when several games fit', () => {
+    expect(meant('rio', 'Riot: Civil Unrest', 'Rocket Riot')).toBeUndefined();
+    expect(meant('mario', 'Mario Party', 'Mario Kart 8')).toBeUndefined();
+    expect(meant('rio')).toBeUndefined();
+  });
+});
+
+describe('titlesContaining', () => {
+  it('finds text inside words, all words of it', () => {
+    const titles = ['Mario Kart 8 Deluxe', 'Super Mario Odyssey', 'Elden Ring'];
+    expect(titlesContaining(titles, 'Rio')).toEqual(titles.slice(0, 2));
+    expect(titlesContaining(titles, 'rio kart')).toEqual(titles.slice(0, 1));
+    expect(titlesContaining(titles, ' - ')).toEqual([]);
   });
 });

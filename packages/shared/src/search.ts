@@ -59,6 +59,38 @@ export function rankGames<T extends { title: string }>(hits: readonly T[], query
   return [...hits].sort((a, b) => rank(a.title) - rank(b.title));
 }
 
+/**
+ * The one game the text means, or null when several fit ("rio": Rio, Riot, …), so the app never picks one for the
+ * person. Special editions of the same game don't count as others. `ranked` comes from `rankGames`.
+ */
+export function meantGame<T extends { title: string }>(
+  ranked: readonly T[],
+  query: string,
+): T | null {
+  const wanted = plain(query);
+  const words = wanted.split(' ');
+  // Titles with every typed word (or its start). Without any, a match on another name or with a typo.
+  const literal = ranked.filter(({ title }) => {
+    const name = plain(title).split(' ');
+    return words.every((word) => name.some((part) => part.startsWith(word)));
+  });
+  const fits = literal.length > 0 ? literal : ranked;
+  const best = fits[0];
+  if (!best) return null;
+  const name = plain(best.title);
+  if (name === wanted) return best;
+  return fits.every(({ title }) => plain(title) === name || plain(title).startsWith(`${name} `))
+    ? best
+    : null;
+}
+
+/** The titles that contain every typed word, also inside a word ("rio" in "Mario Kart"). */
+export function titlesContaining(titles: readonly string[], query: string): string[] {
+  const words = plain(query).split(' ').filter(Boolean);
+  if (words.length === 0) return [];
+  return titles.filter((title) => words.every((word) => plain(title).includes(word)));
+}
+
 /** Algolia filter for one platform, e.g. `platforms:ps5`. */
 export function platformFilter(platform: PlatformKey): string {
   return `platforms:${platform}`;
@@ -124,6 +156,8 @@ export type ListingFilters = {
   genres?: readonly GenreKey[];
   /** Only these catalog games (the searcher's want list). */
   gameIds?: readonly number[];
+  /** Only these exact titles. */
+  titles?: readonly string[];
   /** Only these people's games to trade: they want a game of the searcher's. */
   swapWithUserIds?: readonly string[];
   /** Only listings with real photos. */
@@ -159,6 +193,7 @@ export function listingFilters(filters: ListingFilters): string {
   anyOf('platform', filters.platforms);
   anyOf('genres', filters.genres);
   anyOf('igdbGameId', filters.gameIds);
+  anyOf('gameTitle', (filters.titles ?? []).map(quoted));
   const partners = filters.swapWithUserIds ?? [];
   anyOf('userId', partners.map(quoted));
   if (filters.withPhotos) parts.push('hasPhotos:true');

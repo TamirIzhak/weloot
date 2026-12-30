@@ -27,12 +27,14 @@ export function Chip({ label, icon, selected = false, onPress, testID, className
   const text = (
     <Text
       variant="subheading"
+      textBreakStrategy="simple"
       className={cn(
         'text-[21px] leading-[24px]',
         selected ? 'text-on-primary' : 'text-text-primary',
       )}
     >
-      {label}
+      {/* Android can measure this font a hair too narrow and drop the last word: the space leaves it room. */}
+      {`${label} `}
     </Text>
   );
 
