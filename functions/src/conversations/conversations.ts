@@ -9,6 +9,7 @@ import {
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
+  chatPhotoPath,
   conversationIdFor,
   limitsConfigSchema,
   listingMachine,
@@ -95,9 +96,14 @@ type NewMessage = {
   senderId: string;
   type: 'text' | 'offer' | 'system' | 'safety_tips';
   text?: string;
+  photoPaths?: string[];
   offerId?: string;
   event?: SystemEvent;
 };
+
+/** A message in one line, for the inbox and notifications: photos are a camera sign, in any language. */
+export const messagePreview = (message: { text?: string; photoPaths?: readonly string[] }) =>
+  [message.photoPaths ? '📷' : '', message.text ?? ''].filter(Boolean).join(' ');
 
 /** Appends a message and updates the conversation's preview, time and the recipients' unread counts. */
 function writeMessage(
@@ -109,8 +115,8 @@ function writeMessage(
 ) {
   tx.set(conversationRef.collection('messages').doc(), { ...message, createdAt: now });
   const update: Record<string, unknown> = { lastMessageAt: now, updatedAt: now };
-  if (message.type === 'text' && message.text) {
-    update.lastMessagePreview = message.text.slice(0, 140);
+  if (message.type === 'text') {
+    update.lastMessagePreview = messagePreview(message).slice(0, 140);
   }
   for (const uid of notify) update[`unread.${uid}`] = FieldValue.increment(1);
   tx.update(conversationRef, update);
@@ -324,7 +330,7 @@ export async function handleStartConversation(
 export async function handleSendMessage(
   auth: CallableRequest['auth'],
   data: unknown,
-  deps: Deps,
+  deps: Deps & { fileExists(path: string): Promise<boolean> },
 ): Promise<{ ok: true }> {
   const uid = requireTrader(auth);
   const parsed = sendMessageInputSchema.safeParse(data);
@@ -333,10 +339,22 @@ export async function handleSendMessage(
   const ref = conversations(db).doc(parsed.data.conversationId);
   const other = otherParticipant(conversationOf(await ref.get()), uid);
   await assertNotBlocked(db, uid, other);
+  const { conversationId, text, photoIds } = parsed.data;
+  // The paths are built here, so a message can only show its sender's own uploads to this conversation.
+  const photoPaths = photoIds?.map((photoId) => chatPhotoPath(conversationId, uid, photoId));
+  if (photoPaths && !(await Promise.all(photoPaths.map(deps.fileExists))).every(Boolean)) {
+    fail('invalid-argument', 'invalidInput');
+  }
   await db.runTransaction(async (tx) => {
     otherParticipant(conversationOf(await tx.get(ref)), uid);
     const now = Timestamp.fromDate(deps.now?.() ?? new Date());
-    writeMessage(tx, ref, { senderId: uid, type: 'text', text: parsed.data.text }, now, [other]);
+    const message = {
+      senderId: uid,
+      type: 'text' as const,
+      ...(text ? { text } : {}),
+      ...(photoPaths ? { photoPaths } : {}),
+    };
+    writeMessage(tx, ref, message, now, [other]);
   });
   return { ok: true };
 }

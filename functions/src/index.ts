@@ -25,6 +25,7 @@ import {
   invalidateOffersFor,
 } from './conversations/conversations';
 import { handleDealAction, runDealReminders } from './conversations/deals';
+import { deleteChatPhotosOf } from './conversations/chatPhotos';
 import { leaveConversations } from './conversations/leaveConversations';
 import { handleRateUser } from './conversations/ratings';
 import { syncCatalog, type SyncMode } from './catalog/catalogSync';
@@ -102,6 +103,7 @@ export const deleteAccount = onCall(appCheck, (request) =>
       leaveConversations(adminDb()),
       removeListingsOf(adminDb()),
       deletePhotosOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
+      deleteChatPhotosOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
     ],
   }),
 );
@@ -241,7 +243,10 @@ export const startConversation = onCall(appCheck, async (request) => {
 });
 export const sendMessage = onCall(appCheck, async (request) => {
   await limited(request.auth, 'sendMessage');
-  return handleSendMessage(request.auth, request.data, { db: adminDb() });
+  return handleSendMessage(request.auth, request.data, {
+    db: adminDb(),
+    fileExists: async (path) => (await getStorage().bucket().file(path).exists())[0],
+  });
 });
 export const sendOffer = onCall(appCheck, async (request) => {
   await limited(request.auth, 'sendOffer');

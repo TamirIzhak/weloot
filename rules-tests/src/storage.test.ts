@@ -20,6 +20,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'listings/active1'), { userId: 'alice', status: 'active' });
     await setDoc(doc(db, 'listings/paused1'), { userId: 'alice', status: 'paused' });
     await setDoc(doc(db, 'listings/traded1'), { userId: 'alice', status: 'traded' });
+    await setDoc(doc(db, 'conversations/c1'), { participants: ['alice', 'bob'] });
   });
 });
 
@@ -87,5 +88,39 @@ describe('listing photos (PRD W2)', () => {
     await seedPhoto('listings/active1/0.jpg');
     await assertFails(deleteObject(ref(storageOf('bob'), 'listings/active1/0.jpg')));
     await assertSucceeds(deleteObject(ref(storageOf('alice'), 'listings/active1/0.jpg')));
+  });
+});
+
+describe('chat photos (#167)', () => {
+  const PATH = 'conversations/c1/alice/a1b2c3d4.jpg';
+
+  it('lets a participant add photos under their own name', async () => {
+    await assertSucceeds(uploadBytes(ref(storageOf('alice'), PATH), photo(), JPEG));
+  });
+
+  it.each([
+    ['someone else', 'carol', 'conversations/c1/carol/a1b2c3d4.jpg', JPEG, 1024],
+    ['a guest', undefined, PATH, JPEG, 1024],
+    ['the other participant, as the sender', 'bob', PATH, JPEG, 1024],
+    ['another file name', 'alice', 'conversations/c1/alice/receipt.pdf', JPEG, 1024],
+    ['another content type', 'alice', PATH, { contentType: 'text/html' }, 1024],
+    ['a file over 5 MB', 'alice', PATH, JPEG, 5 * 1024 * 1024 + 1],
+    ['a conversation that does not exist', 'alice', 'conversations/c9/alice/a1b2c3d4.jpg', JPEG, 9],
+  ])('denies an upload by/with %s', async (_, uid, path, metadata, size) => {
+    await assertFails(uploadBytes(ref(storageOf(uid), path), photo(size), metadata));
+  });
+
+  it('shows them to the two participants only', async () => {
+    await seedPhoto(PATH);
+    await assertSucceeds(getBytes(ref(storageOf('alice'), PATH)));
+    await assertSucceeds(getBytes(ref(storageOf('bob'), PATH)));
+    await assertFails(getBytes(ref(storageOf('carol'), PATH)));
+    await assertFails(getBytes(ref(storageOf(), PATH)));
+  });
+
+  it('lets nobody replace or delete one', async () => {
+    await seedPhoto(PATH);
+    await assertFails(uploadBytes(ref(storageOf('alice'), PATH), photo(), JPEG));
+    await assertFails(deleteObject(ref(storageOf('alice'), PATH)));
   });
 });

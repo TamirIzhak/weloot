@@ -1,6 +1,7 @@
 rules_version = '2';
 
-// Default deny, except listing photos (PRD W2): `listings/{listingId}/{0-5}.jpg` and `{0-5}_s.jpg`.
+// Default deny, except listing photos (PRD W2): `listings/{listingId}/{0-5}.jpg` and `{0-5}_s.jpg`, and photos in
+// chats (#167): `conversations/{conversationId}/{senderUid}/{photoId}.jpg`.
 service firebase.storage {
   match /b/{bucket}/o {
     match /{allPaths=**} {
@@ -26,6 +27,23 @@ service firebase.storage {
         && request.resource.contentType == 'image/jpeg'
         && request.resource.size <= 5 * 1024 * 1024;
       allow delete: if isOwner();
+    }
+
+    // Chat photos are private (they can show a receipt): only the two participants open them. The sender adds them,
+    // JPEG, at most 5 MB each; nobody changes one afterwards.
+    match /conversations/{conversationId}/{uid}/{fileName} {
+      function isParticipant() {
+        return request.auth != null && request.auth.uid in
+          firestore.get(/databases/(default)/documents/conversations/$(conversationId)).data.participants;
+      }
+
+      allow get: if isParticipant();
+      allow create: if resource == null
+        && isParticipant()
+        && uid == request.auth.uid
+        && fileName.matches('^[a-z0-9]{8,40}\\.jpg$')
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size <= 5 * 1024 * 1024;
     }
   }
 }

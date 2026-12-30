@@ -489,12 +489,14 @@ export const messageSchema = z
     type: z.enum(MESSAGE_TYPES),
     text: z.string().min(1).max(2000).optional(),
     offerId: id.optional(),
+    /** Photos in Storage (`chatPhotoPath`), in a text message with or without text (#167). */
+    photoPaths: z.array(z.string().min(1)).min(1).max(5).optional(),
     /** System messages: what happened (shown in each reader's language). */
     event: z.string().min(1).max(40).optional(),
     createdAt: timestampSchema,
   })
-  .refine((m) => (m.type === 'text' ? m.text !== undefined : true), {
-    message: 'Text messages need text',
+  .refine((m) => (m.type === 'text' ? m.text !== undefined || m.photoPaths !== undefined : true), {
+    message: 'Text messages need text or photos',
   })
   .refine((m) => (m.type === 'offer' ? m.offerId !== undefined : true), {
     message: 'Offer messages need an offerId',
