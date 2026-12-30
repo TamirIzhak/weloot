@@ -11,7 +11,7 @@ The `cloud` build has the same app ID as the `development` build, so it replaces
 
 ## One-time setup
 
-1. **Billing:** [Firebase console → Usage and billing](https://console.firebase.google.com/project/development-1c64a/usage/details) → choose **Blaze**, then set a budget alert.
+1. **Billing:** [Firebase console → Usage and billing](https://console.firebase.google.com/project/development-1c64a/usage/details) → choose **Blaze**. If it asks for a budget alert, any small amount is fine; the setup below adds the automatic shutoff.
 2. **Keys to have ready:** an [Expo access token](https://expo.dev/settings/access-tokens), and the Twitch and Algolia keys (`docs/OWNER-TODO.md` 4 and 5). Discord and Google sign-in are optional and can be added later. Never paste keys into chat, issues or code.
 3. **Run the setup:** open [Cloud Shell](https://shell.cloud.google.com/?project=development-1c64a) with the Google account that owns the project, and paste:
 
@@ -19,7 +19,7 @@ The `cloud` build has the same app ID as the `development` build, so it replaces
    git clone https://github.com/TamirIzhak/weloot && bash weloot/scripts/cloud-setup.sh
    ```
 
-   It asks you to sign in to GitHub, asks for the keys (hidden as you type), and does the rest: photo storage, secrets, the deploy account and its GitHub key, then the first deploy and app build. It is safe to run again, for example to add a key you skipped.
+   It asks you to sign in to GitHub, asks for the keys (hidden as you type), and does the rest: the automatic $5 shutoff, photo storage, secrets, the deploy account and its GitHub key, then the first deploy and app build. It is safe to run again, for example to add a key you skipped.
 4. **Install the app:** when the build finishes on [expo.dev](https://expo.dev/accounts/tamiri/projects/weloot/builds), open it on the phone and install.
 5. **Fill the game catalog** (needs the Twitch keys), once **Deliver to dev** is green. In Cloud Shell, find the nightly sync and run it now:
 
@@ -39,6 +39,18 @@ If the very first deploy fails, wait a few minutes for Google to set up permissi
 | `DEPLOY_BACKEND`, `PUBLISH_APP`                                                                                          | Variable | `true` turns each half of **Deliver to dev** on          |
 | `ALGOLIA_APP_ID`, `ALGOLIA_SEARCH_KEY`, `DISCORD_CLIENT_ID`, `GOOGLE_WEB_CLIENT_ID`, `TERMS_URL`, `PRIVACY_URL`          | Variable | Public app settings, copied to Expo before every publish |
 | `ENFORCE_APP_CHECK`                                                                                                      | Variable | `true` turns on App Check for callables (OWNER-TODO §11) |
+
+## Automatic shutoff
+
+Google has no overall spending limit, so `scripts/billing-shutoff` adds one to the dev project: a monthly budget of about $5 (₪15 when the billing account is in shekels) called **WeLoot dev shutoff**, and a small function that disconnects billing when it is reached. Setup tests it without turning anything off. Google reports costs hours late, so the bill can end a little above the limit. Dev only: staging and prod get alerts, so a busy day doesn't take the live app down.
+
+**When it fires**, Google emails about the budget, and server features and photos stop working. Google can delete resources of a project left without billing, so don't leave it off for long. To turn it back on:
+
+1. Find out what cost money: [billing reports](https://console.cloud.google.com/billing).
+2. Raise the **WeLoot dev shutoff** budget under **Budgets & alerts**, or wait for the next month. Otherwise it turns billing off again within hours.
+3. Choose **Blaze** again in Firebase.
+
+To check or repair it: `bash weloot/scripts/billing-shutoff/setup.sh` in Cloud Shell. To remove it, delete the `billing-shutoff` function, then the budget.
 
 ## Every day
 

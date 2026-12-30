@@ -1,0 +1,18 @@
+# What can cost money
+
+The owner wants to be warned **before** anything can cost money (2026-12-30). Keep this list current. Prices were looked up on 2026-12-30; check the linked page before relying on one.
+
+| Service | Free | What costs money | Protection |
+| --- | --- | --- | --- |
+| Text-message sign-in | Test phone numbers | Every real code. Google's page listed about $0.19 for Israel, possibly out of date | Messages to Israel only; test numbers while testing; dev shutoff |
+| Photo storage (me-west1) | Nothing in this region | Stored photos and downloads: very small while testing | Dev shutoff |
+| Cloud Functions | 2 million calls a month | More than that; build images | At most 10 copies per function; old images deleted; dev shutoff |
+| Firestore | 50,000 reads and 20,000 writes a day | More than that | Dev shutoff |
+| Expo builds and updates | 15 Android builds; updates to 1,000 users a month | A paid plan, only if the owner picks one | Build only when native code or app config changes |
+| Algolia search | Free Build plan | A paid plan, only if the owner picks one | Stay on Build |
+| GitHub Actions | Free for public repos; a monthly allowance for private ones | Minutes over the allowance, only with a payment method and a budget that allows it | GitHub's own spending limit |
+| Google Play developer account | - | $25, once | Bought last, by the owner |
+
+Pages: [Firebase](https://firebase.google.com/pricing) · [text messages](https://cloud.google.com/identity-platform/pricing) · [Expo](https://expo.dev/pricing) · [Algolia](https://www.algolia.com/pricing) · [GitHub](https://docs.github.com/billing)
+
+The dev shutoff (about $5 a month) is described in [CLOUD.md](CLOUD.md). It covers the Google rows of the dev project only.
