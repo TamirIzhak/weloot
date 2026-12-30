@@ -45,5 +45,15 @@ service firebase.storage {
         && request.resource.contentType == 'image/jpeg'
         && request.resource.size <= 5 * 1024 * 1024;
     }
+
+    // Screenshots sent with feedback: added by the person, opened only by the team (in the console).
+    match /feedback/{uid}/{fileName} {
+      allow create: if resource == null
+        && request.auth != null
+        && uid == request.auth.uid
+        && fileName.matches('^[a-z0-9]{8,40}\\.jpg$')
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size <= 5 * 1024 * 1024;
+    }
   }
 }

@@ -124,3 +124,24 @@ describe('chat photos (#167)', () => {
     await assertFails(deleteObject(ref(storageOf('alice'), PATH)));
   });
 });
+
+describe('feedback screenshots', () => {
+  const PATH = 'feedback/alice/a1b2c3d4.jpg';
+
+  it('lets people add their own, and nobody open one', async () => {
+    await assertSucceeds(uploadBytes(ref(storageOf('alice'), PATH), photo(), JPEG));
+    await assertFails(getBytes(ref(storageOf('alice'), PATH)));
+    await assertFails(getBytes(ref(storageOf('bob'), PATH)));
+    await assertFails(uploadBytes(ref(storageOf('alice'), PATH), photo(), JPEG));
+  });
+
+  it('denies guests, other people’s folders, other types and big files', async () => {
+    const big = photo(5 * 1024 * 1024 + 1);
+    await assertFails(uploadBytes(ref(storageOf(), PATH), photo(), JPEG));
+    await assertFails(uploadBytes(ref(storageOf('bob'), PATH), photo(), JPEG));
+    await assertFails(
+      uploadBytes(ref(storageOf('alice'), PATH), photo(), { contentType: 'text/html' }),
+    );
+    await assertFails(uploadBytes(ref(storageOf('alice'), PATH), big, JPEG));
+  });
+});

@@ -272,18 +272,24 @@ function EmailSection({ uid, settings }: { uid: string; settings: UserSettings }
 
 function SupportSection({ uid }: { uid?: string }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const id = uid ?? t('settings.support.guest');
   const whatsapp = supportWhatsAppUrl(t('settings.support.whatsappText', { id }));
   const email = supportEmailUrl(
     t('settings.support.emailSubject'),
     t('settings.support.emailBody', { id }),
   );
-  if (!whatsapp && !email) return null;
   return (
     <SettingsSection title={t('settings.support.title')}>
+      <SettingsRow
+        first
+        icon="bug-outline"
+        label={t('feedback.title')}
+        onPress={() => router.push('/settings/feedback')}
+        testID="settings-feedback"
+      />
       {whatsapp ? (
         <SettingsRow
-          first
           icon="logo-whatsapp"
           label={t('settings.support.whatsapp')}
           onPress={() => void Linking.openURL(whatsapp)}
@@ -292,7 +298,6 @@ function SupportSection({ uid }: { uid?: string }) {
       ) : null}
       {email ? (
         <SettingsRow
-          first={!whatsapp}
           icon="mail-outline"
           label={t('settings.support.email')}
           onPress={() => void Linking.openURL(email)}

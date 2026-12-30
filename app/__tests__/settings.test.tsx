@@ -157,6 +157,8 @@ describe('Settings', () => {
     expect(screen.queryByTestId('settings-account')).toBeNull();
     expect(screen.getByTestId('language-he')).toBeTruthy();
     expect(screen.getByTestId('settings-browsing-location')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('settings-feedback'));
+    expect(mockPush).toHaveBeenCalledWith('/settings/feedback');
     expect(screen.getByTestId('support-whatsapp')).toBeTruthy();
     expect(screen.getByTestId('app-version')).toBeTruthy();
     expect(screen.getByText('0.1.0')).toBeTruthy();

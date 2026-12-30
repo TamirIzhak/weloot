@@ -31,6 +31,7 @@ import { handleRateUser } from './conversations/ratings';
 import { syncCatalog, type SyncMode } from './catalog/catalogSync';
 import { handleGameDetails } from './catalog/gameDetails';
 import { createIgdbClient } from './catalog/igdbClient';
+import { deleteFeedbackOf, handleSendFeedback } from './feedback/feedback';
 import { healthPayload } from './health';
 import { rateLimit, type LimitedAction } from './limits/rateLimit';
 import { deletePhotosOf, syncListingPhotos, type PhotoDeps } from './listings/listingPhotos';
@@ -104,6 +105,7 @@ export const deleteAccount = onCall(appCheck, (request) =>
       removeListingsOf(adminDb()),
       deletePhotosOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
       deleteChatPhotosOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
+      deleteFeedbackOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
     ],
   }),
 );
@@ -373,6 +375,14 @@ export const manageListing = onCall(appCheck, (request) =>
 // Reports (PRD W9, #19, #37): listings, users, messages and deals.
 export const submitReport = onCall(appCheck, (request) =>
   handleSubmitReport(request.auth, request.data, { db: adminDb() }),
+);
+
+// Feedback from Settings (PRD §9-D): guests too.
+export const sendFeedback = onCall(appCheck, (request) =>
+  handleSendFeedback(request.auth, request.data, {
+    db: adminDb(),
+    fileExists: async (path) => (await getStorage().bucket().file(path).exists())[0],
+  }),
 );
 
 // Blocking (PRD W9, #37).
