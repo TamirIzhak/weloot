@@ -67,7 +67,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     // Provided by EAS as a file environment variable; never committed (see README "Firebase config files").
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
     adaptiveIcon: {
-      backgroundColor: '#7E1622',
+      backgroundColor: '#2E1A14',
       foregroundImage: './assets/images/android-icon-foreground.png',
       monochromeImage: './assets/images/android-icon-monochrome.png',
     },
