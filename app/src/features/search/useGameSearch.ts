@@ -42,6 +42,8 @@ export function useGameSearch(query: string, platform?: PlatformKey): GameSearch
               indexName: SEARCH_INDEXES.games,
               query: trimmed,
               hitsPerPage: HITS_PER_PAGE,
+              // Closest titles when no game has every word ("elden ring ps5 disc").
+              removeWordsIfNoResults: 'allOptional',
               ...(platform ? { filters: platformFilter(platform) } : {}),
             },
           ],

@@ -390,7 +390,8 @@
       "emptyTitle": "No games found",
       "emptyBody": "Try another spelling or remove the platform filter.",
       "error": "Search isn’t working right now. Try again.",
-      "notConfigured": "Game search isn’t set up yet (Algolia keys missing)."
+      "notConfigured": "Game search isn’t set up yet (Algolia keys missing).",
+      "anyPlatform": "Search all consoles"
     }
   },
   "listings": {
@@ -590,10 +591,14 @@
       "wider": "{{count}} results if you widen to {{km}} km",
       "widerAnywhere": "{{count}} results anywhere in Israel",
       "unfiltered": "{{count}} results without filters",
-      "nothingYet": "Nothing like it is listed yet"
+      "nothingYet": "Nothing like it is listed yet",
+      "didYouMean": "Did you mean",
+      "availableNear": "Available now, nearest first",
+      "available": "Available now"
     },
     "error": "Search isn’t working right now. Try again.",
-    "notConfigured": "Listing search isn’t set up yet (Algolia keys missing)."
+    "notConfigured": "Listing search isn’t set up yet (Algolia keys missing).",
+    "suggested": "Try searching for"
   },
   "safety": {
     "report": {

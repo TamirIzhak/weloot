@@ -20,10 +20,14 @@ import type { ListingSearchParams, SearchArea } from './useListingSearch';
 export type EmptySuggestions = {
   /** The catalog game the text most likely means (for "Add to my want list" and "Notify me"). */
   game: GameRecord | null;
+  /** Other catalog games with a similar title, also when some of the words match nothing. */
+  didYouMean: string[];
   /** The same game listed on other consoles, with counts. */
   otherPlatforms: { platform: PlatformKey; count: number }[];
   /** Similar games (IGDB) that are listed. */
   similar: ListingRecord[];
+  /** Any other listings, nearest first (newest first without a location): never an empty screen. */
+  available: ListingRecord[];
   /** Results with a wider radius, when that finds some. */
   wider: { radiusKm: number | null; count: number } | null;
   /** Results with no filters (same text and distance), when that finds some. */
@@ -38,6 +42,28 @@ export function widerRadius(radiusKm: number | null): number | null | undefined 
 
 const SIMILAR_LISTINGS = 10;
 const SIMILAR_GAMES = 12;
+const DID_YOU_MEAN = 5;
+const AVAILABLE_LISTINGS = 12;
+
+const NO_SUGGESTIONS: EmptySuggestions = {
+  game: null,
+  didYouMean: [],
+  otherPlatforms: [],
+  similar: [],
+  available: [],
+  wider: null,
+  unfiltered: 0,
+};
+
+const parseHits =
+  <T>(schema: { safeParse(hit: unknown): { success: boolean; data?: T } }) =>
+  (hits: unknown[] | undefined): T[] =>
+    (hits ?? []).flatMap((hit) => {
+      const parsed = schema.safeParse(hit);
+      return parsed.success && parsed.data !== undefined ? [parsed.data] : [];
+    });
+const toGames = parseHits<GameRecord>(gameRecordSchema);
+const toListings = parseHits<ListingRecord>(listingRecordSchema);
 
 function around(area: SearchArea | null, radiusKm: number | null | undefined) {
   if (!area) return {};
@@ -60,15 +86,27 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
   const exclude = { excludeUserIds: filters.excludeUserIds ?? [] };
 
   // 1. Which game is meant (typo-tolerant title search over the catalog).
-  const gameHit = text
+  // The second query also accepts partial matches, so it can only suggest titles, never say which game was meant.
+  const catalog = text
     ? (
         await client.searchForHits<Record<string, unknown>>({
-          requests: [{ indexName: SEARCH_INDEXES.games, query: text, hitsPerPage: 1 }],
+          requests: [
+            { indexName: SEARCH_INDEXES.games, query: text, hitsPerPage: 1 },
+            {
+              indexName: SEARCH_INDEXES.games,
+              query: text,
+              hitsPerPage: DID_YOU_MEAN + 1,
+              removeWordsIfNoResults: 'allOptional',
+            },
+          ],
         })
-      ).results[0]?.hits[0]
-    : undefined;
-  const parsedGame = gameHit ? gameRecordSchema.safeParse(gameHit) : null;
-  const game = parsedGame?.success ? parsedGame.data : null;
+      ).results
+    : [];
+  const game = toGames(catalog[0]?.hits)[0] ?? null;
+  const typed = text.toLowerCase();
+  const didYouMean = [...new Set(toGames(catalog[1]?.hits).map((g) => g.title))]
+    .filter((title) => title !== game?.title && title.toLowerCase() !== typed)
+    .slice(0, DID_YOU_MEAN);
   const igdbGameId = game ? Number(game.objectID) : null;
 
   // Similar games from the catalog doc (public), when there's a game.
@@ -85,7 +123,7 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
     }
   }
 
-  // 2–4 in one round trip.
+  // The rest in one round trip.
   const next = widerRadius(area?.radiusKm ?? null);
   const excluded = listingFilters(exclude);
   const and = (...parts: string[]) => parts.filter(Boolean).join(' AND ');
@@ -132,26 +170,34 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
           ...around(area, area?.radiusKm),
         }
       : null,
+    // Whatever is listed, nearest first.
+    {
+      indexName: SEARCH_INDEXES.listings,
+      query: '',
+      hitsPerPage: AVAILABLE_LISTINGS,
+      ...withFilters(exclude),
+      ...around(area, null),
+    },
   ];
   const sent = requests.flatMap((r) => (r ? [r] : []));
-  const { results } = sent.length
-    ? await client.searchForHits<Record<string, unknown>>({ requests: sent })
-    : { results: [] };
+  const { results } = await client.searchForHits<Record<string, unknown>>({ requests: sent });
   let i = 0;
   const take = (request: unknown) => (request ? results[i++] : undefined);
-  const [sameGame, similarResult, widerResult, unfilteredResult] = requests.map(take);
+  const [sameGame, similarResult, widerResult, unfilteredResult, availableResult] =
+    requests.map(take);
 
   const counts = (sameGame?.facets?.platform ?? {}) as Record<string, number>;
+  const similar = toListings(similarResult?.hits);
+  const shown = new Set(similar.map((hit) => hit.objectID));
   return {
     game,
+    didYouMean,
     otherPlatforms: PLATFORM_KEYS.flatMap((platform) => {
       const count = counts[platform] ?? 0;
       return count > 0 && platform !== filters.platform ? [{ platform, count }] : [];
     }),
-    similar: (similarResult?.hits ?? []).flatMap((hit) => {
-      const parsed = listingRecordSchema.safeParse(hit);
-      return parsed.success ? [parsed.data] : [];
-    }),
+    similar,
+    available: toListings(availableResult?.hits).filter((hit) => !shown.has(hit.objectID)),
     wider:
       next !== undefined && (widerResult?.nbHits ?? 0) > 0
         ? { radiusKm: next, count: widerResult?.nbHits ?? 0 }
@@ -176,10 +222,7 @@ export function useEmptySuggestions(params: ListingSearchParams): EmptySuggestio
       },
       () => {
         if (!cancelled) {
-          setResult({
-            key,
-            value: { game: null, otherPlatforms: [], similar: [], wider: null, unfiltered: 0 },
-          });
+          setResult({ key, value: NO_SUGGESTIONS });
         }
       },
     );

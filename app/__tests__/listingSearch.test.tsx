@@ -100,11 +100,11 @@ const page = (records: unknown[], extra: Record<string, unknown> = {}) => ({
 const facets = (counts: Record<string, number>) => ({
   results: [{ hits: [], facets: { gameTitle: counts } }],
 });
-/** The listing queries sent (not the popular-games facet query). */
+/** The search's own queries (not the popular-games or suggestion ones, which have no page). */
 const listingRequests = () =>
   mockSearch.mock.calls
     .map(([arg]) => (arg as { requests: Record<string, unknown>[] }).requests[0]!)
-    .filter((request) => request.indexName === 'listings' && request.hitsPerPage !== 0);
+    .filter((request) => request.indexName === 'listings' && request.page !== undefined);
 
 async function settle() {
   await act(async () => {
@@ -328,10 +328,11 @@ describe('Search tab', () => {
       slug: 'zelda-totk',
       platforms: ['switch'],
       genres: [],
-      altNames: [],
     };
     type Req = {
       indexName: string;
+      page?: number;
+      removeWordsIfNoResults?: string;
       hitsPerPage: number;
       facets?: string[];
       filters?: string;
@@ -344,10 +345,17 @@ describe('Search tab', () => {
       similar?: unknown[];
       wider?: number;
       unfiltered?: number;
+      noGame?: boolean;
+      closest?: string[];
+      available?: unknown[];
     }) {
       mockSearch.mockImplementation(async ({ requests }: { requests: Req[] }) => ({
         results: requests.map((r) => {
-          if (r.indexName === 'games') return { hits: [GAME] };
+          if (r.indexName === 'games' && r.removeWordsIfNoResults)
+            return {
+              hits: (opts.closest ?? []).map((title, i) => ({ ...GAME, objectID: `c${i}`, title })),
+            };
+          if (r.indexName === 'games') return { hits: opts.noGame ? [] : [GAME] };
           if (r.facets?.includes('platform'))
             return { hits: [], facets: { platform: opts.otherPlatforms ?? {} } };
           if (r.facets?.includes('gameTitle')) return { hits: [], facets: { gameTitle: {} } };
@@ -356,6 +364,7 @@ describe('Search tab', () => {
           if (r.hitsPerPage === 0 && r.aroundRadius !== 10_000)
             return { hits: [], nbHits: opts.wider ?? 0 };
           if (r.hitsPerPage === 0) return { hits: [], nbHits: opts.unfiltered ?? 0 };
+          if (r.page === undefined) return { hits: opts.available ?? [] };
           return { hits: [], nbHits: 0, nbPages: 0 };
         }),
       }));
@@ -413,6 +422,32 @@ describe('Search tab', () => {
       expect(mockGameDoc).toHaveBeenCalledWith('games/119388');
       expect(screen.getByText('Similar games that are listed')).toBeTruthy();
       expect(screen.getByText('Breath of the Wild')).toBeTruthy();
+    });
+
+    it('suggests close titles, and searches for one', async () => {
+      answer({ noGame: true, closest: ['Elden Ring', 'Elden Ring', 'Ring Fit Adventure'] });
+      await searchFor('elden rong disc');
+      expect(screen.getByText('Did you mean')).toBeTruthy();
+      expect(screen.queryByTestId('empty-notify')).toBeNull();
+      await fireEvent.press(screen.getByTestId('empty-did-you-mean-Elden Ring'));
+      await settle();
+      expect(listingRequests().at(-1)).toMatchObject({ query: 'Elden Ring' });
+    });
+
+    it('shows whatever else is listed, nearest first', async () => {
+      answer({ noGame: true, available: [{ ...RECORD, objectID: 'a1' }] });
+      await searchFor('qwerty');
+      expect(screen.getByText('Available now, nearest first')).toBeTruthy();
+      expect(screen.getByText('Elden Ring')).toBeTruthy();
+      expect(screen.queryByTestId('suggested-games')).toBeNull();
+    });
+
+    it('suggests games to search for when nothing is listed at all', async () => {
+      answer({ noGame: true });
+      await searchFor('qwerty');
+      await fireEvent.press(screen.getByTestId('suggested-games-Halo Infinite'));
+      await settle();
+      expect(listingRequests().at(-1)).toMatchObject({ query: 'Halo Infinite' });
     });
 
     it('counts results with a wider radius and without filters', async () => {
@@ -490,6 +525,10 @@ describe('Search tab', () => {
     await render(<ListingSearchScreen />);
     await type('elden');
     expect(screen.getByTestId('search-error')).toBeTruthy();
+    mockSearch.mockResolvedValue(page([RECORD]));
+    await fireEvent.press(screen.getByText('Try again'));
+    await settle();
+    expect(screen.getByTestId('listing-tile-l1')).toBeTruthy();
 
     mockConfigured = false;
     await type('elden ring');

@@ -27,6 +27,7 @@ import {
   toTile,
   type SearchFilterState,
 } from './searchFilters';
+import { SuggestedGames } from './SuggestedGames';
 import { usePopularGames } from './usePopularGames';
 import { useListingSearch, type SearchArea } from './useListingSearch';
 import { useViewer } from './useViewer';
@@ -112,6 +113,7 @@ export function ListingSearchScreen() {
           onClearFilters={() => setFilters(EMPTY_FILTERS)}
           onPlatform={(platform) => setFilters({ ...filters, platform })}
           onRadius={(km) => setFilters({ ...filters, radiusKm: km })}
+          onSearch={search}
         />
       ) : (
         <Idle area={area} onSearch={search} onBrowseAll={() => setBrowseAll(true)} />
@@ -127,6 +129,7 @@ function Results({
   onClearFilters,
   onPlatform,
   onRadius,
+  onSearch,
 }: {
   query: string;
   filters: ListingFilters;
@@ -134,6 +137,7 @@ function Results({
   onClearFilters: () => void;
   onPlatform: (platform: PlatformKey) => void;
   onRadius: (radiusKm: number | null) => void;
+  onSearch: (query: string) => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -153,7 +157,15 @@ function Results({
     case 'loading':
       return <SkeletonGrid />;
     case 'error':
-      return <ErrorState title={t('search.error')} className="mx-4" testID="search-error" />;
+      return (
+        <ErrorState
+          title={t('search.error')}
+          retryLabel={t('common.tryAgain')}
+          onRetry={state.retry}
+          className="mx-4"
+          testID="search-error"
+        />
+      );
     case 'ready':
       break;
   }
@@ -167,6 +179,7 @@ function Results({
         onPlatform={onPlatform}
         onRadius={onRadius}
         onClearFilters={onClearFilters}
+        onSearch={onSearch}
       />
     );
   }
@@ -222,7 +235,7 @@ function SkeletonGrid() {
   );
 }
 
-/** Empty query, no filters: recent searches, popular games and a way to browse everything. */
+/** Empty query, no filters: recent searches, popular games (or games to try, with nothing listed yet) and a way to browse everything. */
 function Idle({
   area,
   onSearch,
@@ -280,7 +293,7 @@ function Idle({
           ))}
         </View>
       ) : null}
-      {popular.length > 0 ? (
+      {popular === null ? null : popular.length > 0 ? (
         <View className="gap-2" testID="search-popular">
           <Text variant="label" tone="secondary">
             {t(area ? 'search.popular.nearYou' : 'search.popular.title')}
@@ -299,7 +312,9 @@ function Idle({
             ))}
           </View>
         </View>
-      ) : null}
+      ) : (
+        <SuggestedGames onSearch={onSearch} />
+      )}
       <Button
         variant="secondary"
         label={t(area ? 'search.browseNearYou' : 'search.browseAll')}

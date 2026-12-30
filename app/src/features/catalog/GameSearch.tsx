@@ -7,6 +7,7 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { PLATFORM_KEYS, PLATFORMS, type GameRecord, type PlatformKey } from '@weloot/shared';
 
 import { Chip, cn, EmptyState, ErrorState, Input, Text } from '@/components';
+import { SuggestedGames } from '@/features/search/SuggestedGames';
 import { useGameSearch } from '@/features/search/useGameSearch';
 import { colors } from '@/theme/tokens';
 
@@ -59,7 +60,13 @@ export function GameSearch({
           ))}
         </View>
       )}
-      <Results state={search} onSelect={onSelect} testID={testID} />
+      <Results
+        state={search}
+        onSelect={onSelect}
+        onSearch={setQuery}
+        onAnyPlatform={chosenPlatform ? () => setChosenPlatform(undefined) : undefined}
+        testID={testID}
+      />
     </View>
   );
 }
@@ -67,10 +74,15 @@ export function GameSearch({
 function Results({
   state,
   onSelect,
+  onSearch,
+  onAnyPlatform,
   testID,
 }: {
   state: ReturnType<typeof useGameSearch>;
   onSelect?: (game: GameRecord) => void;
+  onSearch: (query: string) => void;
+  /** Drops the chosen console; absent when none is chosen. */
+  onAnyPlatform?: () => void;
   testID: string;
 }) {
   const { t } = useTranslation();
@@ -94,11 +106,18 @@ function Results({
     case 'ready':
       if (state.hits.length === 0) {
         return (
-          <EmptyState
-            title={t('catalog.search.emptyTitle')}
-            body={t('catalog.search.emptyBody')}
-            testID={`${testID}-empty`}
-          />
+          <View testID={`${testID}-empty`}>
+            <EmptyState
+              title={t('catalog.search.emptyTitle')}
+              body={t('catalog.search.emptyBody')}
+              primaryAction={
+                onAnyPlatform
+                  ? { label: t('catalog.search.anyPlatform'), onPress: onAnyPlatform }
+                  : undefined
+              }
+            />
+            <SuggestedGames onSearch={onSearch} />
+          </View>
         );
       }
       return (

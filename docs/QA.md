@@ -190,7 +190,8 @@ Run the catalog sync once after this deploys (index settings changed: console co
 - [ ] Filter by a console where the game isn't listed but it is on another: "Listed on other consoles: PS4 · 3" → tapping switches the filter and shows them.
 - [ ] Similar games that are listed appear as cards (only real listings; none → the row is hidden).
 - [ ] With a small radius: "12 results if you widen to 50 km" (or "anywhere in Israel" past 50 km) → tapping widens it. With filters on: "5 results without filters" → clears them.
-- [ ] Gibberish search with nothing anywhere: "Nothing like it is listed yet" with Search all of Israel / Choose your location, and List a game.
+- [ ] Gibberish search: "Did you mean" titles or "Available now, nearest first"; with nothing listed anywhere, "Try searching for" with games to tap, plus Search all of Israel / Choose your location, and List a game.
+- [ ] **+** → Search → "elden ring ps5 disc" finds Elden Ring; gibberish offers "Search all consoles" (console chosen) and games to tap.
 - [ ] Every empty search shows at least one action.
 
 ## Alerts and New for you (#49) — v0.4.0 (M3 complete)

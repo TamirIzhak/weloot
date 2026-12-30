@@ -11,6 +11,7 @@ jest.mock('@/features/search/algolia', () => ({
   searchClient: () => (mockConfigured ? { searchForHits: mockSearch } : null),
 }));
 
+// As Algolia returns it: without `altNames`, which is only searchable (GAMES_INDEX_SETTINGS).
 const ELDEN_RING = {
   objectID: '119133',
   title: 'Elden Ring',
@@ -19,7 +20,6 @@ const ELDEN_RING = {
   coverImageId: 'co4jni',
   releaseYear: 2022,
   genres: ['RPG'],
-  altNames: [],
 };
 
 const hits = (...records: unknown[]) => ({ results: [{ hits: records }] });
@@ -54,7 +54,14 @@ describe('GameSearch', () => {
     });
     expect(mockSearch).toHaveBeenCalledTimes(1);
     expect(mockSearch).toHaveBeenCalledWith({
-      requests: [{ indexName: 'games', query: 'elden', hitsPerPage: 20 }],
+      requests: [
+        {
+          indexName: 'games',
+          query: 'elden',
+          hitsPerPage: 20,
+          removeWordsIfNoResults: 'allOptional',
+        },
+      ],
     });
     expect(screen.getByText('Elden Ring')).toBeTruthy();
     expect(screen.getByText('2022')).toBeTruthy();
@@ -69,7 +76,13 @@ describe('GameSearch', () => {
     await type('zelda');
     expect(mockSearch).toHaveBeenCalledWith({
       requests: [
-        { indexName: 'games', query: 'zelda', hitsPerPage: 20, filters: 'platforms:switch' },
+        {
+          indexName: 'games',
+          query: 'zelda',
+          hitsPerPage: 20,
+          filters: 'platforms:switch',
+          removeWordsIfNoResults: 'allOptional',
+        },
       ],
     });
   });
@@ -79,7 +92,15 @@ describe('GameSearch', () => {
     expect(screen.queryByTestId('game-search-platform-ps5')).toBeNull();
     await type('elden');
     expect(mockSearch).toHaveBeenCalledWith({
-      requests: [{ indexName: 'games', query: 'elden', hitsPerPage: 20, filters: 'platforms:ps5' }],
+      requests: [
+        {
+          indexName: 'games',
+          query: 'elden',
+          hitsPerPage: 20,
+          filters: 'platforms:ps5',
+          removeWordsIfNoResults: 'allOptional',
+        },
+      ],
     });
   });
 
@@ -88,7 +109,7 @@ describe('GameSearch', () => {
     await render(<GameSearch onSelect={onSelect} />);
     await type('elden');
     await fireEvent.press(screen.getByTestId('game-119133'));
-    expect(onSelect).toHaveBeenCalledWith(ELDEN_RING);
+    expect(onSelect).toHaveBeenCalledWith({ ...ELDEN_RING, altNames: [] });
   });
 
   it('shows an empty state, drops malformed hits, and explains errors', async () => {
@@ -96,6 +117,7 @@ describe('GameSearch', () => {
     await render(<GameSearch />);
     await type('nothing');
     expect(screen.getByTestId('game-search-empty')).toBeTruthy();
+    expect(screen.getByTestId('suggested-games')).toBeTruthy();
     mockSearch.mockRejectedValueOnce(new Error('network'));
     await type('again');
     expect(screen.getByTestId('game-search-error')).toBeTruthy();

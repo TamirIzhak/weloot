@@ -23,7 +23,7 @@ export type ListingSearchParams = {
 export type ListingSearchState =
   | { status: 'notConfigured' }
   | { status: 'loading' }
-  | { status: 'error' }
+  | { status: 'error'; retry: () => void }
   | {
       status: 'ready';
       hits: ListingRecord[];
@@ -102,7 +102,7 @@ export function useListingSearch(params: ListingSearchParams): ListingSearchStat
   const key = JSON.stringify(params);
   const [pages, setPages] = useState<Pages | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
-  // `attempt` re-runs a failed "load more" when the end of the list is reached again.
+  // `attempt` re-runs a failed page: "Try again", or the end of the list reached again.
   const [wanted, setWanted] = useState({ key: '', page: 0, attempt: 0 });
   const page = wanted.key === key ? wanted.page : 0;
   const attempt = wanted.key === key ? wanted.attempt : 0;
@@ -153,11 +153,12 @@ export function useListingSearch(params: ListingSearchParams): ListingSearchStat
   if (!current || current.page < page) {
     if (failed === `${key}#${page}`) {
       // A failed "load more" keeps what's shown; a failed first page is an error.
-      if (!current) return { status: 'error' };
-      return readyState(current, false, () => {
+      const retry = () => {
         setFailed(null);
         setWanted({ key, page, attempt: attempt + 1 });
-      });
+      };
+      if (!current) return { status: 'error', retry };
+      return readyState(current, false, retry);
     }
     if (!current) return { status: 'loading' };
   }
