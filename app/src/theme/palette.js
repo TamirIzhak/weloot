@@ -1,35 +1,33 @@
 // Single source of design-token values (PRD §3.1). Plain CommonJS so tailwind.config.js can read it;
-// TypeScript code imports the typed re-export from ./tokens instead. Brand: "Dragon's hoard".
+// TypeScript code imports the typed re-export from ./tokens instead. Brand: "Dragon's hoard", drawn as a game's
+// inventory (docs/PRD.md §3): one accent color, gold, for prices, actions and what's chosen.
 const colors = {
   bg: '#180E0E',
-  surface: '#261818',
-  'surface-raised': '#352323',
+  surface: '#231515',
+  'surface-raised': '#33211C',
   'text-primary': '#FFFFFF',
-  'text-secondary': '#CFC0BA',
-  'text-muted': '#A8958F',
-  border: '#4A3331',
+  'text-secondary': '#D9CBC3',
+  'text-muted': '#B39F95',
+  border: '#5C3B26',
   primary: '#F2B840',
   'primary-pressed': '#D99C2A',
-  accent: '#FFE1A0',
+  accent: '#F2B840',
   success: '#22C55E',
   warning: '#FB923C',
   danger: '#EF4444',
   'on-primary': '#2A0B0E',
   'on-accent': '#2A0B0E',
-  ps: '#0070D1',
-  xbox: '#107C10',
-  nintendo: '#E60012',
 };
 
-const radius = { card: 16, button: 12, chip: 999 };
+const radius = { card: 14, button: 14, chip: 999 };
 
 const fontFamily = {
   // Titles and headings; one weight only, never combine with font-bold.
-  display: 'SuezOne_400Regular',
-  regular: 'Rubik_400Regular',
-  medium: 'Rubik_500Medium',
-  bold: 'Rubik_700Bold',
-  black: 'Rubik_800ExtraBold',
+  display: 'Handjet_700Bold',
+  regular: 'IBMPlexSansHebrew_400Regular',
+  medium: 'IBMPlexSansHebrew_500Medium',
+  bold: 'IBMPlexSansHebrew_700Bold',
+  black: 'IBMPlexSansHebrew_700Bold',
 };
 
 module.exports = { colors, radius, fontFamily };

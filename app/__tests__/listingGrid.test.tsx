@@ -53,7 +53,7 @@ describe('density', () => {
   it('computes fixed tile and row sizes per density', () => {
     const two = gridLayout(358, 2, 12);
     expect(two.tileWidth).toBe(173);
-    expect(two.rowHeight).toBeCloseTo((173 * 4) / 3 + 72 + 12);
+    expect(two.rowHeight).toBeCloseTo((173 * 4) / 3 + 80 + 12);
     const three = gridLayout(358, 3, 12);
     expect(three.tileHeight).toBeCloseTo((three.tileWidth * 4) / 3);
     expect(gridLayout(358, 1, 12).tileHeight).toBe(136);
@@ -76,7 +76,7 @@ describe('ListingTile', () => {
     expect(screen.getByText('Elden Ring')).toBeTruthy();
     await rerender(<ListingTile item={ITEM} density={3} width={110} />);
     expect(screen.queryByText('Elden Ring')).toBeNull();
-    expect(screen.getByText('Trade · ₪150')).toBeTruthy();
+    expect(screen.getByText('₪150')).toBeTruthy();
   });
 
   it('reports a tap', async () => {
@@ -107,7 +107,7 @@ describe('DensityToggle and ListingGrid', () => {
     });
     // Cover-only tiles: the offer is shown, the title is only read by screen readers.
     expect(screen.queryAllByText(/^Elden Ring/)).toHaveLength(0);
-    expect(screen.getAllByText('Trade · ₪150').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₪150').length).toBeGreaterThan(0);
   });
 
   it('remembers only the density, not the scroll anchor', () => {

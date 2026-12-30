@@ -14,8 +14,8 @@
     "i18n:check": "node scripts/i18n-check.js"
   },
   "dependencies": {
-    "@expo-google-fonts/rubik": "^0.4.2",
-    "@expo-google-fonts/suez-one": "^0.4.1",
+    "@expo-google-fonts/handjet": "^0.4.3",
+    "@expo-google-fonts/ibm-plex-sans-hebrew": "^0.4.1",
     "@expo/ui": "~58.0.21",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",

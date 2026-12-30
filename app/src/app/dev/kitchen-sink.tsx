@@ -9,6 +9,7 @@ import {
   Button,
   Card,
   Chip,
+  ConsoleName,
   EmptyState,
   ErrorState,
   Input,
@@ -160,9 +161,9 @@ export default function KitchenSink() {
 
         <Section title={t('kitchenSink.sections.chips')}>
           <View className="flex-row flex-wrap gap-2">
-            <Chip platform="ps" label={PLATFORM_LABELS.ps} />
-            <Chip platform="xbox" label={PLATFORM_LABELS.xbox} />
-            <Chip platform="nintendo" label={PLATFORM_LABELS.nintendo} />
+            <ConsoleName label={PLATFORM_LABELS.ps} />
+            <ConsoleName label={PLATFORM_LABELS.xbox} />
+            <ConsoleName label={PLATFORM_LABELS.nintendo} />
           </View>
           <View className="flex-row flex-wrap gap-2">
             {FILTERS.map((value) => (
@@ -197,7 +198,7 @@ export default function KitchenSink() {
             <View className="h-40 bg-surface-raised" />
             <View className="gap-2 p-4">
               <View className="flex-row gap-2">
-                <Chip platform="nintendo" label={PLATFORM_LABELS.nintendo} />
+                <ConsoleName label={PLATFORM_LABELS.nintendo} />
                 <Badge label={t('kitchenSink.chips.realPhotos')} />
               </View>
               <Text variant="subheading">{SAMPLE_GAME}</Text>

@@ -6,7 +6,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Text } from '@/components';
+import { cn, Text } from '@/components';
 import { useRequireAuth, type SignInReason } from '@/features/auth/authGate';
 import { useInboxBadge } from '@/features/inbox/useInboxBadge';
 import { currentLanguage, formatNumber } from '@/i18n';
@@ -71,7 +71,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   return (
     <Animated.View
       style={[animatedStyle, { height: fullHeight, paddingBottom: insets.bottom }]}
-      className="absolute bottom-0 start-0 end-0 flex-row items-center border-t border-border bg-surface"
+      className="absolute bottom-0 start-0 end-0 flex-row items-center border-t-[3px] border-border bg-surface px-2"
       accessibilityRole="tablist"
       testID="tab-bar"
     >
@@ -93,10 +93,10 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                 accessibilityState={{ selected: focused }}
                 onPress={onPress}
                 testID={`tab-${tab.name}`}
-                className="-mt-6 h-14 w-14 items-center justify-center rounded-chip bg-primary active:bg-primary-pressed"
+                className="-mt-9 h-[68px] w-[68px] items-center justify-center rounded-[22px] border-[5px] border-surface bg-primary active:bg-primary-pressed"
                 style={{ elevation: 6 }}
               >
-                <Ionicons name={tab.icon} size={30} color={colors['on-primary']} />
+                <Ionicons name={tab.icon} size={38} color={colors['on-primary']} />
               </Pressable>
             </View>
           );
@@ -112,13 +112,16 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             accessibilityState={{ selected: focused }}
             onPress={onPress}
             testID={`tab-${tab.name}`}
-            className="flex-1 items-center justify-center gap-0.5 py-2"
+            className={cn(
+              'h-[54px] flex-1 items-center justify-center rounded-button',
+              focused && 'bg-primary',
+            )}
           >
             <View>
               <Ionicons
                 name={focused ? tab.activeIcon : tab.icon}
                 size={24}
-                color={focused ? colors.accent : colors['text-secondary']}
+                color={focused ? colors['on-primary'] : colors['text-secondary']}
               />
               {tab.name === 'inbox' && unread > 0 ? (
                 <View
@@ -132,8 +135,12 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
               ) : null}
             </View>
             <Text
-              variant="caption"
-              className={focused ? 'text-accent text-[11px]' : 'text-text-secondary text-[11px]'}
+              variant="subheading"
+              numberOfLines={1}
+              className={cn(
+                'text-[17px] leading-[19px]',
+                focused ? 'text-on-primary' : 'text-text-secondary',
+              )}
             >
               {label}
             </Text>

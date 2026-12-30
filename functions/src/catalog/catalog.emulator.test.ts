@@ -156,7 +156,7 @@ const IGDB_GAME: IgdbGame = {
 describe('gamesQuery and toGameDoc', () => {
   it('asks for main games on our platforms, by id', () => {
     const query = gamesQuery(42, 1700000000);
-    expect(query).toContain('where platforms = (167,48,130,169,49)');
+    expect(query).toContain('where platforms = (167,48,508,130,169,49)');
     expect(query).toContain(`game_type = (${INCLUDED_GAME_TYPES.join(',')})`);
     expect(query).toContain('id > 42');
     expect(query).toContain('updated_at > 1700000000');
@@ -242,6 +242,32 @@ describe('syncCatalog', () => {
       written: 0,
     });
     expect(second.queries[0]).toContain('updated_at > 1700000002');
+  });
+
+  it('loads every game of a newly supported console, once', async () => {
+    await db
+      .doc('system/catalogSync')
+      .set({ lastUpdatedAt: 1800000000, platformIds: [167, 48, 130, 169, 49] });
+    const first = fakeIgdb(3); // All older than the last run.
+    await expect(syncCatalog(first.client, db, 'incremental')).resolves.toMatchObject({
+      written: 3,
+    });
+    expect(first.queries).toHaveLength(2);
+    expect(first.queries[0]).toContain('where platforms = (508)');
+    expect(first.queries[0]).not.toContain('updated_at >');
+    expect(first.queries[1]).toContain('updated_at > 1800000000');
+    const second = fakeIgdb(3);
+    await expect(syncCatalog(second.client, db, 'incremental')).resolves.toMatchObject({
+      written: 0,
+    });
+    expect(second.queries).toHaveLength(1);
+  });
+
+  it('treats a sync from before consoles were remembered as missing only Switch 2', async () => {
+    await db.doc('system/catalogSync').set({ lastUpdatedAt: 1800000000 });
+    const { client, queries } = fakeIgdb(1);
+    await syncCatalog(client, db, 'incremental');
+    expect(queries[0]).toContain('where platforms = (508)');
   });
 
   it('skips malformed rows and games without a supported platform', async () => {

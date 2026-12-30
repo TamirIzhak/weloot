@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -15,7 +15,8 @@ import { LocationChip } from '@/features/location/LocationChip';
 import { useViewer } from '@/features/search/useViewer';
 import { initFirebase } from '@/lib/firebase';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
-import { colors } from '@/theme/tokens';
+
+const CHEST = require('../../../assets/images/chest.png') as number;
 
 /** Home tab: the feed (#22), a shortcut to the want list for signed-in users, plus development tools in dev builds. */
 export default function Home() {
@@ -36,7 +37,7 @@ export default function Home() {
       >
         <View className="gap-3 px-4">
           <View className="flex-row items-center justify-between">
-            <Text variant="title" className="text-[34px] leading-[40px]">
+            <Text variant="title" className="text-[46px] leading-[48px]" tone="accent">
               {APP_NAME}
             </Text>
             {uid ? (
@@ -47,10 +48,13 @@ export default function Home() {
                   router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } })
                 }
                 hitSlop={4}
-                className="h-10 w-10 items-center justify-center rounded-full bg-surface-raised active:bg-surface"
+                className="min-w-14 items-center active:opacity-80"
                 testID="home-wantlist"
               >
-                <Ionicons name="heart-outline" size={22} color={colors.accent} />
+                <Image source={CHEST} style={{ width: 46, height: 46 }} accessible={false} />
+                <Text variant="subheading" tone="accent" className="text-[18px] leading-[19px]">
+                  {t('home.stash')}
+                </Text>
               </Pressable>
             ) : null}
           </View>

@@ -11,7 +11,7 @@ export type ButtonSize = 'md' | 'lg';
 
 const CONTAINER: Record<ButtonVariant, string> = {
   primary: 'bg-primary active:bg-primary-pressed',
-  secondary: 'bg-surface-raised border border-border active:bg-surface',
+  secondary: 'bg-surface border-[3px] border-border active:bg-surface-raised',
   ghost: 'bg-transparent active:bg-surface',
   danger: 'bg-danger active:opacity-80',
 };
@@ -31,7 +31,7 @@ const LOADER: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  md: 'h-11 px-4',
+  md: 'h-12 px-4',
   lg: 'h-14 px-6',
 };
 
@@ -90,7 +90,10 @@ export function Button({
       ) : (
         <View className="flex-row items-center gap-2">
           {icon}
-          <Text variant="label" className={cn(LABEL[variant], size === 'lg' && 'text-[16px]')}>
+          <Text
+            variant="subheading"
+            className={cn(LABEL[variant], size === 'lg' ? 'text-[28px]' : 'text-[22px]')}
+          >
             {label}
           </Text>
         </View>

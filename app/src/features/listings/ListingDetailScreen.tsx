@@ -3,11 +3,22 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { distanceKm, findCity, PLATFORMS } from '@weloot/shared';
+import { distanceKm, findCity, PLATFORMS, type Condition } from '@weloot/shared';
 
-import { Badge, Button, Card, Chip, EmptyState, ErrorState, Skeleton, Text } from '@/components';
+import {
+  Badge,
+  Button,
+  Card,
+  ConsoleName,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  StatBar,
+  Text,
+} from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { coverUrl } from '@/features/catalog/igdbImages';
@@ -16,6 +27,7 @@ import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useConversationFor } from '@/features/offers/offersApi';
 import { shareListing } from '@/features/share/share';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
+import { WantChest } from '@/features/wantlist/WantChest';
 import {
   currentLanguage,
   formatDate,
@@ -28,6 +40,16 @@ import { colors } from '@/theme/tokens';
 
 import { useListing, type Listing } from './useListing';
 import { usePhotoUrls } from './usePhotoUrls';
+
+/** How full the condition bar is, of 10. */
+const CONDITION_LEVEL: Record<Condition, number> = {
+  new_sealed: 10,
+  like_new: 8,
+  good: 6,
+  acceptable: 4,
+};
+/** How full the closeness bar is: a block less for every 10 km, never empty. */
+const closeness = (km: number) => Math.max(1, 10 - Math.floor(km / 10));
 
 /**
  * Game page (PRD W5/§9-C, #19): everything a listing holds, for guests too (photos or cover, condition, case,
@@ -96,126 +118,135 @@ function ListingDetail({ listing }: { listing: Listing }) {
   ]
     .filter(Boolean)
     .join(' · ');
-  const where =
-    km === null
-      ? area
-      : t('listings.detail.areaDistance', { area, distance: formatNumber(km, language) });
   const listedOn = t('listings.detail.listedOn', {
     date: formatDate(listing.createdAt.toMillis(), language),
   });
 
   return (
-    <ScrollView contentContainerClassName="gap-4 pb-12" testID="listing-detail">
-      <Gallery listing={listing} />
-      <View className="gap-4 px-4">
-        <View className="gap-2">
-          <Text variant="heading">{listing.gameTitle}</Text>
-          <View className="flex-row flex-wrap items-center gap-1.5">
-            <Chip
-              platform={PLATFORMS[listing.platform].family}
-              label={PLATFORMS[listing.platform].label}
-            />
-            {listing.hasPhotos ? <Badge tone="accent" label={t('listings.photos.badge')} /> : null}
-            {listing.status !== 'active' ? (
-              <Badge tone="warning" label={t(`listings.status.${listing.status}`)} />
-            ) : null}
-          </View>
-          <Text variant="heading" tone="accent" testID="listing-offer">
-            {offer}
-          </Text>
-        </View>
-
-        <Card className="gap-3 p-4">
-          <Fact
-            icon="sparkles-outline"
-            label={t('listings.form.condition')}
-            value={t(`listings.condition.${listing.condition}`)}
-          />
-          <Fact
-            icon="cube-outline"
-            label={t('listings.detail.case')}
-            value={t(listing.hasCase ? 'listings.detail.caseYes' : 'listings.detail.caseNo')}
-          />
-          <Fact icon="location-outline" label={t('listings.detail.area')} value={where} />
-          <Fact icon="calendar-outline" label={t('listings.detail.listed')} value={listedOn} />
-        </Card>
-
-        {listing.notes ? (
-          <View className="gap-1.5">
-            <Text variant="label" tone="secondary">
-              {t('listings.detail.notes')}
+    <View className="flex-1">
+      <ScrollView contentContainerClassName="gap-4 pb-12" testID="listing-detail">
+        <Gallery listing={listing} />
+        <View className="gap-4 px-4">
+          <View className="gap-2">
+            <View className="flex-row items-start justify-between gap-3">
+              <Text variant="title" className="flex-1">
+                {listing.gameTitle}
+              </Text>
+              {own ? null : (
+                <WantChest
+                  labelled
+                  wanted={wanted}
+                  title={listing.gameTitle}
+                  onPress={() =>
+                    want.toggle({
+                      igdbGameId: listing.igdbGameId,
+                      platform: listing.platform,
+                      gameTitle: listing.gameTitle,
+                    })
+                  }
+                  testID="listing-want"
+                />
+              )}
+            </View>
+            <View className="flex-row flex-wrap items-center gap-1.5">
+              <ConsoleName label={PLATFORMS[listing.platform].label} />
+              {listing.hasPhotos ? (
+                <Badge tone="accent" label={t('listings.photos.badge')} />
+              ) : null}
+              {listing.status !== 'active' ? (
+                <Badge tone="warning" label={t(`listings.status.${listing.status}`)} />
+              ) : null}
+            </View>
+            <Text variant="title" tone="accent" testID="listing-offer">
+              {offer}
             </Text>
-            <Text testID="listing-notes">{listing.notes}</Text>
           </View>
-        ) : null}
 
-        {own || listing.status !== 'active' ? null : <Openers listingId={listing.id} />}
-
-        {own ? null : (
-          <Button
-            variant="secondary"
-            label={t(wanted ? 'wantlist.onList' : 'wantlist.addButton')}
-            onPress={() =>
-              want.toggle({
-                igdbGameId: listing.igdbGameId,
-                platform: listing.platform,
-                gameTitle: listing.gameTitle,
-              })
-            }
-            testID="listing-want"
-          />
-        )}
-
-        {listing.status === 'active' ? (
-          <Button
-            variant="ghost"
-            label={t('share.listing')}
-            onPress={() =>
-              void shareListing(
-                listing,
-                (v) => t(own ? 'share.mineText' : 'share.listingText', v),
-                'game_page',
-              )
-            }
-            testID="listing-share"
-          />
-        ) : null}
-
-        <OwnerCard uid={listing.userId} />
-
-        {own ? (
-          <Card className="gap-3 p-4" testID="listing-own">
-            <Text tone="secondary">{t('listings.detail.yours')}</Text>
-            <Button
-              variant="secondary"
-              label={t('listings.detail.manage')}
-              onPress={() => router.push('/me/listings')}
+          <Card className="gap-3 p-4">
+            <StatBar
+              label={t('listings.form.condition')}
+              level={CONDITION_LEVEL[listing.condition]}
+              value={t(`listings.condition.${listing.condition}`)}
             />
+            {km === null ? null : (
+              <StatBar
+                label={t('listings.detail.closeness')}
+                level={closeness(km)}
+                value={t('listings.tile.distance', { km: formatNumber(km, language) })}
+              />
+            )}
+            <Fact
+              icon="cube-outline"
+              label={t('listings.detail.case')}
+              value={t(listing.hasCase ? 'listings.detail.caseYes' : 'listings.detail.caseNo')}
+            />
+            <Fact icon="location-outline" label={t('listings.detail.area')} value={area} />
+            <Fact icon="calendar-outline" label={t('listings.detail.listed')} value={listedOn} />
           </Card>
-        ) : (
-          <Button
-            variant="ghost"
-            label={t('listings.detail.report')}
-            onPress={() =>
-              requireAuth('report', () =>
-                router.push({ pathname: '/listings/[id]/report', params: { id: listing.id } }),
-              )
-            }
-            testID="listing-report"
-          />
-        )}
-      </View>
-    </ScrollView>
+
+          {listing.notes ? (
+            <View className="gap-1.5">
+              <Text variant="label" tone="secondary">
+                {t('listings.detail.notes')}
+              </Text>
+              <Text testID="listing-notes">{listing.notes}</Text>
+            </View>
+          ) : null}
+
+          {listing.status === 'active' ? (
+            <Button
+              variant="ghost"
+              label={t('share.listing')}
+              onPress={() =>
+                void shareListing(
+                  listing,
+                  (v) => t(own ? 'share.mineText' : 'share.listingText', v),
+                  'game_page',
+                )
+              }
+              testID="listing-share"
+            />
+          ) : null}
+
+          <OwnerCard uid={listing.userId} />
+
+          {own ? (
+            <Card className="gap-3 p-4" testID="listing-own">
+              <Text tone="secondary">{t('listings.detail.yours')}</Text>
+              <Button
+                variant="secondary"
+                label={t('listings.detail.manage')}
+                onPress={() => router.push('/me/listings')}
+              />
+            </Card>
+          ) : (
+            <Button
+              variant="ghost"
+              label={t('listings.detail.report')}
+              onPress={() =>
+                requireAuth('report', () =>
+                  router.push({ pathname: '/listings/[id]/report', params: { id: listing.id } }),
+                )
+              }
+              testID="listing-report"
+            />
+          )}
+        </View>
+      </ScrollView>
+      {own || listing.status !== 'active' ? null : <Openers listingId={listing.id} />}
+    </View>
   );
 }
 
 /**
- * Game page openers (PRD W5): "Make an offer" (primary) and "Ask a question" while the viewer has no conversation
- * about this listing, then "Open chat". Both need an account and a verified phone (asked once, PRD W1).
+ * Game page openers (PRD W5), always in reach at the bottom: "Make an offer" (primary) and "Ask a question" while the
+ * viewer has no conversation about this listing, then "Open chat". Both need an account and a verified phone (asked
+ * once, PRD W1).
  */
 function Openers({ listingId }: { listingId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const auth = useAuth();
   const requireAuth = useRequireAuth();
   const existing = useConversationFor(
@@ -223,38 +254,47 @@ function Openers({ listingId }: { listingId: string }) {
     auth.status === 'signedIn' ? auth.user.uid : undefined,
   );
   if (existing === 'loading') return null;
-  if (existing !== 'none') {
-    return (
-      <Button
-        size="lg"
-        label={t('offers.openChat')}
-        onPress={() => router.push({ pathname: '/conversations/[id]', params: { id: existing } })}
-        testID="listing-open-chat"
-      />
-    );
-  }
   return (
-    <View className="gap-2">
-      <Button
-        size="lg"
-        label={t('offers.makeOffer')}
-        onPress={() =>
-          requireAuth('offer', () =>
-            router.push({ pathname: '/offer/[listingId]', params: { listingId } }),
-          )
-        }
-        testID="listing-make-offer"
-      />
-      <Button
-        variant="secondary"
-        label={t('offers.askQuestion')}
-        onPress={() =>
-          requireAuth('question', () =>
-            router.push({ pathname: '/listings/[id]/ask', params: { id: listingId } }),
-          )
-        }
-        testID="listing-ask"
-      />
+    <View
+      className="flex-row gap-2.5 border-t-[3px] border-border bg-surface px-4 pt-3"
+      style={{ paddingBottom: Math.max(12, insets.bottom) }}
+    >
+      {existing !== 'none' ? (
+        <Button
+          size="lg"
+          className="flex-1"
+          label={t('offers.openChat')}
+          onPress={() => router.push({ pathname: '/conversations/[id]', params: { id: existing } })}
+          testID="listing-open-chat"
+        />
+      ) : (
+        <>
+          <Button
+            size="lg"
+            className="flex-1 px-2"
+            label={t('offers.makeOffer')}
+            onPress={() =>
+              requireAuth('offer', () =>
+                router.push({ pathname: '/offer/[listingId]', params: { listingId } }),
+              )
+            }
+            testID="listing-make-offer"
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('offers.askQuestion')}
+            onPress={() =>
+              requireAuth('question', () =>
+                router.push({ pathname: '/listings/[id]/ask', params: { id: listingId } }),
+              )
+            }
+            className="h-14 w-14 items-center justify-center rounded-button border-[3px] border-border active:bg-surface-raised"
+            testID="listing-ask"
+          >
+            <Ionicons name="chatbox-outline" size={24} color={colors['text-primary']} />
+          </Pressable>
+        </>
+      )}
     </View>
   );
 }
@@ -293,10 +333,10 @@ function Gallery({ listing }: { listing: Listing }) {
 
   if (photos.length === 0) {
     return (
-      <View className="items-center bg-surface py-6" testID="listing-cover">
+      <View className="items-center py-4" testID="listing-cover">
         <View
-          className="overflow-hidden rounded-card bg-surface-raised"
-          style={{ width: height * 0.6, height }}
+          className="overflow-hidden rounded-card border-[3px] border-border bg-surface-raised"
+          style={{ width: height * 0.6, height: height * 0.85 }}
         >
           {listing.coverImageId ? (
             <Image

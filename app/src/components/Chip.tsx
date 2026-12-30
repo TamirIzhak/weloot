@@ -1,20 +1,10 @@
 import { Pressable, View } from 'react-native';
 
-import type { Platform } from '@/theme/tokens';
-
 import { cn } from './cn';
 import { Text } from './Text';
 
-const PLATFORM_BG: Record<Platform, string> = {
-  ps: 'bg-ps',
-  xbox: 'bg-xbox',
-  nintendo: 'bg-nintendo',
-};
-
 export type ChipProps = {
   label: string;
-  /** Console color for platform chips; otherwise a neutral chip. */
-  platform?: Platform;
   /** Filter chips: selected state and a press handler. */
   selected?: boolean;
   onPress?: () => void;
@@ -22,23 +12,20 @@ export type ChipProps = {
   className?: string;
 };
 
-/** Small pill: console labels on game cards, and toggleable search filters. */
-export function Chip({ label, platform, selected = false, onPress, testID, className }: ChipProps) {
+/** A choice among a few, e.g. a search filter: gold when chosen. Without `onPress` it only shows its label. */
+export function Chip({ label, selected = false, onPress, testID, className }: ChipProps) {
   const classes = cn(
-    'self-start flex-row items-center rounded-chip px-3 py-1',
-    platform
-      ? PLATFORM_BG[platform]
-      : selected
-        ? 'bg-primary'
-        : 'bg-surface-raised border border-border',
+    'self-start flex-row items-center justify-center rounded-button border-[3px]',
+    onPress ? 'min-h-11 px-3' : 'px-2.5 py-0.5',
+    selected ? 'border-primary bg-primary' : 'border-border bg-surface',
     className,
   );
   const text = (
     <Text
-      variant="caption"
+      variant="subheading"
       className={cn(
-        'font-medium',
-        platform ? 'text-text-primary' : selected ? 'text-on-primary' : 'text-text-secondary',
+        'text-[21px] leading-[24px]',
+        selected ? 'text-on-primary' : 'text-text-primary',
       )}
     >
       {label}

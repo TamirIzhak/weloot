@@ -15,12 +15,12 @@ import {
   Badge,
   Button,
   Card,
-  Chip,
+  ConsoleName,
   EmptyState,
   ErrorState,
   Text,
-  useToast,
   type BadgeTone,
+  useToast,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useMyConversations } from '@/features/offers/offersApi';
@@ -120,10 +120,7 @@ function ListingItem({
             {listing.gameTitle}
           </Text>
           <View className="flex-row flex-wrap items-center gap-1.5">
-            <Chip
-              platform={PLATFORMS[listing.platform].family}
-              label={PLATFORMS[listing.platform].label}
-            />
+            <ConsoleName label={PLATFORMS[listing.platform].label} />
             <Badge
               tone={STATUS_TONE[listing.status]}
               label={t(`listings.status.${listing.status}`)}
