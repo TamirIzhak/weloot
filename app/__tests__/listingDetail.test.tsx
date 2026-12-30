@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
 import { ListingDetailScreen } from '@/features/listings/ListingDetailScreen';
+import { ListingMapScreen } from '@/features/listings/ListingMapScreen';
 import { useListing } from '@/features/listings/useListing';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { ReportScreen } from '@/features/safety/ReportScreen';
@@ -17,6 +18,10 @@ let mockAuthState: unknown = { status: 'signedOut' };
 let mockProfile: unknown = { status: 'loading' };
 let mockPhotos: string[] = [];
 
+jest.mock('react-native-maps', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { __esModule: true, default: View, Marker: View, Circle: View, PROVIDER_GOOGLE: 'google' };
+});
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }));
 const mockToggleWant = jest.fn();
 let mockWanted = new Set<string>();
@@ -199,7 +204,7 @@ describe('ListingDetailScreen', () => {
     expect(screen.getByTestId('listing-offer')).toHaveTextContent(/₪150.*or trade/);
     expect(screen.getByText('Like new')).toBeTruthy();
     expect(screen.getByText('Original case included')).toBeTruthy();
-    expect(screen.getByText(/^~\d+ km$/)).toBeTruthy();
+    expect(screen.getByTestId('listing-place')).toHaveTextContent(/^Tel Aviv.* · ~\d+ km/);
     expect(screen.getByText(/^Tel Aviv/)).toBeTruthy();
     expect(screen.getByTestId('listing-notes').props.children).toBe('Includes the map');
     expect(screen.getByTestId('listing-cover')).toBeTruthy();
@@ -389,5 +394,22 @@ describe('ReportScreen', () => {
     });
     expect(onDone).not.toHaveBeenCalled();
     expect(screen.getByText(/sent a lot of reports today/)).toBeTruthy();
+  });
+});
+
+describe('ListingMapScreen', () => {
+  it('shows the area and the viewer, and says it is not an address', async () => {
+    const view = await renderScreen(<ListingMapScreen listingId="l1" />);
+    expect(screen.getByTestId('map-game')).toBeTruthy();
+    expect(screen.queryByTestId('map-you')).toBeNull();
+    await view.unmount();
+
+    useBrowsingLocation.setState({
+      location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
+    });
+    await renderScreen(<ListingMapScreen listingId="l1" />);
+    expect(screen.getByTestId('map-you')).toBeTruthy();
+    expect(screen.getByText(/^Tel Aviv.* · ~\d+ km$/)).toBeTruthy();
+    expect(screen.getByText(/not an address/)).toBeTruthy();
   });
 });

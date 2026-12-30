@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { distanceKm, findCity, PLATFORMS } from '@weloot/shared';
+import { PLATFORMS } from '@weloot/shared';
 
 import {
   Badge,
@@ -24,11 +24,11 @@ import {
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { coverUrl } from '@/features/catalog/igdbImages';
-import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { askedFor } from '@/features/offers/askedFor';
 import { useActiveListingsOf, useConversationFor } from '@/features/offers/offersApi';
 import { shareListing } from '@/features/share/share';
+import { MAP_AVAILABLE } from '@/features/search/mapStyle';
 import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantChest } from '@/features/wantlist/WantChest';
@@ -44,6 +44,7 @@ import { colors } from '@/theme/tokens';
 
 import { AboutGame } from './AboutGame';
 import { SwapForCard } from './SwapForCard';
+import { usePlace } from './usePlace';
 import { useGameDetails } from './useGameDetails';
 import { useListing, type Listing } from './useListing';
 import { usePhotoUrls } from './usePhotoUrls';
@@ -99,7 +100,6 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const language = currentLanguage();
   const auth = useAuth();
   const requireAuth = useRequireAuth();
-  const browsing = useBrowsingLocation((s) => s.location);
   const own = auth.status === 'signedIn' && auth.user.uid === listing.userId;
   const want = useWantToggle();
   const details = useGameDetails(listing.igdbGameId);
@@ -110,11 +110,8 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const mine = useActiveListingsOf(listing.swapFor.length > 0 ? viewer : undefined);
   const theyWant = match ?? askedFor(listing, mine);
 
-  const city = listing.location.cityId ? findCity(listing.location.cityId) : undefined;
-  const area = city?.[language] ?? listing.location.areaName;
-  const km = browsing ? Math.max(1, Math.round(distanceKm(browsing, listing.location))) : null;
-  const distance =
-    km === null ? null : t('listings.tile.distance', { km: formatNumber(km, language) });
+  const { area, distance } = usePlace(listing);
+  const place = distance ? `${area} · ${distance}` : area;
   const price =
     listing.isForSale && listing.askingPriceAgorot !== undefined
       ? formatPrice(listing.askingPriceAgorot, language)
@@ -205,9 +202,6 @@ function ListingDetail({ listing }: { listing: Listing }) {
                 label={t('listings.form.condition')}
                 value={t(`listings.condition.${listing.condition}`)}
               />
-              {distance ? (
-                <Fact icon="distance" label={t('listings.detail.distance')} value={distance} />
-              ) : null}
               {listing.genres[0] ? (
                 <Fact
                   icon={listing.genres[0]}
@@ -224,9 +218,26 @@ function ListingDetail({ listing }: { listing: Listing }) {
                 value={t(listing.hasCase ? 'listings.detail.caseYes' : 'listings.detail.caseNo')}
               />
             </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${place}. ${t('listings.map.show')}`}
+              disabled={!MAP_AVAILABLE}
+              onPress={() =>
+                router.push({ pathname: '/listings/[id]/map', params: { id: listing.id } })
+              }
+              className="min-h-16 flex-row items-center gap-3 rounded-card border-[3px] border-border bg-surface px-3 py-2.5 active:bg-surface-raised"
+              testID="listing-place"
+            >
+              <GameIcon name="distance" size={26} />
+              <Text className="flex-1 font-medium">{place}</Text>
+              {MAP_AVAILABLE ? (
+                <Text variant="subheading" tone="accent">
+                  {t('listings.map.show')}
+                </Text>
+              ) : null}
+            </Pressable>
             <Text variant="caption" tone="secondary">
-              {t('listings.detail.listedIn', {
-                area,
+              {t('listings.detail.listedOn', {
                 date: formatDate(listing.createdAt.toMillis(), language),
               })}
             </Text>
