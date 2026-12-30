@@ -1,6 +1,6 @@
-// The app tour: tour.js guest|account OUTPUT_DIR. Screenshots and texts of each step go to OUTPUT_DIR.
+// The app tour: tour.js guest|account|swap OUTPUT_DIR. Screenshots and texts of each step go to OUTPUT_DIR.
 const { finish } = require('./phone');
 
-const TOURS = { guest: './guest', account: './account' };
+const TOURS = { guest: './guest', account: './account', swap: './swap' };
 
 require(TOURS[process.argv[2]])().then(finish);
