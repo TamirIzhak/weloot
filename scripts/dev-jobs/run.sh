@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# The jobs of the "Dev jobs" workflow: run.sh check | load-games. Output is public: counts and error types only.
+set -euo pipefail
+
+PROJECT=development-1c64a
+REGION=me-west1
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+DOCS="https://firestore.googleapis.com/v1/projects/$PROJECT/databases/(default)/documents"
+export CLOUDSDK_CORE_PROJECT=$PROJECT
+
+firestore() { # firestore URL [CURL OPTIONS...]
+  curl -sS --fail -H "Authorization: Bearer $(gcloud auth print-access-token)" -H 'Content-Type: application/json' "$@"
+}
+last_sync() { # when the game list was last loaded, or nothing
+  firestore "$DOCS/system/catalogSync" 2>/dev/null | jq -r '.fields.lastRunAt.timestampValue // empty' || true
+}
+games() {
+  local saved searchable
+  saved=$(firestore "$DOCS:runAggregationQuery" -d '{"structuredAggregationQuery":{"structuredQuery":{"from":[{"collectionId":"games"}]},"aggregations":[{"alias":"n","count":{}}]}}' |
+    jq -r '.[0].result.aggregateFields.n.integerValue')
+  echo "Games saved: $saved"
+  if [ -z "${ALGOLIA_APP_ID:-}" ] || [ -z "${ALGOLIA_SEARCH_KEY:-}" ]; then
+    echo "Games searchable: Algolia isn't set up"
+  elif searchable=$(curl -sS --fail "https://$ALGOLIA_APP_ID-dsn.algolia.net/1/indexes/games/query" \
+    -H "X-Algolia-Application-Id: $ALGOLIA_APP_ID" -H "X-Algolia-API-Key: $ALGOLIA_SEARCH_KEY" \
+    -d '{"query":"","hitsPerPage":0}' 2>/dev/null | jq -r .nbHits); then
+    echo "Games searchable: $searchable (Algolia's free plan lists 50000 records, listings included)"
+  else
+    echo "Games searchable: Algolia refused the search (no index yet, or a wrong key)"
+  fi
+}
+
+unavailable() { # keeps the other checks going
+  echo "Couldn't check this (see the error above)."
+  failed=1
+}
+check() {
+  local failed=0 billing
+  echo "== Billing"
+  # Off means the automatic shutoff fired, or the owner went back to the free plan.
+  if billing=$(gcloud billing projects describe "$PROJECT" --format='value(billingEnabled)'); then
+    echo "Billing on: $billing"
+  else
+    unavailable
+  fi
+  gcloud logging read 'resource.labels.service_name="billing-shutoff" AND "WeLoot dev shutoff"' --freshness 2d \
+    --limit 1 --format='value(timestamp,textPayload,jsonPayload.message)' || unavailable
+  echo "== Functions"
+  gcloud functions list --regions "$REGION" --format='value(state)' | sort | uniq -c || unavailable
+  echo "== Game list"
+  echo "Last loaded: $(last_sync)"
+  games || unavailable
+  echo "== Problems in the last day"
+  gcloud logging read 'resource.type="cloud_run_revision" AND severity>=WARNING' --freshness 1d --limit 500 \
+    --format=json | node "$HERE/problems.js" || unavailable
+  return "$failed"
+}
+
+load_games() {
+  local before job now
+  before=$(last_sync)
+  job=$(gcloud scheduler jobs list --location "$REGION" --format='value(name.basename())' | grep -i catalogSync)
+  gcloud scheduler jobs run "$job" --location "$REGION" --quiet >/dev/null
+  echo "Started. The first time takes a few minutes."
+  for _ in $(seq 1 66); do
+    sleep 10
+    now=$(last_sync)
+    if [ -n "$now" ] && [ "$now" != "$before" ]; then
+      echo "Loaded at $now."
+      sleep 60 # search catches up a little later
+      games
+      return
+    fi
+  done
+  echo "::error::The game list didn't finish loading in 11 minutes"
+  check || true
+  return 1
+}
+
+case "${1:-}" in
+  check) check ;;
+  load-games) load_games ;;
+  *)
+    echo "Unknown job" >&2
+    exit 2
+    ;;
+esac

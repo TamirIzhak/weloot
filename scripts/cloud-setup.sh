@@ -121,7 +121,8 @@ grant() { # grant MEMBER ROLE; retried because a new account takes a moment to e
   exit 1
 }
 for role in firebase.admin cloudfunctions.admin run.admin cloudscheduler.admin secretmanager.admin \
-  iam.serviceAccountUser artifactregistry.reader resourcemanager.projectIamAdmin serviceusage.serviceUsageAdmin; do
+  iam.serviceAccountUser artifactregistry.reader resourcemanager.projectIamAdmin serviceusage.serviceUsageAdmin \
+  logging.viewer; do
   grant "$SA" "$role"
 done
 number=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
