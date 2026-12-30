@@ -718,7 +718,8 @@
       "note": "Note (optional)",
       "needsGame": "Pick at least one game.",
       "send": "Send offer",
-      "sendCounter": "Send counter-offer"
+      "sendCounter": "Send counter-offer",
+      "needsReturn": "Choose a game to give in return."
     },
     "question": {
       "title": "Ask a question",

@@ -40,7 +40,7 @@ export default function SettingsScreen() {
   return (
     <ScrollView
       className="flex-1 bg-bg"
-      contentContainerClassName="gap-6 px-4 py-4"
+      contentContainerClassName="gap-6 px-4 pb-12 pt-4"
       testID="settings"
     >
       <Stack.Screen options={{ title: t('settings.title') }} />

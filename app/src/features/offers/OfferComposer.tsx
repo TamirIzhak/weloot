@@ -252,8 +252,13 @@ export function OfferComposer({
           {t('offers.composer.needsGame')}
         </Text>
       ) : !cashOnlyOk ? (
-        <Text variant="caption" tone="danger" testID="offer-not-for-sale">
-          {t('offers.errors.notForSale')}
+        // An error only once cash was chosen; before that, it's just the next step.
+        <Text
+          variant="caption"
+          tone={form.cash === 'none' ? 'secondary' : 'danger'}
+          testID="offer-not-for-sale"
+        >
+          {t(form.cash === 'none' ? 'offers.composer.needsReturn' : 'offers.errors.notForSale')}
         </Text>
       ) : null}
 
