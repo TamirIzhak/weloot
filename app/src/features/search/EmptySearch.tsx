@@ -12,14 +12,16 @@ import { currentLanguage, formatNumber } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 
 import { toTile } from './searchFilters';
+import { GameChips, SuggestedGames } from './SuggestedGames';
 import { useEmptySuggestions } from './useEmptySuggestions';
 import type { SearchArea } from './useListingSearch';
 import { useViewer } from './useViewer';
 
 /**
  * A search that found nothing (PRD W4 "never a dead end", #48), in the PRD's order, real data only: the game with
- * "Add to my want list", the same game on other consoles, similar games that are listed, and how many results wider
- * filters would give. There's always at least one action.
+ * "Add to my want list", titles that may have been meant, the same game on other consoles, how many results wider
+ * filters would give, similar games that are listed, then anything else that is, nearest first. With nothing listed at
+ * all, it suggests games to search for: the screen is never empty.
  */
 export function EmptySearch({
   query,
@@ -28,6 +30,7 @@ export function EmptySearch({
   onPlatform,
   onRadius,
   onClearFilters,
+  onSearch,
 }: {
   query: string;
   filters: ListingFilters;
@@ -35,6 +38,7 @@ export function EmptySearch({
   onPlatform: (platform: PlatformKey) => void;
   onRadius: (radiusKm: number | null) => void;
   onClearFilters: () => void;
+  onSearch: (query: string) => void;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -54,7 +58,7 @@ export function EmptySearch({
     );
   }
 
-  const { game, otherPlatforms, similar, wider, unfiltered } = suggestions;
+  const { game, didYouMean, otherPlatforms, similar, available, wider, unfiltered } = suggestions;
   const n = (value: number) => formatNumber(value, language);
   const wantPlatform = filters.platform;
   const wanted = game ? want.isWanted(Number(game.objectID), wantPlatform) : false;
@@ -109,6 +113,17 @@ export function EmptySearch({
         ) : null}
       </View>
 
+      {didYouMean.length > 0 ? (
+        <View className="px-4">
+          <GameChips
+            title={t('search.empty.didYouMean')}
+            games={didYouMean}
+            onSearch={onSearch}
+            testID="empty-did-you-mean"
+          />
+        </View>
+      ) : null}
+
       {otherPlatforms.length > 0 ? (
         <View className="gap-2 px-4" testID="empty-other-platforms">
           <Text variant="label" tone="secondary">
@@ -128,17 +143,6 @@ export function EmptySearch({
             ))}
           </View>
         </View>
-      ) : null}
-
-      {similar.length > 0 ? (
-        <Carousel
-          title={t('search.empty.similar')}
-          items={similar.map((hit) => toTile(hit, area, language))}
-          onPressItem={(item) =>
-            router.push({ pathname: '/listings/[id]', params: { id: item.id } })
-          }
-          testID="empty-similar"
-        />
       ) : null}
 
       <View className="gap-2 px-4">
@@ -178,6 +182,34 @@ export function EmptySearch({
           />
         ) : null}
       </View>
+
+      {similar.length > 0 ? (
+        <Carousel
+          title={t('search.empty.similar')}
+          items={similar.map((hit) => toTile(hit, area, language))}
+          onPressItem={(item) =>
+            router.push({ pathname: '/listings/[id]', params: { id: item.id } })
+          }
+          testID="empty-similar"
+        />
+      ) : null}
+
+      {available.length > 0 ? (
+        <Carousel
+          title={t(area ? 'search.empty.availableNear' : 'search.empty.available')}
+          items={available.map((hit) => toTile(hit, area, language))}
+          onPressItem={(item) =>
+            router.push({ pathname: '/listings/[id]', params: { id: item.id } })
+          }
+          testID="empty-available"
+        />
+      ) : null}
+
+      {similar.length === 0 && available.length === 0 && didYouMean.length === 0 ? (
+        <View className="px-4">
+          <SuggestedGames onSearch={onSearch} />
+        </View>
+      ) : null}
     </ScrollView>
   );
 }

@@ -225,6 +225,7 @@ Two indexes, written only by Cloud Functions: `games` (catalog) and `listings` (
   2. The same game on other platforms, if listed.
   3. Similar games that are listed (IGDB similar games / same genre).
   4. Relaxed filters ("12 results if you widen to 50 km").
+  5. **Never an empty screen** (owner, 2026-12-30): "Did you mean" titles, then anything else that is listed, nearest first; with nothing listed at all, well-known games to search for (ideas only, never presented as listed or popular).
 - AC: zero-result searches log `search_no_results`; every empty state has at least one action.
 
 ### W5 — Conversations & Offers

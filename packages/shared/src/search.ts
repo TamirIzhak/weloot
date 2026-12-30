@@ -16,7 +16,8 @@ export const gameRecordSchema = z.object({
   coverImageId: z.string().optional(),
   releaseYear: z.number().int().optional(),
   genres: z.array(z.string()),
-  altNames: z.array(z.string()),
+  /** Searchable only: Algolia doesn't send it back (`attributesToRetrieve`), so hits come without it. */
+  altNames: z.array(z.string()).default([]),
 });
 export type GameRecord = z.infer<typeof gameRecordSchema>;
 
