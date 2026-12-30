@@ -3,6 +3,7 @@ const {
   adb,
   back,
   find,
+  hideKeyboard,
   isOpen,
   key,
   launch,
@@ -114,7 +115,7 @@ module.exports = async function guest() {
     await sleep(1500);
     adb('shell', 'input', 'swipe', '540', '1900', '540', '500', '300');
     await sleep(2500);
-    adb('shell', 'input', 'text', 'weloot');
+    adb('shell', 'input', 'swipe', '540', '1900', '540', '500', '300'); // W is at the end of the list.
     await sleep(2500);
   });
   await step('add as a guest', async () => {
