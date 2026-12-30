@@ -1,5 +1,5 @@
 import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useGridDensity } from '@/features/listings/grid/density';
@@ -21,6 +21,11 @@ import {
   SORTED_RESULTS,
 } from '@/features/search/useListingSearch';
 
+type MarkerProps = {
+  onPress: (event: { stopPropagation: () => void }) => void;
+  testID: string;
+  children: ReactNode;
+};
 const mockSearch = jest.fn();
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
@@ -54,6 +59,22 @@ jest.mock('@/features/alerts/useNotifyMe', () => ({
 }));
 let mockPartners: string[] = [];
 jest.mock('@/features/search/useSwapPartners', () => ({ useSwapPartners: () => mockPartners }));
+jest.mock('react-native-maps', () => {
+  const { createElement } = jest.requireActual<typeof import('react')>('react');
+  const { Pressable, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    __esModule: true,
+    PROVIDER_GOOGLE: 'google',
+    default: ({ children }: { children: ReactNode }) =>
+      createElement(View, { testID: 'map' }, children),
+    Marker: ({ onPress, testID, children }: MarkerProps) =>
+      createElement(
+        Pressable,
+        { testID, onPress: () => onPress({ stopPropagation: () => undefined }) },
+        children,
+      ),
+  };
+});
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
 jest.mock('@/features/profile/settingsApi', () => ({ useUserSettings: () => mockSettings }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -416,6 +437,26 @@ describe('Search tab', () => {
 
     await fireEvent.press(screen.getByLabelText('Remove filter: PS5, Switch'));
     expect(screen.queryByTestId('active-filters')).toBeNull();
+  });
+
+  it('shows the results on a map, and lists the ones at a place', async () => {
+    mockSearch.mockResolvedValue(page([RECORD, { ...RECORD, objectID: 'l2', gameTitle: 'Zelda' }]));
+    await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-browse-all'));
+    await settle();
+    await fireEvent.press(screen.getByTestId('search-map-toggle'));
+    await settle();
+    expect(listingRequests().at(-1)).toMatchObject({ hitsPerPage: SORTED_RESULTS });
+    // Same area: one marker, with their number.
+    const marker = screen.getByTestId(/^map-point-/);
+    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.queryByTestId('map-selection')).toBeNull();
+    await fireEvent.press(marker);
+    await fireEvent.press(screen.getByTestId('listing-tile-l2'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l2' } });
+    await fireEvent.press(screen.getByTestId('search-list-toggle'));
+    await settle();
+    expect(screen.getByTestId('search-results')).toBeTruthy();
   });
 
   it('explores by genre and by the want list', async () => {

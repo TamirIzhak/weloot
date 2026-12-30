@@ -92,6 +92,7 @@ jobs:
           ALGOLIA_SEARCH_KEY: ${{ vars.ALGOLIA_SEARCH_KEY }}
           DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
+          GOOGLE_MAPS_ANDROID_KEY: ${{ vars.GOOGLE_MAPS_ANDROID_KEY }}
           TERMS_URL: ${{ vars.TERMS_URL }}
           PRIVACY_URL: ${{ vars.PRIVACY_URL }}
         run: bash ../scripts/sync-app-env.sh
