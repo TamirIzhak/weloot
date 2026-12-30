@@ -29,6 +29,8 @@ export type ListingTileData = {
   askingPriceAgorot?: number;
   areaName?: string;
   distanceKm?: number;
+  /** The viewer's game this listing's owner wants (a perfect match). */
+  wantsYours?: string;
 };
 
 /** Price, "Trade", or both ("Trade · ₪150"). */
@@ -72,11 +74,15 @@ export function ListingTile({
           km: formatNumber(Math.max(1, Math.round(item.distanceKm)), language),
         })
       : undefined;
+  const wantsYours = item.wantsYours
+    ? t('listings.tile.wantsYours', { title: item.wantsYours })
+    : undefined;
   const label = [
     item.gameTitle,
     PLATFORMS[item.platform].label,
     t(`listings.condition.${item.condition}`),
     offer,
+    wantsYours,
     item.hasPhotos ? t('listings.photos.badge') : null,
     [item.areaName, distance].filter(Boolean).join(', ') || null,
   ]
@@ -127,7 +133,11 @@ export function ListingTile({
     ) : (
       price
     );
-  const facts = (
+  const facts = wantsYours ? (
+    <Text variant="caption" tone="accent" className="font-medium" numberOfLines={1}>
+      {wantsYours}
+    </Text>
+  ) : (
     <Text variant="caption" tone="secondary" numberOfLines={1}>
       {[t(`listings.condition.${item.condition}`), distance].filter(Boolean).join(' · ')}
     </Text>

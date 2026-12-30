@@ -523,7 +523,8 @@
       "devTitle": "תצוגת רשת מודעות (פיתוח)"
     },
     "tile": {
-      "distance": "~{{km}} ק״מ"
+      "distance": "~{{km}} ק״מ",
+      "wantsYours": "רוצים את {{title}} שלך"
     },
     "detail": {
       "title": "משחק",
@@ -547,7 +548,8 @@
       "coverLabel": "עטיפה של {{title}}",
       "photoLabel": "תמונה {{n}} מתוך {{total}}",
       "photoCount": "{{n}}/{{total}}",
-      "closeness": "קרבה"
+      "closeness": "קרבה",
+      "matchTitle": "התאמה מושלמת"
     }
   },
   "search": {

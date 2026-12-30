@@ -58,6 +58,7 @@ async function activeListingsOf(
         igdbGameId: l.igdbGameId,
         platform: l.platform,
         hasPhotos: l.hasPhotos,
+        isForTrade: l.isForTrade,
         lat: l.location.lat,
         lng: l.location.lng,
       },
@@ -97,16 +98,19 @@ function sortKeys(value: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)));
 }
 
+/** A user's match that wasn't perfect before this change. */
+export type NewPerfect = { uid: string; other: string; match: MatchResult };
+
 /**
  * Recomputes the match between two users, both sides. Blocking either way (PRD W3: blocked users are excluded
  * everywhere) means no match.
- * Blocking and unblocking call this for the pair (safety/block.ts).
+ * Blocking and unblocking call this for the pair (safety/block.ts). Returns the sides that just became perfect.
  */
-export async function recomputePair(db: Firestore, a: string, b: string): Promise<void> {
-  if (a === b) return;
+export async function recomputePair(db: Firestore, a: string, b: string): Promise<NewPerfect[]> {
+  if (a === b) return [];
   const aRef = matchRef(db, a, b);
   const bRef = matchRef(db, b, a);
-  await db.runTransaction(async (tx) => {
+  return db.runTransaction(async (tx) => {
     const [aWants, bWants, aListings, bListings, aBlocked, bBlocked, aMatch, bMatch] =
       await Promise.all([
         wantsOf(tx, db, a),
@@ -124,14 +128,30 @@ export async function recomputePair(db: Firestore, a: string, b: string): Promis
       : computeMatch({ aWants, bWants, aListings, bListings });
     writeSide(tx, aRef, aMatch.data(), forA);
     writeSide(tx, bRef, bMatch.data(), forB);
+    const fresh: NewPerfect[] = [];
+    if (forA?.perfect && aMatch.get('perfect') !== true)
+      fresh.push({ uid: a, other: b, match: forA });
+    if (forB?.perfect && bMatch.get('perfect') !== true)
+      fresh.push({ uid: b, other: a, match: forB });
+    return fresh;
   });
 }
 
-async function recomputeAll(db: Firestore, uid: string, others: Iterable<string>): Promise<number> {
+async function recomputeAll(
+  db: Firestore,
+  uid: string,
+  others: Iterable<string>,
+  onPerfect?: (fresh: NewPerfect) => Promise<unknown>,
+): Promise<number> {
   const list = [...new Set(others)].filter((other) => other !== uid);
   for (let i = 0; i < list.length; i += PAIR_CONCURRENCY) {
     await Promise.all(
-      list.slice(i, i + PAIR_CONCURRENCY).map((other) => recomputePair(db, uid, other)),
+      list.slice(i, i + PAIR_CONCURRENCY).map(async (other) => {
+        const fresh = await recomputePair(db, uid, other);
+        // The person who made the change is looking at the app: only the other side needs to hear.
+        const theirs = fresh.find((f) => f.uid === other);
+        if (theirs && onPerfect) await onPerfect(theirs);
+      }),
     );
   }
   return list.length;
@@ -162,7 +182,14 @@ function matchKey(data: unknown): string | null {
   const parsed = data === undefined ? null : listingSchema.safeParse(data);
   if (!parsed?.success || parsed.data.status !== 'active') return null;
   const l = parsed.data;
-  return JSON.stringify([l.igdbGameId, l.platform, l.hasPhotos, l.location.lat, l.location.lng]);
+  return JSON.stringify([
+    l.igdbGameId,
+    l.platform,
+    l.hasPhotos,
+    l.isForTrade,
+    l.location.lat,
+    l.location.lng,
+  ]);
 }
 
 /**
@@ -187,12 +214,17 @@ export async function matchOnListingWrite(
   return recomputeAll(db, owner, wanters);
 }
 
-/** A want list item was added or removed: recompute the user's pairs with everyone who has that game. */
+/**
+ * A want list item was added or removed: recompute the user's pairs with everyone who has that game. `onPerfect`
+ * hears about each of them who now has a perfect match with this user. (A new listing already reaches the people who
+ * want it as an alert, so only want list changes report.)
+ */
 export async function matchOnWantWrite(
   db: Firestore,
   uid: string,
   before: unknown,
   after: unknown,
+  onPerfect?: (fresh: NewPerfect) => Promise<unknown>,
 ): Promise<number> {
   const games = new Set<number>();
   for (const data of [before, after]) {
@@ -202,5 +234,5 @@ export async function matchOnWantWrite(
   if (JSON.stringify(before) === JSON.stringify(after)) return 0;
   const owners: string[] = [];
   for (const game of games) owners.push(...(await ownersOf(db, game)));
-  return recomputeAll(db, uid, owners);
+  return recomputeAll(db, uid, owners, onPerfect);
 }

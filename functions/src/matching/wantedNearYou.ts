@@ -106,7 +106,8 @@ export async function handleWantedNearYou(
         ...(parsed.data.platform ? { platform: parsed.data.platform } : {}),
       };
       // Same game on another console isn't "wanted" for this copy.
-      if (!wantsListing(want, { ...game, id: '', hasPhotos: false, ...here })) continue;
+      if (!wantsListing(want, { ...game, id: '', hasPhotos: false, isForTrade: true, ...here }))
+        continue;
       wanters.add(owner.id);
     }
     let count = 0;

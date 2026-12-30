@@ -8,6 +8,7 @@ import { CASH_TOP_UP_MAX_AGOROT, shekelsToAgorot, type OfferInput } from '@weloo
 import { Button, Chip, ErrorState, Input, Text, useToast } from '@/components';
 import { useAddDraft } from '@/features/listings/addDraft';
 import { useListing, type Listing } from '@/features/listings/useListing';
+import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { parseShekels } from '@/features/search/searchFilters';
 import { currentLanguage, formatPrice } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -47,7 +48,12 @@ const ERROR_KEY: Partial<Record<OfferError['reason'], string>> = {
 const MAX_SHEKELS = CASH_TOP_UP_MAX_AGOROT / 100;
 
 /** The form a new offer starts from: the game page's listing, or a counter-offer with the sides swapped. */
-function initialForm(me: string, listing: Listing, counter: Offer | null): Form {
+function initialForm(
+  me: string,
+  listing: Listing,
+  counter: Offer | null,
+  theyWant: string | null,
+): Form {
   if (counter) {
     return {
       give: counter.itemsTo,
@@ -60,7 +66,8 @@ function initialForm(me: string, listing: Listing, counter: Offer | null): Form 
   // The game page's listing starts on its owner's side: theirs to get, or mine to give when I own it.
   const own = listing.userId === me;
   return {
-    give: own ? [listing.id] : [],
+    // A perfect match: start with the game of mine they want.
+    give: own ? [listing.id] : theyWant ? [theyWant] : [],
     get: own ? [] : [listing.id],
     cash: 'none',
     shekels: '',
@@ -99,6 +106,7 @@ export function OfferComposer({
         : undefined;
   const mine = useActiveListingsOf(me);
   const theirs = useActiveListingsOf(them);
+  const match = useSwapMatch(me, them);
   const [edited, setEdited] = useState<Form | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -128,7 +136,9 @@ export function OfferComposer({
     return <ErrorState title={t('offers.errors.listingUnavailable')} className="m-4" />;
   }
 
-  const form = edited ?? initialForm(me, listing, counter);
+  const suggested =
+    match && listing.isForTrade && mine.some((l) => l.id === match.id) ? match : null;
+  const form = edited ?? initialForm(me, listing, counter, suggested?.id ?? null);
   const update = (patch: Partial<Form>) => setEdited({ ...form, ...patch });
   const toggle = (side: 'give' | 'get', id: string) =>
     update({
@@ -177,6 +187,10 @@ export function OfferComposer({
         {mine.length === 0 ? (
           <Text variant="caption" tone="muted">
             {t('offers.composer.noGames')}
+          </Text>
+        ) : suggested ? (
+          <Text variant="caption" tone="accent" testID="offer-they-want">
+            {t('listings.tile.wantsYours', { title: suggested.gameTitle })}
           </Text>
         ) : null}
         <GamePicker

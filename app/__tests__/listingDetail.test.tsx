@@ -28,6 +28,8 @@ jest.mock('@/features/wantlist/useWantToggle', () => ({
 }));
 let mockConversation: string = 'none';
 jest.mock('@/features/offers/offersApi', () => ({ useConversationFor: () => mockConversation }));
+let mockTheyWant: { gameTitle: string } | null = null;
+jest.mock('@/features/matches/useSwapMatch', () => ({ useSwapMatch: () => mockTheyWant }));
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
 jest.mock('@/features/auth/authGate', () => ({
   useRequireAuth: () => (reason: string, action: () => void) => mockRequireAuth(reason, action),
@@ -105,6 +107,7 @@ const renderScreen = (ui: ReactElement) =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockWanted = new Set();
+  mockTheyWant = null;
   mockConversation = 'none';
   mockAuthState = { status: 'signedOut' };
   mockProfile = PROFILE;
@@ -134,6 +137,18 @@ describe('useListing', () => {
 });
 
 describe('ListingDetailScreen', () => {
+  it('says which of my games they want, only when this one can be swapped', async () => {
+    mockAuthState = { status: 'signedIn', user: { uid: 'me' } };
+    mockTheyWant = { gameTitle: 'Zelda' };
+    const view = await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.getByText('Wants your Zelda')).toBeTruthy();
+    await view.unmount();
+
+    listingDoc({ ...LISTING, isForTrade: false });
+    await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.queryByTestId('listing-match')).toBeNull();
+  });
+
   it('shows a guest everything the listing holds', async () => {
     useBrowsingLocation.setState({
       location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },

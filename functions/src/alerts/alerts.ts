@@ -110,7 +110,7 @@ async function placesOf(db: Firestore, uid: string) {
   });
 }
 
-async function limitsOf(db: Firestore): Promise<AlertLimits> {
+export async function limitsOf(db: Firestore): Promise<AlertLimits> {
   const parsed = limitsConfigSchema
     .partial()
     .safeParse((await db.doc('config/limits').get()).data() ?? {});

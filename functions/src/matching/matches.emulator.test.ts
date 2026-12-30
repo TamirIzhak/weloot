@@ -1,7 +1,9 @@
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
-import { matchOnListingWrite, matchOnWantWrite, recomputePair } from './matches';
+import type { Push } from '../notifications/notifications';
+import { matchOnListingWrite, matchOnWantWrite, recomputePair, type NewPerfect } from './matches';
+import { notifyPerfectMatch } from './perfectPush';
 
 const db = getFirestore(getApps()[0] ?? initializeApp());
 const now = Timestamp.fromMillis(Date.UTC(2026, 9, 25));
@@ -39,7 +41,13 @@ async function putListing(id: string, data: Record<string, unknown> | null) {
   return matchOnListingWrite(db, before, data ?? undefined);
 }
 
-async function putWant(uid: string, igdbGameId: number, platform?: string, remove = false) {
+async function putWant(
+  uid: string,
+  igdbGameId: number,
+  platform?: string,
+  remove = false,
+  onPerfect?: (fresh: NewPerfect) => Promise<unknown>,
+) {
   const ref = db.doc(`wantlist/${uid}/items/${igdbGameId}_${platform ?? 'any'}`);
   const before = (await ref.get()).data();
   const after = remove
@@ -47,14 +55,14 @@ async function putWant(uid: string, igdbGameId: number, platform?: string, remov
     : { igdbGameId, gameTitle: 'Game', createdAt: now, ...(platform ? { platform } : {}) };
   if (after) await ref.set(after);
   else await ref.delete();
-  return matchOnWantWrite(db, uid, before, after);
+  return matchOnWantWrite(db, uid, before, after, onPerfect);
 }
 
 const match = async (uid: string, other: string) =>
   (await db.doc(`matches/${uid}/items/${other}`).get()).data();
 
 async function clear() {
-  for (const name of ['listings', 'wantlist', 'matches', 'alerts', 'users']) {
+  for (const name of ['listings', 'wantlist', 'matches', 'alerts', 'alertState', 'users']) {
     await db.recursiveDelete(db.collection(name));
   }
 }
@@ -149,5 +157,71 @@ describe('matching', () => {
     await putListing('b1', listingData('bob', ELDEN));
     await putListing('b1', null);
     expect(await match('alice', 'bob')).toBeUndefined();
+  });
+});
+
+describe('perfect match pushes', () => {
+  const sent: { tokens: string[]; push: Push }[] = [];
+  const sender = {
+    send: async (tokens: string[], push: Push) => {
+      sent.push({ tokens, push });
+      return { invalidTokens: [] };
+    },
+  };
+  const wantAndNotify = (uid: string, game: number, remove = false) =>
+    putWant(uid, game, undefined, remove, (fresh) => notifyPerfectMatch(db, sender, fresh));
+
+  /** Bob has Elden Ring and wants Zelda; Alice has Zelda. One want from Alice makes it perfect. */
+  async function almostPerfect(bobSettings: Record<string, unknown> = {}) {
+    sent.length = 0;
+    await db.doc('users/alice').set({ username: 'alice' });
+    await db
+      .doc('users/bob/private/settings')
+      .set({ fcmTokens: ['bob-phone'], preferredLanguage: 'en', ...bobSettings });
+    await putListing('b1', listingData('bob', ELDEN));
+    await putListing('a1', listingData('alice', ZELDA));
+    await putWant('bob', ZELDA);
+  }
+
+  it('tells the other side once, naming both games', async () => {
+    await almostPerfect();
+    await wantAndNotify('alice', ELDEN);
+    expect(sent).toEqual([
+      {
+        tokens: ['bob-phone'],
+        push: {
+          title: 'A perfect match on WeLoot',
+          body: 'alice wants your Elden Ring and has Zelda',
+          data: { type: 'listing', listingId: 'a1', source: 'match' },
+        },
+      },
+    ]);
+    // Off the list and on again within 6 hours: still one push.
+    await wantAndNotify('alice', ELDEN, true);
+    await wantAndNotify('alice', ELDEN);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('stays quiet with alerts off, too far away, or for a game that is for sale only', async () => {
+    await almostPerfect({ notificationPrefs: { alerts: false } });
+    await wantAndNotify('alice', ELDEN);
+    expect(sent).toHaveLength(0);
+
+    await clear();
+    await almostPerfect();
+    const haifa = { lat: 32.79, lng: 34.99, geohash: 'sv8zz', areaName: 'Haifa' };
+    await putListing('a1', listingData('alice', ZELDA, { location: haifa }));
+    await wantAndNotify('alice', ELDEN);
+    expect(sent).toHaveLength(0);
+
+    await clear();
+    await almostPerfect();
+    await putListing(
+      'a1',
+      listingData('alice', ZELDA, { isForTrade: false, isForSale: true, askingPriceAgorot: 5000 }),
+    );
+    await wantAndNotify('alice', ELDEN);
+    expect(sent).toHaveLength(0);
+    expect(await match('bob', 'alice')).toMatchObject({ perfect: false });
   });
 });

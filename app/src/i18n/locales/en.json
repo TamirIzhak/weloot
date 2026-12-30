@@ -523,7 +523,8 @@
       "devTitle": "Listing grid preview (dev)"
     },
     "tile": {
-      "distance": "~{{km}} km"
+      "distance": "~{{km}} km",
+      "wantsYours": "Wants your {{title}}"
     },
     "detail": {
       "title": "Game",
@@ -547,7 +548,8 @@
       "coverLabel": "Cover of {{title}}",
       "photoLabel": "Photo {{n}} of {{total}}",
       "photoCount": "{{n}}/{{total}}",
-      "closeness": "Nearby"
+      "closeness": "Nearby",
+      "matchTitle": "A perfect match"
     }
   },
   "search": {

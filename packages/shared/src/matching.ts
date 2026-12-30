@@ -13,15 +13,19 @@ export type MatchListing = {
   igdbGameId: number;
   platform: PlatformKey;
   hasPhotos: boolean;
+  /** Only games open to trade make a swap (owner decision, 2026-12-30). */
+  isForTrade: boolean;
   lat: number;
   lng: number;
 };
 
 /** One side's view of a match: what the other user has for me, what I have for them. */
 export type MatchResult = {
+  /** What they have that I want, games open to trade first. */
   theirListingIds: string[];
+  /** What I have, open to trade, that they want. */
   myListingIds: string[];
-  /** Both sides have something the other wants. */
+  /** Both sides have something to trade that the other wants. */
   perfect: boolean;
   score: number;
   /** Closest pair of listings between the two users, when both have one involved. */
@@ -53,7 +57,8 @@ function closest(a: readonly MatchListing[], b: readonly MatchListing[]): number
 
 /**
  * Ranking (PRD W3: more mutual games + shorter distance + photos = higher). A perfect match always outranks a
- * one-way one; counts are capped so one huge collection doesn't drown everything else.
+ * one-way one; counts are capped so one huge collection doesn't drown everything else. Distance weighs most after
+ * that: a neighbor with one game comes before two games at the other end of the country.
  */
 export function matchScore(input: {
   perfect: boolean;
@@ -62,7 +67,7 @@ export function matchScore(input: {
   theirPhotos: boolean;
   distanceKm?: number;
 }): number {
-  const distancePenalty = Math.min(input.distanceKm ?? 0, 50) / 5;
+  const distancePenalty = Math.min(input.distanceKm ?? 0, 100) / 2;
   return (
     (input.perfect ? 100 : 0) +
     10 * Math.min(input.theirCount, 5) +
@@ -72,6 +77,8 @@ export function matchScore(input: {
   );
 }
 
+const ids = (listings: readonly MatchListing[]) => listings.map((l) => l.id).sort();
+
 function sideOf(
   theirs: MatchListing[],
   mine: MatchListing[],
@@ -80,16 +87,18 @@ function sideOf(
   // Only "they have something I want" makes a match for me (one-way); "I have something they want" alone is a
   // match for them.
   if (theirs.length === 0) return null;
-  const perfect = mine.length > 0;
-  const distance = closest(theirs, perfect ? mine : allMine);
+  const theirSwaps = theirs.filter((l) => l.isForTrade);
+  const mySwaps = mine.filter((l) => l.isForTrade);
+  const perfect = theirSwaps.length > 0 && mySwaps.length > 0;
+  const distance = perfect ? closest(theirSwaps, mySwaps) : closest(theirs, allMine);
   return {
-    theirListingIds: theirs.map((l) => l.id).sort(),
-    myListingIds: mine.map((l) => l.id).sort(),
+    theirListingIds: [...ids(theirSwaps), ...ids(theirs.filter((l) => !l.isForTrade))],
+    myListingIds: ids(mySwaps),
     perfect,
     score: matchScore({
       perfect,
       theirCount: theirs.length,
-      myCount: mine.length,
+      myCount: perfect ? mySwaps.length : 0,
       theirPhotos: theirs.some((l) => l.hasPhotos),
       ...(distance !== undefined ? { distanceKm: distance } : {}),
     }),

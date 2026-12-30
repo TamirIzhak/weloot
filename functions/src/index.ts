@@ -40,6 +40,7 @@ import {
   notifyForMessage,
 } from './notifications/notifications';
 import { matchOnListingWrite, matchOnWantWrite } from './matching/matches';
+import { notifyPerfectMatch } from './matching/perfectPush';
 import { handleWantedNearYou } from './matching/wantedNearYou';
 import { handlePublishListing, removeListingsOf } from './listings/publishListing';
 import { handleSubmitReport } from './reports/submitReport';
@@ -196,6 +197,7 @@ export const matchOnWant = onDocumentWritten('wantlist/{uid}/items/{itemId}', as
     event.params.uid,
     event.data?.before.data(),
     event.data?.after.data(),
+    (fresh) => notifyPerfectMatch(adminDb(), pushSender(), fresh),
   );
 });
 
