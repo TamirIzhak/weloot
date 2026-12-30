@@ -262,7 +262,7 @@ _As a gamer, I start a deal with a concrete offer, or just ask a question first.
 
 - **Openers on a game page** (only while the viewer has no conversation with that owner about that listing): primary **"Make an offer"** and secondary **"Ask a question"**. Either one creates the conversation. Once it exists, both are replaced by **"Open chat"**.
 - **One conversation per (listing, interested user)**; the listing owner sees it in the Inbox.
-- **Free chat:** realtime messages: text, up to 5 photos from the camera or gallery, and one file of any kind up to 10 MB (#167). Only the two participants can open them; they go with the sender's account. System messages for every offer/deal change. A "safety tips" card appears when a deal is agreed (W6).
+- **Free chat:** realtime messages: text, up to 5 photos from the camera or gallery, and one file of any kind up to 10 MB, except files that install or run programs (#167). Only the two participants can open them; they go with the sender's account. System messages for every offer/deal change. A "safety tips" card appears when a deal is agreed (W6).
 - **Offer card** (can be sent at any time by either side from the chat's offer button):
   - Games: the listing owner's game(s) on one side, the offerer's game(s) on the other (horizontal picker of their active listings + **Quick Add**, W2).
   - Optional **cash top-up** in either direction (who pays whom, whole ₪, ≤ ₪2,000) and an optional note. For a For Sale listing, a cash-only offer is allowed.

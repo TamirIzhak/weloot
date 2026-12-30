@@ -844,6 +844,7 @@
       "pick": "A file from your phone",
       "open": "Open {{name}}",
       "remove": "Take the file out",
+      "program": "Files that install apps can’t be sent here.",
       "tooBig": "The file is too big. The limit is 10 MB.",
       "failed": "The file couldn’t be opened. Try again.",
       "kb": "{{value}} KB",

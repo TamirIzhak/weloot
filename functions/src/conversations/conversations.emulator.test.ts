@@ -443,10 +443,10 @@ describe('messages and read state', () => {
 
   it('sends a file with its name and real size', async () => {
     const path = `conversations/${CONV}/owner/f1f2f3f4`;
-    const send = (id: string) =>
+    const send = (id: string, name = 'receipt.pdf') =>
       handleSendMessage(
         trader('owner'),
-        { conversationId: CONV, file: { id, name: 'receipt.pdf' } },
+        { conversationId: CONV, file: { id, name } },
         sendDeps(path),
       );
     await send('f1f2f3f4');
@@ -457,6 +457,9 @@ describe('messages and read state', () => {
       .get();
     expect(sent.docs[0]?.get('file')).toEqual({ path, name: 'receipt.pdf', size: 2048 });
     await expect(send('zzzzzzzz')).rejects.toMatchObject({ details: { reason: 'invalidInput' } });
+    await expect(send('f1f2f3f4', 'game.apk')).rejects.toMatchObject({
+      details: { reason: 'invalidInput' },
+    });
   });
 
   it('deletes the photos someone sent when their account goes', async () => {

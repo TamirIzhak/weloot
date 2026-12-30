@@ -8,6 +8,7 @@ import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
+  isProgramFile,
   MESSAGE_FILE_MAX_BYTES,
   MESSAGE_PHOTOS_MAX,
   MESSAGE_TEXT_MAX,
@@ -167,6 +168,10 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
     try {
       const picked = await pickFile();
       if (!picked) return;
+      if (isProgramFile(picked.name)) {
+        toast.show(t('chat.files.program'), 'error');
+        return;
+      }
       if (picked.size > MESSAGE_FILE_MAX_BYTES) {
         toast.show(t('chat.files.tooBig'), 'error');
         return;
