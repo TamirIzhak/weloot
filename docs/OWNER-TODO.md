@@ -43,7 +43,7 @@ All steps are for the **dev** Firebase project (`development-1c64a`) unless note
 ## Firebase project
 
 ### 6. Blaze plan for `dev`
-Needed to deploy Cloud Functions and create the Storage bucket in the real dev project (the emulators work without it). Firebase console → ⚙️ → **Usage and billing** → **Modify plan** → Blaze. Set a budget alert (e.g. $10).
+Needed to deploy Cloud Functions and create the Storage bucket in the real dev project (the emulators work without it). Firebase console → ⚙️ → **Usage and billing** → **Modify plan** → Blaze. Then run the cloud setup (`docs/CLOUD.md`): it adds a shutoff at about $5 a month. In Firebase → Authentication → Settings → **SMS region policy**, allow only Israel, and add a test phone number under Sign-in method → Phone, so testing sends no paid messages. All costs: `docs/COSTS.md`.
 
 ## Before launch
 

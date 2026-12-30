@@ -5,7 +5,7 @@
 #   git clone https://github.com/TamirIzhak/weloot && bash weloot/scripts/cloud-setup.sh
 #
 # It asks for the keys (typing is hidden), stores them in Google Secret Manager and GitHub, creates the deploy
-# account, turns the automation on and starts the first deploy and app build. Safe to run again: existing items are
+# account, sets the automatic $5 shutoff, turns the automation on and starts the first deploy and app build. Safe to run again: existing items are
 # kept, and an empty answer keeps the current value. It only touches the dev project.
 set -euo pipefail
 
@@ -32,15 +32,15 @@ has_secret() { # has_secret NAME: is it set on GitHub?
   grep -qx "$1" <<<"$names"
 }
 
-step "1/8 Checking the project and billing"
+step "1/9 Checking the project and billing"
 gcloud config set project "$PROJECT" --quiet
 if [ "$(gcloud billing projects describe "$PROJECT" --format='value(billingEnabled)')" != "True" ]; then
-  echo "Billing is off. Turn on the Blaze plan and set a budget alert, then run this script again:"
+  echo "Billing is off. Turn on the Blaze plan, then run this script again:"
   echo "  https://console.firebase.google.com/project/$PROJECT/usage/details"
   exit 1
 fi
 
-step "2/8 Signing in to GitHub"
+step "2/9 Signing in to GitHub"
 command -v gh >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gh; } || true
 if ! command -v gh >/dev/null; then
   echo "Couldn't install the GitHub CLI (gh). See https://github.com/cli/cli#installation, then run this again."
@@ -52,13 +52,20 @@ if [ "$(gh api "repos/$REPO" --jq .permissions.admin)" != "true" ]; then
   exit 1
 fi
 
-step "3/8 Turning on the Google services WeLoot uses"
+step "3/9 Turning on the Google services WeLoot uses"
 gcloud services enable cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   run.googleapis.com eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com \
   secretmanager.googleapis.com cloudbilling.googleapis.com firebasestorage.googleapis.com \
   firebaserules.googleapis.com firestore.googleapis.com
 
-step "4/8 Photo storage ($REGION)"
+step "4/9 Automatic shutoff at about \$5 a month"
+if ! bash "$(dirname "${BASH_SOURCE[0]}")/billing-shutoff/setup.sh"; then
+  echo "The automatic shutoff is NOT working, so nothing would stop charges by itself."
+  read -r -p "Type yes to carry on without it, or press Enter to stop here: " answer </dev/tty
+  [ "$answer" = yes ] || exit 1
+fi
+
+step "5/9 Photo storage ($REGION)"
 api="https://firebasestorage.googleapis.com/v1alpha/projects/$PROJECT/defaultBucket"
 auth=(-H "Authorization: Bearer $(gcloud auth print-access-token)" -H "x-goog-user-project: $PROJECT")
 if curl -fsS "${auth[@]}" "$api" >/dev/null 2>&1; then
@@ -71,7 +78,7 @@ else
   exit 1
 fi
 
-step "5/8 Service keys"
+step "6/9 Service keys"
 echo "Paste each key and press Enter. Leave it empty to keep the current one, or to skip the service for now."
 secret() { # secret NAME "question"
   local value
@@ -101,7 +108,7 @@ variable GOOGLE_WEB_CLIENT_ID "Google web client ID (optional)"
 gh variable set TERMS_URL --repo "$REPO" --body "$SITE/legal/terms-{lang}.html"
 gh variable set PRIVACY_URL --repo "$REPO" --body "$SITE/legal/privacy-{lang}.html"
 
-step "6/8 Deploy account for GitHub"
+step "7/9 Deploy account for GitHub"
 gcloud iam service-accounts describe "$SA" >/dev/null 2>&1 ||
   gcloud iam service-accounts create github-deploy --display-name "GitHub deploys (dev)"
 grant() { # grant MEMBER ROLE; retried because a new account takes a moment to exist everywhere
@@ -126,7 +133,7 @@ else
   gh secret set FIREBASE_DEV_SERVICE_ACCOUNT --repo "$REPO" <"$WORK/key.json"
 fi
 
-step "7/8 Old build images are deleted after a day"
+step "8/9 Old build images are deleted after a day"
 gcloud artifacts repositories describe gcf-artifacts --location "$REGION" >/dev/null 2>&1 ||
   gcloud artifacts repositories create gcf-artifacts --location "$REGION" --repository-format docker --quiet
 echo '[{"name":"firebase-functions-cleanup","action":{"type":"Delete"},"condition":{"tagState":"any","olderThan":"1d"}}]' \
@@ -134,7 +141,7 @@ echo '[{"name":"firebase-functions-cleanup","action":{"type":"Delete"},"conditio
 gcloud artifacts repositories set-cleanup-policies gcf-artifacts --location "$REGION" --policy "$WORK/policy.json" \
   --no-dry-run >/dev/null
 
-step "8/8 Expo, then start"
+step "9/9 Expo, then start"
 echo "Create an access token at https://expo.dev/settings/access-tokens"
 ask token "Expo access token (empty keeps the current one)"
 if [ -n "$token" ]; then printf '%s' "$token" | gh secret set EXPO_TOKEN --repo "$REPO"; fi

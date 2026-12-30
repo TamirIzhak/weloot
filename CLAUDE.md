@@ -34,6 +34,7 @@ Work through the whole backlog in order, issue after issue, without waiting for 
 - Still stop and ask for the cases below that can't be built behind config (state machine or data model changes beyond the PRD, contradictions in the PRD).
 
 ### When to stop and ask instead of deciding
+- **Anything that can cost the owner money** (owner decision, 2026-12-30): a new paid service or plan, going past a free allowance, or a change that raises usage noticeably. Say what it could cost and how it is limited, *before* doing it, and keep `docs/COSTS.md` current.
 - Anything listed as **[OPEN-x]** in PRD §14 — build behind config/an interface with a `TODO(OPEN-x)` and say so; never invent business rules, fees, legal flows or vendor behavior.
 - Changing a decided stack item (PRD §2), the data model beyond what the issue needs, or a state machine (PRD §7).
 - Adding a dependency the PRD stack (§2) doesn't name that is native (needs a new dev build), large, unmaintained, or duplicates one we already have.
