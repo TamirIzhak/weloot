@@ -288,7 +288,7 @@ function AddressForm({
             />
           ) : null}
         </ScrollView>
-      </KeyboardView>{' '}
+      </KeyboardView>
     </SafeAreaView>
   );
 }
