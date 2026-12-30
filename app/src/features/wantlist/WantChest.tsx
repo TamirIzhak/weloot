@@ -3,11 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 
-import { ChestIcon, cn, Text } from '@/components';
+import { ActionSheet, ChestIcon, cn, Text } from '@/components';
+import { isolate } from '@/i18n';
 
 import { ChestOpening } from './ChestOpening';
 
-/** Puts a game in the stash (the want list, PRD W3) or takes it out: an empty chest, or a filled one. It opens when the game goes in. */
+/** Puts a game in the stash (the want list, PRD W3) or takes it out, after asking: an empty chest, or a filled one. It opens when the game goes in. */
 export function WantChest({
   wanted,
   title,
@@ -33,6 +34,7 @@ export function WantChest({
   // Only a tap here opens the chest, not a game that was already in or was added on another screen.
   const [tapped, setTapped] = useState(false);
   const [opening, setOpening] = useState(false);
+  const [asking, setAsking] = useState(false);
   if (tapped && wanted) {
     setTapped(false);
     setOpening(!calm);
@@ -40,32 +42,56 @@ export function WantChest({
   const done = useCallback(() => setOpening(false), []);
   const size = labelled ? 38 : 26;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(wanted ? 'wantlist.remove' : 'wantlist.add', { title })}
-      accessibilityState={{ selected: wanted }}
-      onPress={() => {
-        setTapped(!wanted);
-        onPress();
-      }}
-      hitSlop={8}
-      className={cn(
-        'items-center justify-center active:opacity-80',
-        labelled ? 'min-w-16' : 'h-9 w-9 rounded-[10px] bg-bg/85',
-        className,
-      )}
-      testID={testID}
-    >
-      {opening && wanted ? (
-        <ChestOpening size={size} coverImageId={coverImageId} onDone={done} />
-      ) : (
-        <ChestIcon filled={wanted} size={size} />
-      )}
-      {labelled ? (
-        <Text variant="subheading" tone="accent" className="text-[19px] leading-[20px]">
-          {t(wanted ? 'wantlist.inStash' : 'wantlist.toStash')}
-        </Text>
+    <>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t(wanted ? 'wantlist.remove' : 'wantlist.add', { title })}
+        accessibilityState={{ selected: wanted }}
+        onPress={() => {
+          if (wanted) {
+            setAsking(true);
+            return;
+          }
+          setTapped(true);
+          onPress();
+        }}
+        hitSlop={8}
+        className={cn(
+          'items-center justify-center active:opacity-80',
+          labelled ? 'min-w-16' : 'h-9 w-9 rounded-[10px] bg-bg/85',
+          className,
+        )}
+        testID={testID}
+      >
+        {opening && wanted ? (
+          <ChestOpening size={size} coverImageId={coverImageId} onDone={done} />
+        ) : (
+          <ChestIcon filled={wanted} size={size} />
+        )}
+        {labelled ? (
+          <Text variant="subheading" tone="accent" className="text-[19px] leading-[20px]">
+            {t(wanted ? 'wantlist.inStash' : 'wantlist.toStash')}
+          </Text>
+        ) : null}
+      </Pressable>
+      {asking ? (
+        <ActionSheet
+          sheet={{
+            title: t('wantlist.removeAsk', { title: isolate(title) }),
+            body: t('wantlist.removeHint'),
+            actions: [
+              {
+                label: t('wantlist.removeYes'),
+                icon: 'trash-outline',
+                danger: true,
+                onPress,
+                testID: 'want-remove-confirm',
+              },
+            ],
+          }}
+          onClose={() => setAsking(false)}
+        />
       ) : null}
-    </Pressable>
+    </>
   );
 }

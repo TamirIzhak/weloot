@@ -159,13 +159,20 @@ describe('useWantToggle', () => {
 });
 
 describe('WantlistScreen', () => {
-  it('lists the games with their console, and removes one', async () => {
+  it('lists the games with their console, and removes one after asking', async () => {
     await renderScreen(<WantlistScreen uid="me" />);
     expect(screen.getByText('Elden Ring')).toBeTruthy();
     expect(screen.getByText('PS5')).toBeTruthy();
     expect(screen.getByText('Any console')).toBeTruthy();
     expect(screen.getByText(`2 of ${MAX_WANTLIST_ITEMS} games`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-119133_ps5'));
+    expect(screen.getByText(/Remove .*Elden Ring.* from your stash\?/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('sheet-cancel'));
+    expect(screen.queryByTestId('sheet')).toBeNull();
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('want-remove-119133_ps5'));
+    await fireEvent.press(screen.getByTestId('want-remove-confirm'));
     expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
   });
 

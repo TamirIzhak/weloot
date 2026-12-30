@@ -5,6 +5,10 @@ import { NameStage, type LongName } from '@/features/home/nameStage';
 import { CHEST_OPENING_MS } from '@/features/wantlist/ChestOpening';
 import { WantChest } from '@/features/wantlist/WantChest';
 
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
@@ -60,7 +64,7 @@ describe('WantChest', () => {
     return <WantChest wanted={wanted} title="Zelda" onPress={() => setWanted(!wanted)} />;
   }
 
-  it('opens once when a game goes in, not when it comes out', async () => {
+  it('opens once when a game goes in, and asks before one comes out', async () => {
     await render(<Chest initially={false} />);
     await fireEvent.press(screen.getByRole('button'));
     expect(screen.getByTestId('chest-opening', { includeHiddenElements: true })).toBeTruthy();
@@ -69,6 +73,9 @@ describe('WantChest', () => {
     });
     expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
     await fireEvent.press(screen.getByRole('button'));
+    expect(screen.getByRole('button', { name: /Remove Zelda from/ })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('want-remove-confirm'));
+    expect(screen.getByRole('button', { name: /Add Zelda to/ })).toBeTruthy();
     expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
   });
 

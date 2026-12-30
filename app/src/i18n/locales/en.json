@@ -759,6 +759,9 @@
     }
   },
   "wantlist": {
+    "removeAsk": "Remove {{title}} from your stash?",
+    "removeHint": "We’ll stop looking for it for you. You can add it again any time.",
+    "removeYes": "Remove",
     "add": "Add {{title}} to my want list",
     "remove": "Remove {{title}} from my want list",
     "added": "{{title}} is in your stash ({{total}})",
