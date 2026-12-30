@@ -155,7 +155,7 @@ A shared `<ErrorState>` / toast component in the dark theme. Every async call sh
 ### 5.1 IGDB (Twitch) — game catalog
 - **Auth:** Twitch `client_credentials` → app access token (~60-day expiry). Cache the token in Firestore `system/igdbToken` (server-only) and refresh on 401 or near expiry.
 - **Rate limit:** 4 requests/second; queue requests in the sync job.
-- **Catalog sync (scheduled function, nightly + on-demand admin trigger):** pull games for the target platforms, main games only (exclude DLC, bundles, mods; use IGDB's game type field). Platform IDs: PS4 `48`, PS5 `167`, Switch `130`, Xbox One `49`, Xbox Series X|S `169`; **verify Switch 2's ID** before adding it. Store `games/{igdbId}` (title, slug, platforms, cover image id, first release date, genres, alternative names, **similar games** for suggestions) and push to the Algolia `games` index.
+- **Catalog sync (scheduled function, nightly + on-demand admin trigger):** pull games for the target platforms, main games only (exclude DLC, bundles, mods; use IGDB's game type field). Platform IDs: PS4 `48`, PS5 `167`, Switch `130`, Switch 2 `508`, Xbox One `49`, Xbox Series X|S `169`. A console added later is loaded whole on the next nightly run, without reloading the rest. Store `games/{igdbId}` (title, slug, platforms, cover image id, first release date, genres, alternative names, **similar games** for suggestions) and push to the Algolia `games` index.
 - **Licensing [OPEN-5]:** IGDB allows commercial use free of charge through its [commercial partnership](https://www.igdb.com/partners), which needs an application (partner@igdb.com) and a visible credit. The credit is in Settings → Legal. Apply before launch.
 - **Barcodes:** IGDB does **not** reliably map UPC/EAN barcodes to games. Approach:
   1. Look up `barcodes/{ean}` (our own mapping table).
@@ -411,7 +411,7 @@ Push + in-app badge for: new conversation (offer or question), new message (coll
 | OPEN-8 | Policy for fraud in in-person deals (fake/damaged games, no-shows, repeated cancellations): warnings, bans? | Manual review of reports; no automatic bans |
 | OPEN-9 | Minimum age / ID requirements? | 16+; under 18 with a parent's permission (owner, 2026-12-30). Revisit for payments (Phase 2): 18+ |
 | OPEN-10 | Branding assets (logo, final colors, app icon, splash)? | Done (owner, 2026-12-30): battered gold chest with a W lock on dragon red `#7E1622`; sources in `app/assets/brand`. Trademark check still to do before launch |
-| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | All of Israel (owner, 2026-12-30); who lists first is still open; all five platforms supported, PS5, Switch and Xbox featured (owner, 2026-12-30) |
+| OPEN-11 | Launch region(s) and consoles to focus on? Seeding plan (who lists first)? | All of Israel (owner, 2026-12-30); who lists first is still open; all six platforms supported (Switch 2 is its own console), PS5, Switch and Xbox featured (owner, 2026-12-30) |
 | OPEN-12 | Domain for shared links (`weloot.co.il`?) and store listing timing? | Firebase Hosting default domain for QA and alpha (owner, 2026-12-30); own domain decided before launch |
 
 Phase 2 questions (payments, fees, invoicing, DONE details) are in Appendix A.

@@ -21,6 +21,7 @@ export type MatchFeed = 'perfect' | 'wanted';
 export const CATEGORIES = {
   ps5: { platform: 'ps5' },
   rpg: { genre: 'rpg' },
+  switch2: { platform: 'switch2' },
   switch: { platform: 'switch' },
   bargains: { maxPriceAgorot: 100_00 },
   adventure: { genre: 'adventure' },
@@ -48,6 +49,7 @@ export const FEED_TITLE_KEYS: Record<FeedKind, string> = {
   shooter: 'genres.shooter',
   sport: 'genres.sport',
   racing: 'genres.racing',
+  switch2: 'home.categories.switch2',
   switch: 'home.categories.switch',
   bargains: 'home.categories.bargains',
   xboxSeries: 'home.categories.xboxSeries',

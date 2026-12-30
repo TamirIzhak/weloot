@@ -46,6 +46,8 @@ const GAMES: readonly (readonly [string, PlatformKey])[] = [
   ['The Last of Us Part II', 'ps4'],
   ['Bloodborne', 'ps4'],
   ['Ghost of Tsushima', 'ps4'],
+  ['Mario Kart World', 'switch2'],
+  ['Donkey Kong Bananza', 'switch2'],
   ['The Legend of Zelda: Breath of the Wild', 'switch'],
   ['The Legend of Zelda: Tears of the Kingdom', 'switch'],
   ['Mario Kart 8 Deluxe', 'switch'],

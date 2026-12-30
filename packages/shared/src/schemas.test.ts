@@ -301,6 +301,7 @@ describe('platformForIgdbId', () => {
   it('maps IGDB platform IDs to WeLoot platforms', () => {
     expect(platformForIgdbId(167)).toBe('ps5');
     expect(platformForIgdbId(130)).toBe('switch');
+    expect(platformForIgdbId(508)).toBe('switch2');
     expect(platformForIgdbId(6)).toBeUndefined();
   });
 });

@@ -42,10 +42,17 @@ export const igdbGameSchema = z.object({
 });
 export type IgdbGame = z.infer<typeof igdbGameSchema>;
 
+/** The consoles loaded before the sync state listed them (`platformIds`): all but Switch 2. */
+const FIRST_PLATFORM_IDS = [167, 48, 130, 169, 49];
+
 /** The Apicalypse query for one page of games after `afterId` (optionally only those updated since). */
-export function gamesQuery(afterId: number, updatedSince?: number): string {
+export function gamesQuery(
+  afterId: number,
+  updatedSince?: number,
+  platformIds = SUPPORTED_IGDB_PLATFORM_IDS,
+): string {
   const where = [
-    `platforms = (${SUPPORTED_IGDB_PLATFORM_IDS.join(',')})`,
+    `platforms = (${platformIds.join(',')})`,
     `game_type = (${INCLUDED_GAME_TYPES.join(',')})`,
     `id > ${afterId}`,
   ];
@@ -88,8 +95,15 @@ export function toGameDoc(game: IgdbGame): Game | null {
 export type SyncMode = 'full' | 'incremental';
 export type SyncResult = { mode: SyncMode; fetched: number; written: number; skipped: number };
 
-const stateSchema = z.object({ lastUpdatedAt: z.number().int() });
+const stateSchema = z.object({
+  lastUpdatedAt: z.number().int(),
+  platformIds: z.array(z.number().int()).default(FIRST_PLATFORM_IDS),
+});
 
+/**
+ * Loads the catalog. An incremental run also loads every game of a console added since the last run: those games may
+ * not have changed on IGDB for months, and reloading the whole catalog for them would cost writes.
+ */
 export async function syncCatalog(
   client: IgdbClient,
   db: Firestore,
@@ -104,31 +118,40 @@ export async function syncCatalog(
 
   const writer = db.bulkWriter();
   const result: SyncResult = { mode, fetched: 0, written: 0, skipped: 0 };
-  let afterId = 0;
-  for (;;) {
-    const page = await client.query('games', gamesQuery(afterId, updatedSince));
-    result.fetched += page.length;
-    for (const row of page) {
-      const parsed = igdbGameSchema.safeParse(row);
-      const doc = parsed.success ? toGameDoc(parsed.data) : null;
-      if (!parsed.success || !doc) {
-        result.skipped += 1;
-        continue;
+  const load = async (since?: number, platformIds?: readonly number[]) => {
+    let afterId = 0;
+    for (;;) {
+      const page = await client.query('games', gamesQuery(afterId, since, platformIds));
+      result.fetched += page.length;
+      for (const row of page) {
+        const parsed = igdbGameSchema.safeParse(row);
+        const doc = parsed.success ? toGameDoc(parsed.data) : null;
+        if (!parsed.success || !doc) {
+          result.skipped += 1;
+          continue;
+        }
+        void writer.set(db.collection('games').doc(String(parsed.data.id)), doc);
+        result.written += 1;
+        newestUpdatedAt = Math.max(newestUpdatedAt, parsed.data.updated_at);
       }
-      void writer.set(db.collection('games').doc(String(parsed.data.id)), doc);
-      result.written += 1;
-      newestUpdatedAt = Math.max(newestUpdatedAt, parsed.data.updated_at);
+      const last = page.at(-1);
+      const lastId = igdbGameSchema.shape.id.safeParse((last as { id?: unknown } | undefined)?.id);
+      if (page.length < PAGE_SIZE || !lastId.success) break;
+      afterId = lastId.data;
     }
-    const last = page.at(-1);
-    const lastId = igdbGameSchema.shape.id.safeParse((last as { id?: unknown } | undefined)?.id);
-    if (page.length < PAGE_SIZE || !lastId.success) break;
-    afterId = lastId.data;
+  };
+
+  if (updatedSince !== undefined && state.success) {
+    const added = SUPPORTED_IGDB_PLATFORM_IDS.filter((id) => !state.data.platformIds.includes(id));
+    if (added.length > 0) await load(undefined, added);
   }
+  await load(updatedSince);
   await writer.close();
   await stateRef.set({
     lastUpdatedAt: newestUpdatedAt,
     lastRunAt: Timestamp.now(),
     lastMode: mode,
+    platformIds: SUPPORTED_IGDB_PLATFORM_IDS,
     lastWritten: result.written,
   });
   logger.info('catalogSync: done', result);
