@@ -56,3 +56,6 @@ jest.mock('@react-native-firebase/analytics', () => ({
   getAnalytics: () => ({}),
   logEvent: jest.fn(),
 }));
+
+// The results map shows only in builds with a key.
+process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY = 'test-key';

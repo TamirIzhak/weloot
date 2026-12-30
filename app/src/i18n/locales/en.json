@@ -662,7 +662,14 @@
     },
     "error": "Search isn’t working right now. Try again.",
     "notConfigured": "Listing search isn’t set up yet (Algolia keys missing).",
-    "suggested": "Try searching for"
+    "suggested": "Try searching for",
+    "map": {
+      "map": "Map",
+      "list": "List",
+      "showMap": "Show results on a map",
+      "showList": "Show results as a list",
+      "point": "Games here: {{count}}"
+    }
   },
   "safety": {
     "report": {

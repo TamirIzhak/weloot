@@ -15,6 +15,7 @@ import type { ListingFilters, ListingSort, PlatformKey } from '@weloot/shared';
 
 import { Button, Chip, cn, ErrorState, GameIcon, Input, Skeleton, Text } from '@/components';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
+import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
@@ -28,6 +29,7 @@ import { EmptySearch } from './EmptySearch';
 import { FiltersScreen } from './FiltersScreen';
 import { useRecentSearches } from './recentSearches';
 import { ActiveFilters, ResultsBar } from './ResultsBar';
+import { MAP_AVAILABLE, ResultsMap } from './ResultsMap';
 import {
   activeFilters,
   EMPTY_FILTERS,
@@ -41,6 +43,7 @@ import {
   FILTER_COUNT_DELAY_MS,
   LISTING_SEARCH_DELAY_MS,
   logSearch,
+  SORTED_RESULTS,
   useListingSearch,
   type ListingSearchParams,
   type ListingSearchState,
@@ -71,6 +74,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const [filters, setFilters] = useState<SearchFilterState>(EMPTY_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [browseAll, setBrowseAll] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
 
   const radiusKm = filters.radiusKm === undefined ? viewer.radiusKm : filters.radiusKm;
   const area: SearchArea | null = browsing
@@ -85,7 +89,16 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const listingFilters = toListingFilters(filters, viewer.excludedUserIds, wantedIds, swapPartners);
   // One search for the count on the filter screen and for the results behind it.
   const params =
-    searching && !viewer.pending ? { query, filters: listingFilters, area, sort } : null;
+    searching && !viewer.pending
+      ? {
+          query,
+          filters: listingFilters,
+          area,
+          sort,
+          // The map shows everything found at once, from one search.
+          ...(mapOpen ? { perPage: SORTED_RESULTS } : {}),
+        }
+      : null;
   const state = useListingSearch(
     params,
     filtersOpen ? FILTER_COUNT_DELAY_MS : LISTING_SEARCH_DELAY_MS,
@@ -184,6 +197,8 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
           filters={listingFilters}
           sort={sort}
           onSort={(next) => setFilters({ ...filters, sort: next === 'near' ? undefined : next })}
+          map={mapOpen}
+          onMap={setMapOpen}
           area={area}
           onClearFilters={() => setFilters(EMPTY_FILTERS)}
           onPlatform={(platform) => setFilters({ ...filters, platforms: [platform] })}
@@ -203,6 +218,8 @@ function Results({
   filters,
   sort,
   onSort,
+  map,
+  onMap,
   area,
   onClearFilters,
   onPlatform,
@@ -214,6 +231,9 @@ function Results({
   filters: ListingFilters;
   sort: ListingSort;
   onSort: (sort: ListingSort) => void;
+  /** Show the results on the map instead of the grid. */
+  map: boolean;
+  onMap: (map: boolean) => void;
   area: SearchArea | null;
   onClearFilters: () => void;
   onPlatform: (platform: PlatformKey) => void;
@@ -264,38 +284,77 @@ function Results({
     );
   }
 
-  const tiles = state.hits.map((hit) => toTile(hit, area, language));
+  const open = (item: ListingTileData) =>
+    router.push({ pathname: '/listings/[id]', params: { id: item.id } });
+  const chest = (item: ListingTileData) => (
+    <WantChest
+      wanted={want.isWanted(item.igdbGameId, item.platform)}
+      title={item.gameTitle}
+      coverImageId={item.coverImageId}
+      onPress={() =>
+        want.toggle({
+          igdbGameId: item.igdbGameId,
+          platform: item.platform,
+          gameTitle: item.gameTitle,
+        })
+      }
+      testID={`want-${item.id}`}
+    />
+  );
   return (
     <View className="flex-1 gap-2">
-      <ResultsBar total={state.total} sort={sort} hasLocation={area !== null} onSort={onSort} />
-      <ListingGrid
-        items={tiles}
-        onPressItem={(item) => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}
-        renderAccessory={(item) => (
-          <WantChest
-            wanted={want.isWanted(item.igdbGameId, item.platform)}
-            title={item.gameTitle}
-            coverImageId={item.coverImageId}
-            onPress={() =>
-              want.toggle({
-                igdbGameId: item.igdbGameId,
-                platform: item.platform,
-                gameTitle: item.gameTitle,
-              })
-            }
-            testID={`want-${item.id}`}
-          />
-        )}
-        onScroll={onScroll}
-        onEndReached={state.hasMore ? state.loadMore : undefined}
-        bottomInset={bottomInset}
-        ListFooterComponent={
-          state.loadingMore ? (
-            <ActivityIndicator color={colors.primary} style={{ paddingVertical: 16 }} />
-          ) : undefined
-        }
-        testID="search-results"
+      <ResultsBar
+        total={state.total}
+        sort={sort}
+        hasLocation={area !== null}
+        onSort={onSort}
+        {...(map ? { onList: () => onMap(false) } : {})}
       />
+      {map ? (
+        <ResultsMap
+          hits={state.hits}
+          area={area}
+          onPressItem={open}
+          renderAccessory={chest}
+          bottomInset={bottomInset}
+        />
+      ) : (
+        <ListingGrid
+          items={state.hits.map((hit) => toTile(hit, area, language))}
+          onPressItem={open}
+          renderAccessory={chest}
+          onScroll={onScroll}
+          onEndReached={state.hasMore ? state.loadMore : undefined}
+          bottomInset={bottomInset + (MAP_AVAILABLE ? 56 : 0)}
+          ListFooterComponent={
+            state.loadingMore ? (
+              <ActivityIndicator color={colors.primary} style={{ paddingVertical: 16 }} />
+            ) : undefined
+          }
+          testID="search-results"
+        />
+      )}
+      {MAP_AVAILABLE && !map ? (
+        // Floating within the thumb's reach, clear of the tab bar and its plus.
+        <View
+          className="absolute inset-x-0 items-center"
+          style={{ bottom: bottomInset + 14 }}
+          pointerEvents="box-none"
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('search.map.showMap')}
+            onPress={() => onMap(true)}
+            className="h-12 flex-row items-center gap-2 rounded-button border-[3px] border-border bg-surface-raised px-4 active:bg-surface"
+            testID="search-map-toggle"
+          >
+            <GameIcon name="distance" size={22} />
+            <Text variant="subheading" className="text-[22px]">
+              {t('search.map.map')}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }

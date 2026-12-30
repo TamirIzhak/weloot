@@ -50,7 +50,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name,
   slug: 'weloot',
   owner: 'tamiri',
-  version: '0.5.0',
+  version: '0.6.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: facebookAppId ? ['weloot', `fb${facebookAppId}`] : 'weloot',
@@ -132,6 +132,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
         cameraPermission: PERMISSIONS.camera,
         microphonePermission: false,
       },
+    ],
+    // Search results on a map (#146). The key ends up in the app, so Google limits it to this app's ID and signature.
+    [
+      'react-native-maps',
+      { androidGoogleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_ANDROID_KEY ?? '' },
     ],
     // Browsing location and saved addresses (#66): foreground only.
     [
