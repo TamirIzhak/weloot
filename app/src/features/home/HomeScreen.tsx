@@ -108,6 +108,7 @@ export function HomeScreen() {
       {uid ? (
         <>
           <WaitingForYou me={uid} />
+          <QuickMatchCard />
           {perfect === null ? (
             <Skeleton className="mx-4 h-[300px] rounded-card" />
           ) : best ? (
@@ -125,7 +126,10 @@ export function HomeScreen() {
           />
         </>
       ) : (
-        <Join />
+        <>
+          <Join />
+          <QuickMatchCard />
+        </>
       )}
       <Shelf
         {...shelf}
@@ -161,6 +165,33 @@ export function HomeScreen() {
         </View>
       ) : null}
     </View>
+  );
+}
+
+/** The way into Quick Match (#181). Guests sign in first: the answers need somewhere to go. */
+function QuickMatchCard() {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const requireAuth = useRequireAuth();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => requireAuth('wantlist', () => router.push('/quick-match'))}
+      className="mx-4 active:opacity-80"
+      testID="home-quick-match"
+    >
+      <Card className="flex-row items-center gap-3.5 border-primary p-3.5">
+        <GameIcon name="trade" size={40} />
+        <View className="flex-1">
+          <Text variant="heading" tone="accent">
+            {t('quickMatch.title')}
+          </Text>
+          <Text variant="caption" tone="secondary">
+            {t('quickMatch.cardBody')}
+          </Text>
+        </View>
+      </Card>
+    </Pressable>
   );
 }
 

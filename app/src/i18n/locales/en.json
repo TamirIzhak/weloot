@@ -306,7 +306,9 @@
       "title": "Your games",
       "listings": "My listings",
       "wantlist": "Want list",
-      "alerts": "Alerts"
+      "alerts": "Alerts",
+      "library": "My library",
+      "consoles": "My consoles"
     }
   },
   "location": {
@@ -1010,5 +1012,82 @@
     "puzzle": "Puzzles",
     "party": "Party and arcade",
     "indie": "Indie"
+  },
+  "quickMatch": {
+    "title": "Quick Match",
+    "cardBody": "Tell us what you want and what you have, and see who nearby could swap.",
+    "info": "How it works",
+    "want": "Want it",
+    "have": "Have it",
+    "skip": "Not for me",
+    "undo": "Undo",
+    "intro": {
+      "title": "Find games to swap",
+      "body": "Tell us what you want and what you have. We’ll look for people near you to swap with.",
+      "want": "Goes in your stash. We’ll tell you when someone near you offers it.",
+      "have": "Goes in your library. Only you see it until you offer it.",
+      "skip": "You won’t see it again.",
+      "which": "Which consoles do you have?",
+      "once": "We only ask once. You can change it in your profile.",
+      "how": "How we choose the games",
+      "howBody": "First, games people near you offer or want. Then games like yours, and well-known ones. Only games that work on your consoles.",
+      "start": "Start",
+      "pick": "Choose a console to start"
+    },
+    "why": {
+      "offered": "{{people}} people near you offer this",
+      "offeredOne": "Someone near you offers this",
+      "wanted": "{{people}} people near you want this",
+      "wantedOne": "Someone near you wants this",
+      "like": "Similar to {{title}}",
+      "known": "Well known on {{console}}"
+    },
+    "left": "{{games}} games, then we look for swaps.",
+    "leftOne": "One game, then we look for swaps.",
+    "noPlace": "Choose your area to see who nearby offers and wants games.",
+    "choosePlace": "Choose area",
+    "said": {
+      "want": "{{title}} is in your stash.",
+      "wantNone": "We’ll tell you when someone near you offers it.",
+      "offered": "{{people}} people near you offer it.",
+      "offeredOne": "Someone near you offers it.",
+      "have": "{{title}} is in your library.",
+      "haveNone": "Only you can see it.",
+      "wanted": "{{people}} people near you want it.",
+      "wantedOne": "Someone near you wants it.",
+      "skip": "You won’t see {{title}} again."
+    },
+    "end": {
+      "looking": "Looking for swaps…",
+      "found": "{{swaps}} possible swaps!",
+      "foundOne": "One possible swap!",
+      "foundBody": "They want a game you have, and have a game you want. They can’t see your library.",
+      "none": "No swaps yet",
+      "noneBody": "The more games you answer, the better the chance.",
+      "noGames": "We know what you want. Now tell us which games you have, so there’s something to swap.",
+      "noWants": "We don’t know what you want yet. Pick a few games you’d like to get.",
+      "failed": "Couldn’t look for swaps",
+      "failedBody": "Your answers may not be saved yet. Check your connection.",
+      "forYours": "For your {{title}}",
+      "again": "More games"
+    },
+    "empty": {
+      "title": "That’s all for now",
+      "body": "You’ve answered every game we have for you. More will come as people nearby add games.",
+      "search": "Search games"
+    },
+    "loadFailed": "Couldn’t load games. Check your connection.",
+    "saveFailed": "Couldn’t save that. Try again."
+  },
+  "library": {
+    "private": "Only you can see these, until you offer one for swap.",
+    "offer": "Offer it",
+    "remove": "Remove",
+    "removeAsk": "Remove {{title}} from your library?",
+    "removeHint": "If you’re offering it for swap, that listing stays.",
+    "emptyTitle": "Your library is empty",
+    "emptyBody": "Games you say you have in Quick Match are kept here. Only you see them.",
+    "loadFailed": "Couldn’t load your library. Check your connection.",
+    "saveFailed": "Couldn’t update your library. Try again."
   }
 }

@@ -47,11 +47,7 @@ export function LibraryScreen({ uid }: { uid: string }) {
     <View className="gap-3" testID="library">
       <Text tone="secondary">{t('library.private')}</Text>
       {library.games.map((game) => (
-        <Card
-          key={game.id}
-          className="flex-row items-center gap-3 p-3"
-          testID={`owned-${game.id}`}
-        >
+        <Card key={game.id} className="flex-row items-center gap-3 p-3" testID={`owned-${game.id}`}>
           <View className="h-[88px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
             {game.coverImageId ? (
               <Image

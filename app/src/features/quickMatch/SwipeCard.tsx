@@ -89,6 +89,11 @@ function Face({ card }: { card: QuickMatchCard }) {
   );
 }
 
+const STAMPS = [
+  { answer: 'want', rotate: '-12deg' },
+  { answer: 'skip', rotate: '12deg' },
+] as const;
+
 const FACE =
   'absolute inset-0 items-center gap-3 rounded-[24px] border-[3px] border-border bg-surface p-3.5';
 
@@ -176,16 +181,15 @@ export function SwipeCard({
         <View className={FACE}>
           <Face card={card} />
         </View>
-        {(
-          [
-            ['want', yes, left, '-12deg'],
-            ['skip', no, right, '12deg'],
-          ] as const
-        ).map(([answer, seen, side, rotate]) => (
+        {STAMPS.map(({ answer, rotate }) => (
           <Animated.View
             key={answer}
             pointerEvents="none"
-            style={[{ position: 'absolute', top: '34%', transform: [{ rotate }] }, side, seen]}
+            style={[
+              { position: 'absolute', top: '34%', transform: [{ rotate }] },
+              answer === 'want' ? left : right,
+              answer === 'want' ? yes : no,
+            ]}
           >
             <View
               className={cn(
