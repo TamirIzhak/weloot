@@ -55,6 +55,8 @@ describe('listing photos (PRD W2)', () => {
     const storage = storageOf('alice');
     await assertSucceeds(uploadBytes(ref(storage, 'listings/active1/0.jpg'), photo(), JPEG));
     await assertSucceeds(uploadBytes(ref(storage, 'listings/active1/5.jpg'), photo(), JPEG));
+    // The small copy for cards.
+    await assertSucceeds(uploadBytes(ref(storage, 'listings/active1/5_s.jpg'), photo(), JPEG));
     await assertSucceeds(uploadBytes(ref(storage, 'listings/paused1/0.jpg'), photo(), JPEG));
   });
 

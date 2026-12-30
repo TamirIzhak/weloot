@@ -455,7 +455,14 @@
       "notes": "Notes (optional)",
       "notesPlaceholder": "e.g. Disc has light scratches, includes the map",
       "notesHint": "{{count}}/300",
-      "publish": "Publish"
+      "publish": "Publish",
+      "missing": {
+        "title": "Still missing: {{items}}",
+        "location": "a place",
+        "condition": "condition",
+        "availability": "trade or sale",
+        "price": "a price"
+      }
     },
     "done": {
       "title": "Your game is listed!",
@@ -463,8 +470,8 @@
       "photoNudgeTitle": "Add a photo of your disc to get more offers",
       "photoNudgeBody": "Listings with real photos get a badge and show up higher in search.",
       "another": "List another game",
-      "finish": "Done",
-      "addPhotos": "Add photos"
+      "addPhotos": "Add photos",
+      "see": "See my listing"
     },
     "errors": {
       "publishFailed": "Couldn’t publish. Check your connection and try again.",
@@ -486,7 +493,9 @@
       "permissionDenied": "WeLoot needs access to add photos. Allow it in your phone’s settings.",
       "prepareFailed": "Couldn’t process that photo. Try another one.",
       "deleteFailed": "Couldn’t remove the photo. Try again.",
-      "loadFailed": "Couldn’t load this listing."
+      "loadFailed": "Couldn’t load this listing.",
+      "uploading": "Uploading…",
+      "uploadFailed": "A photo didn’t upload. Tap it to try again, or remove it."
     },
     "status": {
       "draft": "Draft",

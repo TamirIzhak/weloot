@@ -344,7 +344,7 @@ function Fact({
 function Gallery({ listing }: { listing: Listing }) {
   const { t } = useTranslation();
   const { width } = useWindowDimensions();
-  const photos = usePhotoUrls(listing.photoPaths);
+  const photos = usePhotoUrls(listing.photoPaths, listing.updatedAt.toMillis());
   const [index, setIndex] = useState(0);
   const height = Math.round(width * 0.9);
 

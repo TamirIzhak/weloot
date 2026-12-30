@@ -20,16 +20,20 @@ export async function syncListingPhotos(
   const listingId = match?.[1];
   if (!listingId) return 'ignored';
   const listing = deps.db.collection('listings').doc(listingId);
-  if (!(await listing.get()).exists) return 'ignored';
-  const photoPaths = (await deps.listFiles(`listings/${listingId}/`))
-    .filter((name) => PHOTO_PATH.test(name))
-    .sort();
-  await listing.update({
-    photoPaths,
-    hasPhotos: photoPaths.length > 0,
-    updatedAt: FieldValue.serverTimestamp(),
+  // Several photos arrive at once. Files are listed inside the transaction, after its read of the listing, so the
+  // event that writes last has also listed last and can't put back an older list.
+  return deps.db.runTransaction(async (tx) => {
+    if (!(await tx.get(listing)).exists) return 'ignored';
+    const photoPaths = (await deps.listFiles(`listings/${listingId}/`))
+      .filter((name) => PHOTO_PATH.test(name))
+      .sort();
+    tx.update(listing, {
+      photoPaths,
+      hasPhotos: photoPaths.length > 0,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+    return 'updated';
   });
-  return 'updated';
 }
 
 /** Account deletion cleanup (#11): deletes the photos of all the user's listings. */

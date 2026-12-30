@@ -33,6 +33,9 @@ const ITEM: ListingTileData = {
   distanceKm: 3.4,
 };
 
+/** The image a tile shows, as given to expo-image. */
+const shownImage = () => JSON.stringify(screen.toJSON());
+
 beforeEach(() => {
   useGridDensity.setState({ density: DEFAULT_DENSITY, anchors: {} });
 });
@@ -152,5 +155,38 @@ describe('DensityToggle and ListingGrid', () => {
     expect(Object.keys(useGridDensity.getState().anchors)).toHaveLength(2);
     await unmount();
     expect(useGridDensity.getState().anchors).toEqual({ other: 9 });
+  });
+});
+
+describe("the owner's photo on a card", () => {
+  it('shows its small copy instead of the cover', async () => {
+    await render(
+      <ListingTile
+        item={{ ...ITEM, photoPath: 'listings/l1/0.jpg' }}
+        density={2}
+        width={170}
+        onPress={jest.fn()}
+      />,
+    );
+    await act(async () => undefined);
+    expect(shownImage()).toContain('https://photos.test/listings/l1/0_s.jpg');
+  });
+
+  it('keeps the cover without a photo, or when it can’t be loaded', async () => {
+    const { getDownloadURL } = jest.requireMock<{ getDownloadURL: jest.Mock }>(
+      '@react-native-firebase/storage',
+    );
+    getDownloadURL.mockRejectedValueOnce(new Error('refused'));
+    await render(
+      <ListingTile
+        item={{ ...ITEM, photoPath: 'listings/l1/0.jpg' }}
+        density={2}
+        width={170}
+        onPress={jest.fn()}
+      />,
+    );
+    await act(async () => undefined);
+    expect(shownImage()).toContain('co4jni');
+    expect(shownImage()).not.toContain('photos.test');
   });
 });

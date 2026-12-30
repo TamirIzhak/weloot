@@ -41,7 +41,6 @@ export function ListingForm({ uid }: { uid: string }) {
   const router = useRouter();
   const game = useAddDraft((s) => s.game);
   const platform = useAddDraft((s) => s.platform);
-  const reset = useAddDraft((s) => s.reset);
   const [requestId] = useState(newListingId);
   const [locationId, setLocationId] = useState<string | undefined>();
   const [condition, setCondition] = useState<Condition | null>(null);
@@ -68,6 +67,13 @@ export function ListingForm({ uid }: { uid: string }) {
     priceValid &&
     !publishing;
 
+  const missing = [
+    locationId === undefined ? t('listings.form.missing.location') : null,
+    condition === null ? t('listings.form.missing.condition') : null,
+    !isForTrade && !isForSale ? t('listings.form.missing.availability') : null,
+    !priceValid ? t('listings.form.missing.price') : null,
+  ].filter((item): item is string => item !== null);
+
   const publish = async () => {
     if (!canPublish || !condition || !locationId) return;
     setPublishing(true);
@@ -93,7 +99,6 @@ export function ListingForm({ uid }: { uid: string }) {
         router.dismiss(2);
         return;
       }
-      reset();
       router.replace({ pathname: '/add/done', params: { listingId } });
     } catch (e) {
       const reason = publishErrorReason(e);
@@ -201,6 +206,12 @@ export function ListingForm({ uid }: { uid: string }) {
       {error ? (
         <Text tone="danger" accessibilityLiveRegion="polite" testID="publish-error">
           {error}
+        </Text>
+      ) : null}
+
+      {missing.length > 0 ? (
+        <Text variant="caption" tone="secondary" testID="publish-missing">
+          {t('listings.form.missing.title', { items: missing.join(', ') })}
         </Text>
       ) : null}
 

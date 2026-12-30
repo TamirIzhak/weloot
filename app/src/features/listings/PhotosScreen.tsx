@@ -29,9 +29,12 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
   const { t } = useTranslation();
   const listing = useListing(listingId);
   const [uploads, setUploads] = useState<Record<number, Upload>>({});
+  const [removed, setRemoved] = useState<string[]>([]);
   const [error, setError] = useState<string | undefined>();
 
-  const stored = listing.status === 'ready' ? listing.listing.photoPaths : [];
+  // A removed photo goes at once; the listing (updated by a function) follows.
+  const listed = listing.status === 'ready' ? listing.listing.photoPaths : [];
+  const stored = listed.filter((path) => !removed.includes(path));
   // A finished upload stays visible until the listing (updated by a function) lists its path.
   const pendingAt = (slot: number) => {
     const entry = uploads[slot];
@@ -45,13 +48,18 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
 
   const usedPaths = [
     ...new Set([
-      ...stored,
+      // Its slot isn't free before the listing let go of it.
+      ...listed,
       ...Object.keys(uploads).map((slot) => photoPath(listingId, Number(slot))),
     ]),
   ];
   const remaining = MAX_PHOTOS - usedPaths.length;
+  const entries = Object.values(uploads);
+  const uploading = entries.some((u) => !u.done && !u.failed);
+  const failed = entries.some((u) => u.failed);
 
   const upload = async (slot: number, fileUri: string) => {
+    setRemoved((r) => r.filter((path) => path !== photoPath(listingId, slot)));
     setUploads((u) => ({ ...u, [slot]: { fileUri, progress: 0, failed: false, done: false } }));
     try {
       await uploadPhoto(listingId, slot, fileUri, (progress) =>
@@ -99,15 +107,21 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
     }
   };
 
-  const remove = async (slot: number, path: string) => {
+  const discard = (slot: number) =>
     setUploads((u) => {
       const next = { ...u };
       delete next[slot];
       return next;
     });
+
+  const remove = async (slot: number, path: string) => {
+    setError(undefined);
+    discard(slot);
+    setRemoved((r) => [...r, path]);
     try {
       await deletePhoto(path);
     } catch {
+      setRemoved((r) => r.filter((p) => p !== path));
       setError(t('listings.photos.deleteFailed'));
     }
   };
@@ -153,6 +167,18 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
                     <Ionicons name="refresh" size={28} color={colors.danger} />
                   </Pressable>
                 ) : null}
+                {pending.failed ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('listings.photos.remove')}
+                    onPress={() => discard(slot)}
+                    hitSlop={8}
+                    className="absolute end-1 top-1 rounded-full bg-bg/80 p-1"
+                    testID={`photo-discard-${slot}`}
+                  >
+                    <Ionicons name="close" size={16} color={colors['text-primary']} />
+                  </Pressable>
+                ) : null}
               </View>
             );
           }
@@ -192,6 +218,14 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
         <Text tone="danger" accessibilityLiveRegion="polite" testID="photos-error">
           {error}
         </Text>
+      ) : failed ? (
+        <Text tone="danger" accessibilityLiveRegion="polite" testID="photos-upload-failed">
+          {t('listings.photos.uploadFailed')}
+        </Text>
+      ) : uploading ? (
+        <Text tone="secondary" accessibilityLiveRegion="polite" testID="photos-uploading">
+          {t('listings.photos.uploading')}
+        </Text>
       ) : null}
 
       <View className="gap-3">
@@ -217,6 +251,8 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
           size="lg"
           fullWidth
           label={t('listings.photos.done')}
+          // Leaving mid-upload would hide whether it worked.
+          loading={uploading}
           onPress={onDone}
           testID="photos-done"
         />

@@ -15,10 +15,16 @@ let mockListing: Record<string, unknown> = { status: 'loading' };
 jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg' },
   ImageManipulator: {
-    manipulate: () => ({
-      resize: (...args: unknown[]) => mockResize(...args),
-      renderAsync: async () => ({ saveAsync: (...args: unknown[]) => mockSave(...args) }),
-    }),
+    manipulate: () => {
+      const context = {
+        resize: (...args: unknown[]) => {
+          mockResize(...args);
+          return context;
+        },
+        renderAsync: async () => ({ saveAsync: (...args: unknown[]) => mockSave(...args) }),
+      };
+      return context;
+    },
   },
 }));
 jest.mock('@react-native-firebase/storage', () => ({
@@ -80,6 +86,12 @@ describe('photo pipeline', () => {
     mockPutFile.mockReturnValue(task);
     const progress = jest.fn();
     const done = actualPhotos.uploadPhoto('l1', 2, 'file:///prepared.jpg', progress);
+    // The small copy for cards goes first.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mockPutFile.mock.calls.map(([path]) => path as string)).toEqual([
+      'listings/l1/2_s.jpg',
+      'listings/l1/2.jpg',
+    ]);
     listener?.({ bytesTransferred: 50, totalBytes: 100 });
     await done;
     expect(mockPutFile).toHaveBeenCalledWith('listings/l1/2.jpg', 'file:///prepared.jpg', {
@@ -111,6 +123,7 @@ describe('PhotosScreen', () => {
     await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
     expect(screen.getByText('Real photos')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('photos-library'));
+    await act(async () => undefined);
     expect(mockLibrary).toHaveBeenCalledWith(
       expect.objectContaining({ exif: false, allowsMultipleSelection: true, selectionLimit: 5 }),
     );
@@ -145,8 +158,38 @@ describe('PhotosScreen', () => {
     await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('photos-library'));
     await act(async () => undefined);
+    expect(screen.getByTestId('photos-upload-failed')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('photo-retry-0'));
-    expect(mockPutFile).toHaveBeenCalledTimes(2);
+    await act(async () => undefined);
+    expect(mockPutFile).toHaveBeenLastCalledWith(
+      'listings/l1/0.jpg',
+      'file:///prepared.jpg',
+      expect.anything(),
+    );
+    expect(screen.queryByTestId('photos-upload-failed')).toBeNull();
+  });
+
+  it('lets a photo that failed go', async () => {
+    mockPutFile.mockImplementation(() =>
+      Object.assign(Promise.reject(new Error('refused')), { on: jest.fn() }),
+    );
+    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('photos-library'));
+    await act(async () => undefined);
+    await fireEvent.press(screen.getByTestId('photo-discard-0'));
+    await fireEvent.press(screen.getByTestId('photo-discard-1'));
+    expect(screen.queryByTestId('photo-uploading-0')).toBeNull();
+    expect(screen.queryByTestId('photos-upload-failed')).toBeNull();
+  });
+
+  it('waits for the upload before Done', async () => {
+    mockPutFile.mockReturnValue(Object.assign(new Promise(() => undefined), { on: jest.fn() }));
+    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('photos-library'));
+    expect(screen.getByTestId('photos-uploading')).toBeTruthy();
+    expect(screen.getByTestId('photos-done').props.accessibilityState).toMatchObject({
+      busy: true,
+    });
   });
 
   it('disables adding when six photos are there, and removes a photo', async () => {
@@ -160,6 +203,8 @@ describe('PhotosScreen', () => {
     });
     await fireEvent.press(screen.getByTestId('photo-remove-3'));
     expect(storage.deleteObject).toHaveBeenCalledWith('listings/l1/3.jpg');
+    // Gone at once, before the listing says so.
+    expect(screen.queryByTestId('photo-3')).toBeNull();
   });
 
   it('finishes with Done', async () => {

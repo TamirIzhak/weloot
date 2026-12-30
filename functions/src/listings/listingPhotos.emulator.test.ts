@@ -45,6 +45,25 @@ describe('syncListingPhotos', () => {
     expect((await db.doc('listings/l1').get()).get('photoPaths')).toEqual(files);
   });
 
+  it('keeps every photo when several arrive at once', async () => {
+    // The first event lists before the second file is there, and is slow to write.
+    const files = ['listings/l1/0.jpg'];
+    const slow = {
+      db,
+      listFiles: async () => {
+        const seen = [...files];
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        return seen;
+      },
+    };
+    const first = syncListingPhotos(slow, 'listings/l1/0.jpg');
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    files.push('listings/l1/1.jpg');
+    await syncListingPhotos(deps([...files]), 'listings/l1/1.jpg');
+    await first;
+    expect((await db.doc('listings/l1').get()).get('photoPaths')).toEqual(files);
+  });
+
   it('ignores other files and unknown listings', async () => {
     await expect(syncListingPhotos(deps([]), 'users/u1/avatar.jpg')).resolves.toBe('ignored');
     await expect(syncListingPhotos(deps([]), 'listings/l1/7.jpg')).resolves.toBe('ignored');

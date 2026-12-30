@@ -45,3 +45,14 @@ jest.mock('@/features/share/share', () => ({
   shareListing: jest.fn(async () => undefined),
   shareWantlist: jest.fn(async () => undefined),
 }));
+
+// Cards ask Storage for the owner's photo; without one they show the cover (photos.test.tsx has its own mock).
+jest.mock('@react-native-firebase/storage', () => ({
+  getStorage: () => ({}),
+  ref: (_storage: unknown, path: string) => path,
+  getDownloadURL: jest.fn(async (path: string) => `https://photos.test/${path}`),
+}));
+jest.mock('@react-native-firebase/analytics', () => ({
+  getAnalytics: () => ({}),
+  logEvent: jest.fn(),
+}));
