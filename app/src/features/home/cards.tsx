@@ -11,7 +11,6 @@ import { coverUrl } from '@/features/catalog/igdbImages';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useThumbUrl } from '@/features/listings/usePhotoUrls';
-import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { ScrollingName } from './ScrollingName';
@@ -103,10 +102,15 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
   );
 }
 
-/** One line of facts, read in the app's direction even when it starts with a console's English name. */
+/**
+ * One line of facts in the app's direction. In Hebrew each starts with a right-to-left mark: after a console's
+ * English name, Android would otherwise read the distance's number as English too.
+ */
 const facts = (parts: readonly (string | undefined)[]) =>
-  (I18nManager.isRTL ? '\u200F' : '') +
-  parts.flatMap((part) => (part ? [isolate(part)] : [])).join(' · ');
+  parts
+    .filter(Boolean)
+    .map((part) => `${I18nManager.isRTL ? '\u200F' : ''}${part}`)
+    .join(' · ');
 
 function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
   const { all, distance, wantsYours } = useListingLabels(item);
