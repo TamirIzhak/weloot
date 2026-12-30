@@ -1,0 +1,56 @@
+name: App tour
+
+# Installs the latest finished WeLoot Dev build on a virtual Android phone, taps through it as a guest and saves
+# screenshots (docs/CLOUD.md). The results are public: test data only, never a real account.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/120-app-tour]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-tour
+  cancel-in-progress: true
+
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download the app
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node scripts/app-tour/download.js "$RUNNER_TEMP/app.apk"
+      - name: Start a virtual phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;google_apis;x86_64'
+          yes 2>/dev/null | "$tools/sdkmanager" --install emulator platform-tools "$image" >/dev/null || true
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$tools/avdmanager" create avd -n phone -k "$image" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
+            { tail -20 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          for scale in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$scale" 0
+          done
+      - name: Tour
+        run: |
+          adb install -r "$RUNNER_TEMP/app.apk"
+          node scripts/app-tour/tour.js tour
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tour
+          path: tour
+          retention-days: 7
