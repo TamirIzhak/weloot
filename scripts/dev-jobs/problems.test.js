@@ -31,6 +31,12 @@ test('never prints the message itself', () => {
   assert.equal(output, '1 x sendoffer · ERROR · HTTP 500 · Error · PERMISSION_DENIED');
 });
 
+test('shows the status an outside service answered, only when it is a number', () => {
+  const answered = (status) => entry({ jsonPayload: { message: 'x', status } });
+  assert.equal(summarize([answered(401)]), '1 x sendoffer · ERROR · answered 401');
+  assert.equal(summarize([answered('dana')]), '1 x sendoffer · ERROR');
+});
+
 test('says so when there is nothing', () => {
   assert.equal(summarize([]), 'None');
 });

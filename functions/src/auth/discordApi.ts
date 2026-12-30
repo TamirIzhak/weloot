@@ -21,10 +21,13 @@ export type DiscordUser = z.infer<typeof userSchema>;
 
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
-/** `invalidCode`: Discord rejected the code (expired, reused, wrong verifier). `providerError`: anything else. */
+/**
+ * `invalidCode`: Discord rejected the code (expired, reused, wrong verifier). `notConfigured`: it rejected our own ID or
+ * secret. `providerError`: anything else.
+ */
 export class DiscordApiError extends Error {
   constructor(
-    readonly reason: 'invalidCode' | 'providerError',
+    readonly reason: 'invalidCode' | 'notConfigured' | 'providerError',
     readonly status?: number,
   ) {
     super(`Discord API error: ${reason}${status ? ` (HTTP ${status})` : ''}`);
@@ -55,9 +58,10 @@ export async function exchangeCode(
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: body.toString(),
   });
+  // invalid_client: trying again won't help, the owner has to fix the keys.
+  if (res.status === 401) throw new DiscordApiError('notConfigured', res.status);
   // 400 = invalid_grant / invalid_request: the user should simply try again.
-  if (res.status === 400 || res.status === 401)
-    throw new DiscordApiError('invalidCode', res.status);
+  if (res.status === 400) throw new DiscordApiError('invalidCode', res.status);
   if (!res.ok) throw new DiscordApiError('providerError', res.status);
   const parsed = tokenResponseSchema.safeParse(await res.json());
   if (!parsed.success) throw new DiscordApiError('providerError', res.status);

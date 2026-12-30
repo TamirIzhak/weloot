@@ -170,6 +170,16 @@ describe('handleDiscordSignIn', () => {
     expect(auth.createCustomToken).not.toHaveBeenCalled();
   });
 
+  it('says it is not set up when Discord refuses our own keys', async () => {
+    const { deps, fetch, auth } = setup();
+    fetch.mockResolvedValueOnce(json(401, { error: 'invalid_client' }));
+    await expect(failureOf(handleDiscordSignIn(INPUT, deps))).resolves.toEqual({
+      code: 'failed-precondition',
+      reason: 'notConfigured',
+    });
+    expect(auth.createCustomToken).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['a Discord outage', () => json(503, {})],
     ['an unexpected token response', () => json(200, { nope: true })],

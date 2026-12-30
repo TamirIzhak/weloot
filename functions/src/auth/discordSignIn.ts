@@ -57,6 +57,7 @@ export async function handleDiscordSignIn(
         status: error.status,
       });
       if (error.reason === 'invalidCode') fail('invalid-argument', 'invalidCode');
+      if (error.reason === 'notConfigured') fail('failed-precondition', 'notConfigured');
     } else {
       logger.error('discordSignIn: unexpected error reaching Discord', {
         message: error instanceof Error ? error.message : String(error),
