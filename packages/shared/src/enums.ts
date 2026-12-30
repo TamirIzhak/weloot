@@ -7,10 +7,10 @@
 export const PLATFORMS = {
   ps5: { igdbId: 167, family: 'ps', label: 'PS5' },
   ps4: { igdbId: 48, family: 'ps', label: 'PS4' },
+  switch2: { igdbId: 508, family: 'nintendo', label: 'Switch 2' },
   switch: { igdbId: 130, family: 'nintendo', label: 'Switch' },
   xbox_series: { igdbId: 169, family: 'xbox', label: 'Xbox Series X|S' },
   xbox_one: { igdbId: 49, family: 'xbox', label: 'Xbox One' },
-  // Switch 2: add once its IGDB platform ID is verified (PRD §5.1).
 } as const;
 export type PlatformKey = keyof typeof PLATFORMS;
 export const PLATFORM_KEYS = Object.keys(PLATFORMS) as PlatformKey[];
