@@ -29,7 +29,9 @@ function elements() {
 
 async function find(target, seconds = 20) {
   const matches = (e) =>
-    target instanceof RegExp ? target.test(e.id) || target.test(e.text) : e.id === target;
+    target instanceof RegExp
+      ? target.test(e.id) || (target.test(e.text) && !e.id.endsWith('-input'))
+      : e.id === target;
   for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(500)) {
     const element = elements().find(matches);
     if (element) return element;
@@ -121,6 +123,7 @@ module.exports = {
   finish,
   hideKeyboard,
   isOpen,
+  key,
   launch,
   press,
   scrollTo,

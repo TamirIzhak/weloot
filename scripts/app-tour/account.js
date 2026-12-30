@@ -19,11 +19,11 @@ const ALLOW = 'com.android.permissioncontroller:id/permission_allow_button';
 module.exports = async function account() {
   await start();
   await signIn(1);
-  await listGame('elden ring');
+  await listGame('Elden Ring');
   await step('want list from search', async () => {
     await launch();
     await tap('tab-search');
-    await search('mario kart 8');
+    await search('hogwarts');
     await tap(/^want-/);
   });
   await step('game page', async () => {
@@ -57,7 +57,7 @@ module.exports = async function account() {
   });
   await step('search in Hebrew', async () => {
     await tap('tab-search');
-    await search('zelda');
+    await search('elden ring');
     await find('search-results');
   });
   await step('nothing found in Hebrew', async () => {

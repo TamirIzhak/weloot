@@ -4,6 +4,7 @@ const {
   find,
   hideKeyboard,
   isOpen,
+  key,
   launch,
   press,
   sleep,
@@ -37,8 +38,7 @@ async function signIn(robot) {
     async () => {
       await press('sign-in-phone');
       await type('phone-input', process.env[`ROBOT${robot}_PHONE`]);
-      hideKeyboard();
-      await tap('send-code');
+      key(66); // Enter sends the code.
       await find('code-input', 60); // A browser check may come first.
       await type('code-input', process.env[`ROBOT${robot}_CODE`]);
       await find(/^(profile-step|identify)$/, 40);
@@ -83,12 +83,11 @@ async function listGame(title) {
   await step('add a game', () => find('identify'));
   await step('find the game', async () => {
     if (await isOpen('mode-search')) await tap('mode-search');
-    await type('game-search-input', title);
+    await type('game-search-input', title.toLowerCase());
     await find(/^game-\d+$/);
   });
   await step('choose the console', async () => {
-    hideKeyboard();
-    await tap(new RegExp(`^${title}$`, 'i'));
+    await press(new RegExp(`^${title}$`));
     await find('platform-step');
   });
   await step('listing form', async () => {
