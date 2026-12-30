@@ -45,6 +45,8 @@ async function signIn(robot) {
     },
     { secret: true },
   );
+  // Another app in front (a browser check) shows nothing private.
+  if (!signedIn && !(await isOpen(/phone|code/i, 1))) await step('in front', () => sleep(1));
   if (!signedIn) throw new Error('Sign-in failed: the rest of this tour needs it');
   if (!(await isOpen('profile-step'))) return;
   await step('new profile', () => find('username-input'));

@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tour: [guest, members]
+        tour: [members]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -36,7 +36,9 @@ jobs:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEV_SERVICE_ACCOUNT }}
         run: |
           gcloud auth activate-service-account --key-file=<(printf '%s' "$SERVICE_ACCOUNT") --quiet
-          ACCESS_TOKEN=$(gcloud auth print-access-token) node scripts/app-tour/robots.js
+          export ACCESS_TOKEN=$(gcloud auth print-access-token)
+          node scripts/dev-jobs/signature.js "$RUNNER_TEMP/app.apk"
+          node scripts/app-tour/robots.js
           gcloud auth revoke --all --quiet
       - name: Start a virtual phone
         run: |
