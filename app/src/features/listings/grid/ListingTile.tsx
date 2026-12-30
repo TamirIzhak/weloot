@@ -134,7 +134,7 @@ export function ListingTile({
       price
     );
   const facts = wantsYours ? (
-    <Text variant="caption" tone="accent" className="font-medium" numberOfLines={1}>
+    <Text variant="caption" tone="accent" className="font-medium" numberOfLines={2}>
       {wantsYours}
     </Text>
   ) : (
