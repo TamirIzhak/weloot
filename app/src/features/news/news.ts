@@ -47,6 +47,7 @@ export const useNews = create<NewsStore>()(
         if (!get().ready) return;
         set(({ noticed }) => ({ noticed: { ...noticed, [uid]: change(noticed[uid] ?? {}) } }));
       };
+      // `void`: with `persist`, `set` gives back a promise. As an effect's result, React would call it on leaving.
       return {
         ready: false,
         noticed: {},
@@ -58,10 +59,11 @@ export const useNews = create<NewsStore>()(
         noticeRatings: (uid, count) => notice(uid, (old) => ({ ...old, ratings: count })),
         noticeWaiting: (uid, key) =>
           notice(uid, (old) => ({ ...old, waiting: joined(old.waiting, [key]) })),
-        noticeQuickMatch: () => set({ quickMatch: true }),
-        setHome: (home) => set({ home }),
-        addFresh: (ids) => set(({ fresh }) => ({ fresh: joined(fresh, ids) })),
-        openFresh: (id) => set(({ fresh }) => ({ fresh: fresh.filter((other) => other !== id) })),
+        noticeQuickMatch: () => void set({ quickMatch: true }),
+        setHome: (home) => void set({ home }),
+        addFresh: (ids) => void set(({ fresh }) => ({ fresh: joined(fresh, ids) })),
+        openFresh: (id) =>
+          void set(({ fresh }) => ({ fresh: fresh.filter((other) => other !== id) })),
       };
     },
     {
