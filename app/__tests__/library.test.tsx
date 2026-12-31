@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
 import { LibraryScreen } from '@/features/library/LibraryScreen';
+import { useNews } from '@/features/news/news';
 
 const mockPush = jest.fn();
 const mockManage = jest.fn();
@@ -262,6 +263,20 @@ describe('adding to the library', () => {
     expect(mockDeleteDoc).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('got-remove-want'));
     expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/u1/items/7_any');
+  });
+
+  it('asks once about a wanted game that came from a swap', async () => {
+    useNews.setState({ ready: true, noticed: {} });
+    mockWish = { id: '7_any', gameTitle: 'Zelda' };
+    const game = owned(7, 'switch', 'Zelda');
+    mockGames = [{ ...game, data: { ...game.data, fromDeal: 'l1_me' } }];
+    const { unmount } = await show();
+    expect(screen.getByText(/You got .*Zelda/)).toBeTruthy();
+    await fireEvent.press(screen.getByText('Keep it there'));
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
+    await unmount();
+    await show();
+    expect(screen.queryByText(/You got .*Zelda/)).toBeNull();
   });
 
   it('leaves a game that is already there as it is', async () => {

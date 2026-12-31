@@ -480,6 +480,23 @@ describe('ConversationScreen', () => {
       expect(screen.getByTestId('rate-done')).toBeTruthy();
     });
 
+    it('completed: says what entered my library, and leads there', async () => {
+      withDeal({ status: 'completed', confirmedBy: ['dana', 'me'], inLibrary: true });
+      await renderChat();
+      expect(screen.getByText(/Now in your library: .*Elden Ring/)).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('deal-to-library'));
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/me/[section]',
+        params: { section: 'library' },
+      });
+    });
+
+    it('says nothing about the library for a deal from before', async () => {
+      withDeal({ status: 'completed', confirmedBy: ['dana', 'me'] });
+      await renderChat();
+      expect(screen.queryByTestId('deal-in-library')).toBeNull();
+    });
+
     it('after my confirmation: waits for the other side, no buttons', async () => {
       withDeal({ status: 'awaiting_confirmation', confirmedBy: ['me'] });
       await renderChat();

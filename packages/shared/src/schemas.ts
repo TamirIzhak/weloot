@@ -449,6 +449,8 @@ export const libraryItemSchema = z.object({
   platform,
   gameTitle: z.string().min(1).max(200),
   coverImageId: z.string().optional(),
+  /** 🔒 The conversation of the swap it arrived in. */
+  fromDeal: id.optional(),
   createdAt: timestampSchema,
 });
 export type LibraryItem = z.infer<typeof libraryItemSchema>;
@@ -539,6 +541,8 @@ export const dealSchema = z
     completedAt: timestampSchema.optional(),
     /** 🔒 Who already rated the other side. Set (empty) when the deal completes: older deals don't have it. */
     ratedBy: z.array(uid).max(2).optional(),
+    /** 🔒 What each side received is in their library. Older deals don't have it. */
+    inLibrary: z.boolean().optional(),
     cancelReason: z.string().min(1).max(300).optional(),
   })
   .refine((deal) => deal.cashAgorot === 0 || deal.cashPayerId !== undefined, {

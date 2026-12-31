@@ -20,12 +20,15 @@ import { PickGame } from '@/features/catalog/PickGame';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { isLive, MyListing } from '@/features/listings/MyListing';
 import { useMyListings } from '@/features/listings/myListings';
+import { useNews, waitingKey } from '@/features/news/news';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { removeWant, type Want } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { addOwned, removeOwned, useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
+
+const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.id}`);
 
 /**
  * The stash → My library (#181, #233): everything the user has, what's listed first. Only they see the rest; one tap
@@ -41,9 +44,12 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
   const [removing, setRemoving] = useState<OwnedGame | null>(null);
   const [searching, setSearching] = useState(false);
   /** It arrived, and is still wanted: the wish. */
-  const [got, setGot] = useState<Want | null>(null);
+  const [added, setAdded] = useState<Want | null>(null);
   const [showClosed, setShowClosed] = useState(false);
   const { wishFor } = useWantToggle();
+  const ready = useNews((s) => s.ready);
+  const asked = useNews((s) => s.noticed[uid]?.waiting);
+  const noticeWaiting = useNews((s) => s.noticeWaiting);
 
   if (library.status === 'loading' || mine.status === 'loading')
     return <ActivityIndicator color={colors.primary} />;
@@ -54,6 +60,19 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
   const listed = new Set(live.map((l) => libraryKey(l.igdbGameId, l.platform)));
   // A listed game shows once, as its listing.
   const unlisted = library.games.filter((game) => !listed.has(game.id));
+  // A game from a swap that's still wanted: asked about once.
+  const arrived = library.games.find(
+    (game) =>
+      ready &&
+      game.fromDeal !== undefined &&
+      !asked?.includes(gotKey(game)) &&
+      wishFor(game.igdbGameId, game.platform),
+  );
+  const got = added ?? (arrived && wishFor(arrived.igdbGameId, arrived.platform)) ?? null;
+  const closeGot = () => {
+    if (added) setAdded(null);
+    else if (arrived) noticeWaiting(uid, gotKey(arrived));
+  };
   const add = (game: GameRecord, platform: PlatformKey | undefined) => {
     if (!platform) return;
     const igdbGameId = Number(game.objectID);
@@ -71,7 +90,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
     }).then(
       () => {
         const wish = wishFor(igdbGameId, platform);
-        if (wish) setGot(wish);
+        if (wish) setAdded(wish);
         else toast.show(t('quickMatch.said.have', { title: game.title }), 'success');
       },
       () => toast.show(t('library.saveFailed'), 'error'),
@@ -106,7 +125,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
             ],
           }
         }
-        onClose={() => setGot(null)}
+        onClose={closeGot}
       />
     </>
   );

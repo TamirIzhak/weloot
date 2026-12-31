@@ -8,7 +8,7 @@ type Noticed = {
   matches?: string[];
   /** How many ratings they had. */
   ratings?: number;
-  /** Offers and swaps that waited for them, as `<conversation>:<action>`. */
+  /** Offers, swaps and questions that waited for them, as `<conversation>:<action>`. */
   waiting?: string[];
 };
 /** Older ones are long gone from the screen. */
