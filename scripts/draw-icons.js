@@ -36,13 +36,20 @@ const ICONS = {
   indie: 'M7 4h10l4 5-9 11L3 9zM3 9h18',
 };
 
+/** Drawn finer and rounder, for the tab bar. Two cards changing places, one over the other (owner, 2026-12-31). */
+const ROUND = {
+  swap: 'M9.7 15.8H6.8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h5.5a2 2 0 0 1 2 2v2.4M11.7 8.2h5.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-5.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM17.5 3h1a2.7 2.7 0 0 1 2.7 2.7V7M19.2 5.4l2 2 2-2M6.5 21h-1a2.7 2.7 0 0 1-2.7-2.7V17M.8 18.6l2-2 2 2',
+};
+const SHARP_LINE = 'stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"';
+const ROUND_LINE = 'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 128, height: 128 } });
-  for (const [name, d] of Object.entries(ICONS)) {
+  for (const [name, d] of Object.entries({ ...ICONS, ...ROUND })) {
     await page.setContent(
-      `<body style="margin:0"><svg width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"><path d="${d}"/></svg>`,
+      `<body style="margin:0"><svg width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="#fff" ${name in ROUND ? ROUND_LINE : SHARP_LINE}><path d="${d}"/></svg>`,
     );
     await page.screenshot({ path: path.join(OUT, `${name}.png`), omitBackground: true });
   }

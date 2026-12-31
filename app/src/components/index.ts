@@ -15,6 +15,7 @@ export { GameIcon, mediumIcon, type GameIconName } from './GameIcon';
 export { Input, type InputProps } from './Input';
 export { KeyboardView } from './KeyboardView';
 export { Segments } from './Segments';
+export { SwipeBetween } from './SwipeBetween';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { StepSlider, stopAt, type StepSliderProps } from './StepSlider';
 export { Text, type TextProps, type TextTone, type TextVariant } from './Text';

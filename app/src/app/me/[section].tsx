@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cn, Text } from '@/components';
+import { cn, SwipeBetween, Text } from '@/components';
 import { AlertsScreen } from '@/features/alerts/AlertsScreen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { StashList } from '@/features/library/AddGamesScreen';
@@ -99,18 +99,24 @@ export default function MySection() {
       <View className="rounded-b-3xl bg-header px-4 pb-4">
         <GameTabs open={list} uid={uid} />
       </View>
-      <ScrollView
-        className="flex-1"
-        contentContainerClassName="px-4 pt-4"
-        // The last game scrolls clear of the plus.
-        contentContainerStyle={{ paddingBottom: inset + 60 }}
+      <SwipeBetween
+        keys={TABS}
+        value={list}
+        onChange={(next) => router.setParams({ section: next })}
       >
-        {list === 'library' ? (
-          <LibraryScreen uid={uid} managing={manage} />
-        ) : (
-          <WantlistScreen uid={uid} />
-        )}
-      </ScrollView>
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="px-4 pt-4"
+          // The last game scrolls clear of the plus.
+          contentContainerStyle={{ paddingBottom: inset + 60 }}
+        >
+          {list === 'library' ? (
+            <LibraryScreen uid={uid} managing={manage} />
+          ) : (
+            <WantlistScreen uid={uid} />
+          )}
+        </ScrollView>
+      </SwipeBetween>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('tabs.add')}

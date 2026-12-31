@@ -7,7 +7,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cn, Dot, Text } from '@/components';
+import { cn, Dot, GameIcon, Text } from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { useInboxBadge } from '@/features/inbox/useInboxBadge';
 import { useNews } from '@/features/news/news';
@@ -18,14 +18,14 @@ import { colors } from '@/theme/tokens';
 
 import { TAB_BAR_HEIGHT, useTabBarVisibility } from './TabBarVisibility';
 
-type IconName = ComponentProps<typeof Ionicons>['name'];
+type IconName = ComponentProps<typeof Ionicons>['name'] | 'swap';
 
 /** Tab routes in display order (PRD §9-B). In RTL the row mirrors automatically. */
 export const TABS = [
   { name: 'index', labelKey: 'tabs.home', icon: 'home-outline' },
   { name: 'search', labelKey: 'tabs.search', icon: 'search-outline' },
   { name: 'stash', labelKey: 'stash.title', icon: 'cube-outline' },
-  { name: 'matches', labelKey: 'tabs.matches', icon: 'swap-horizontal-outline' },
+  { name: 'matches', labelKey: 'tabs.matches', icon: 'swap' },
   { name: 'inbox', labelKey: 'tabs.inbox', icon: 'chatbubbles-outline' },
 ] as const satisfies readonly {
   name: string;
@@ -111,11 +111,19 @@ function Tabs({ open, onTab }: { open: TabName | undefined; onTab: (name: TabNam
             )}
           >
             <View>
-              <Ionicons
-                name={tab.icon}
-                size={24}
-                color={focused ? colors.primary : colors['text-secondary']}
-              />
+              {tab.icon === 'swap' ? (
+                <GameIcon
+                  name="swap"
+                  size={26}
+                  color={focused ? colors.primary : colors['text-secondary']}
+                />
+              ) : (
+                <Ionicons
+                  name={tab.icon}
+                  size={24}
+                  color={focused ? colors.primary : colors['text-secondary']}
+                />
+              )}
               {tab.name === 'inbox' && unread > 0 ? (
                 <View
                   className="absolute -end-2 -top-1 min-w-4 items-center rounded-chip bg-danger px-1"
