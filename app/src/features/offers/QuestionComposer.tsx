@@ -38,7 +38,7 @@ export function QuestionComposer({ listingId }: { listingId: string }) {
             : reason === 'blocked'
               ? 'offers.errors.blocked'
               : reason === 'rateLimited'
-                ? 'offers.errors.rateLimited'
+                ? 'offers.errors.newChatsLimit'
                 : 'offers.errors.failed',
         ),
         'error',

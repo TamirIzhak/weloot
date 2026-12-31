@@ -180,7 +180,12 @@ export function OfferComposer({
       void registerForPush(true);
       router.replace({ pathname: '/conversations/[id]', params: { id } });
     } catch (error) {
-      const key = error instanceof OfferError ? ERROR_KEY[error.reason] : undefined;
+      const reason = error instanceof OfferError ? error.reason : 'unknown';
+      // Opening a chat has a daily limit; offers inside one are only slowed down.
+      const key =
+        reason === 'rateLimited' && !conversationId
+          ? 'offers.errors.newChatsLimit'
+          : ERROR_KEY[reason];
       toast.show(t(key ?? 'offers.errors.failed'), 'error');
       setSending(false);
     }
