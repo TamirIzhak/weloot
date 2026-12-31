@@ -44,7 +44,7 @@ export function SwapCard({
           detail={detail(swap.mine)}
         />
         <View className="self-center">
-          <GameIcon name="trade" size={38} />
+          <GameIcon name="swap" size={42} />
         </View>
         <SwapSide
           title={t('home.swap.theirs', { name: isolate(name) })}

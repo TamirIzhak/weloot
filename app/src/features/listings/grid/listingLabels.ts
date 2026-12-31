@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { PLATFORMS } from '@weloot/shared';
 
+import { usePerfect } from '@/features/matches/perfect';
 import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
 
 import type { ListingTileData } from './ListingTile';
@@ -10,6 +11,7 @@ import type { ListingTileData } from './ListingTile';
 export function useListingLabels(item: ListingTileData) {
   const { t } = useTranslation();
   const language = currentLanguage();
+  const perfect = usePerfect((s) => s.ids.has(item.id)) && item.isForTrade;
   const amount =
     item.isForSale && item.askingPriceAgorot !== undefined
       ? formatPrice(item.askingPriceAgorot, language)
@@ -38,11 +40,12 @@ export function useListingLabels(item: ListingTileData) {
     t(`listings.condition.${item.condition}`),
     // Price, "Trade", or both ("Trade · ₪150").
     [item.isForTrade ? t('listings.form.forTrade') : null, amount].filter(Boolean).join(' · '),
+    perfect ? t('listings.detail.matchTitle') : null,
     wantsYours,
     item.hasPhotos ? t('listings.photos.badge') : null,
     [item.areaName, distance].filter(Boolean).join(', ') || null,
   ]
     .filter(Boolean)
     .join(', ');
-  return { amount, distance, wantsYours, worksOn, copies, all };
+  return { amount, distance, wantsYours, worksOn, copies, perfect, all };
 }

@@ -8,6 +8,7 @@ import {
 } from '@/features/listings/grid/density';
 import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
 import { ListingTile, type ListingTileData } from '@/features/listings/grid/ListingTile';
+import { setPerfect } from '@/features/matches/perfect';
 
 // The pinch gesture needs the native gesture runtime; its rule (nextDensity) is tested on its own.
 
@@ -79,6 +80,26 @@ describe('ListingTile', () => {
     expect(screen.queryByText('Elden Ring')).toBeNull();
     expect(screen.getByText('₪150')).toBeTruthy();
   });
+
+  it.each([1, 2, 3] as const)(
+    'marks a perfect match at %i per row, and only that',
+    async (density) => {
+      setPerfect(['l1']);
+      const view = await render(<ListingTile item={ITEM} density={density} width={170} />);
+      expect(screen.getByTestId('perfect-l1')).toBeTruthy();
+      expect(screen.getByLabelText(/perfect match/)).toBeTruthy();
+      await view.rerender(
+        <ListingTile item={{ ...ITEM, id: 'l2' }} density={density} width={170} />,
+      );
+      expect(screen.queryByTestId('perfect-l2')).toBeNull();
+      // Nothing to swap for when it's only for sale.
+      await view.rerender(
+        <ListingTile item={{ ...ITEM, isForTrade: false }} density={density} width={170} />,
+      );
+      expect(screen.queryByTestId('perfect-l1')).toBeNull();
+      setPerfect([]);
+    },
+  );
 
   it('reports a tap', async () => {
     const onPress = jest.fn();

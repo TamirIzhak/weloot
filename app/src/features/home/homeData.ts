@@ -22,6 +22,7 @@ import {
 } from '@weloot/shared';
 
 import type { Listing } from '@/features/listings/useListing';
+import { setPerfect } from '@/features/matches/perfect';
 
 export type Match = MatchDoc & { otherUserId: string };
 export type Loadable<T> =
@@ -35,7 +36,10 @@ export function useMatches(uid: string | undefined): Loadable<Match[]> {
   const [state, setState] = useState<{ uid: string; value: Loadable<Match[]> } | null>(null);
 
   useEffect(() => {
-    if (!uid) return;
+    if (!uid) {
+      setPerfect([]);
+      return;
+    }
     return onSnapshot(
       query(
         collection(getFirestore(), 'matches', uid, 'items'),
@@ -47,6 +51,7 @@ export function useMatches(uid: string | undefined): Loadable<Match[]> {
           const parsed = matchSchema.safeParse(d.data({ serverTimestamps: 'estimate' }));
           return parsed.success ? [{ ...parsed.data, otherUserId: d.id }] : [];
         });
+        setPerfect(matches.flatMap((m) => (m.perfect ? m.theirListingIds : [])));
         setState({ uid, value: { status: 'ready', value: matches } });
       },
       () => setState({ uid, value: { status: 'error' } }),
