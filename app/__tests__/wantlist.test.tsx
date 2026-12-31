@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MAX_WANTLIST_ITEMS } from '@weloot/shared';
 
 import { ToastProvider } from '@/components';
+import { useStill } from '@/features/home/still';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
@@ -132,6 +133,8 @@ describe('useWantToggle', () => {
     await act(async () => {
       result.current.toggle({ igdbGameId: 1942, platform: 'switch', gameTitle: 'The Witcher 3' });
     });
+    // Home doesn't move under the finger.
+    expect(useStill.getState().still).toBe(true);
     expect(mockRequireAuth).toHaveBeenCalledWith('wantlist', expect.any(Function));
     expect(mockSetDoc).toHaveBeenCalledWith('wantlist/me/items/1942_switch', {
       igdbGameId: 1942,

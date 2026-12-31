@@ -29,6 +29,8 @@ import { useCovers } from './useCovers';
 import { useWantedCopies } from './useWantedCopies';
 import { useWantToggle } from './useWantToggle';
 import { WantButton } from './WantButton';
+import { useStill } from '@/features/home/still';
+
 import { removeWant, useWantlist } from './wantlistApi';
 
 /**
@@ -130,11 +132,12 @@ export function WantlistScreen({ uid }: { uid: string }) {
                 <WantButton
                   wanted
                   title={item.gameTitle}
-                  onPress={() =>
+                  onPress={() => {
+                    useStill.getState().hold();
                     removeWant(uid, item.id).catch(() =>
                       toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                    )
-                  }
+                    );
+                  }}
                   testID={`want-remove-${item.id}`}
                 />
               </View>

@@ -38,6 +38,7 @@ import { SHELF_SIZE, useHomeListings, useMatchFeed, type FeedKind, type MatchTil
 import { useHomeConsole } from './homeConsole';
 import { useListingsByIds, useWantedNearYou } from './homeData';
 import { NameStageContext } from './ScrollingName';
+import { useHeld, useStill } from './still';
 
 /** Pulling Home down (#208): asks for new listings, then shows other ones. */
 export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
@@ -61,8 +62,10 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   const told = <T extends ListingTileData>(item: T) =>
     onConsoles(item, [platform ?? want.wishFor(item.igdbGameId, item.platform)?.platform]);
 
-  const perfect = useMatchFeed('perfect', SHELF_SIZE);
-  const wanted = useMatchFeed('wanted', SHELF_SIZE);
+  const livePerfect = useMatchFeed('perfect', SHELF_SIZE);
+  const liveWanted = useMatchFeed('wanted', SHELF_SIZE);
+  const perfect = useHeld(livePerfect, signOf(livePerfect), uid);
+  const wanted = useHeld(liveWanted, signOf(liveWanted), uid);
   const focused = useIsFocused();
   const alerts = useAlertTiles(uid, focused);
   const { deal, next } = useDeal();
@@ -87,6 +90,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   useImperativeHandle(ref, () => ({
     load: reload,
     deal: () => {
+      useStill.getState().release();
       const mine = forYou ?? [];
       next(
         [
@@ -237,6 +241,10 @@ function QuickMatchCard() {
   );
 }
 
+/** Which games, and what's given for them. */
+const signOf = (tiles: readonly MatchTile[] | null) =>
+  (tiles ?? []).map((tile) => `${tile.id}:${tile.mine?.id ?? ''}`).join();
+
 function unique<T extends { id: string }>(items: readonly T[]): T[] {
   const seen = new Set<string>();
   return items.filter((item) => !seen.has(item.id) && seen.add(item.id));
@@ -323,7 +331,10 @@ function useAlertTiles(uid: string | undefined, focused: boolean) {
   const language = currentLanguage();
   const browsing = useBrowsingLocation((s) => s.location);
   const found = useNewForYou(uid);
-  const items = uid && found.status === 'ready' ? found.items : NONE;
+  const live = uid && found.status === 'ready' ? found.items : null;
+  const items =
+    useHeld(live, (live ?? NONE).map((i) => `${i.listingId}:${i.seenAt ? 1 : 0}`).join(), uid) ??
+    NONE;
   const listings = useListingsByIds(items.map((item) => item.listingId));
 
   useEffect(() => {
@@ -475,9 +486,16 @@ function NextStep({ uid }: { uid: string }) {
   const router = useRouter();
   const mine = useMyListings(uid);
   const wants = useWantlist(uid);
-  if (mine.status !== 'ready' || wants.status !== 'ready') return null;
-  const listed = mine.listings.some((l) => l.status === 'active');
-  if (listed && wants.items.length > 0) return null;
+  const ready = mine.status === 'ready' && wants.status === 'ready';
+  const live = ready
+    ? {
+        listed: mine.listings.some((l) => l.status === 'active'),
+        wants: wants.items.length > 0,
+      }
+    : null;
+  const now = useHeld(live, `${live?.listed}:${live?.wants}`, uid);
+  if (!now || (now.listed && now.wants)) return null;
+  const { listed } = now;
   const step = listed
     ? {
         suggestion: 'want' as const,

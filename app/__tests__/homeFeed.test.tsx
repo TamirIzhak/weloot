@@ -10,6 +10,7 @@ import { useHomeConsole } from '@/features/home/homeConsole';
 import { useListingsByIds } from '@/features/home/homeData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { CLOSED_MS, useSuggestions } from '@/features/home/suggestions';
+import { useStill } from '@/features/home/still';
 import { useNews } from '@/features/news/news';
 import type { Conversation } from '@/features/offers/offersApi';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
@@ -27,6 +28,7 @@ let mockViewer = {
 };
 let mockMatches: { id: string; data: Record<string, unknown> }[] = [];
 
+const mockMatchListeners = new Set<(list: typeof mockMatches) => void>();
 let mockFocused = true;
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn() }),
@@ -77,8 +79,11 @@ jest.mock('@react-native-firebase/firestore', () => ({
   limit: () => null,
   onSnapshot: (q: string, onNext: (s: unknown) => void) => {
     const source = q.startsWith('newForYou') ? mockNewForYou : mockMatches;
-    onNext({ docs: source.map((m) => ({ id: m.id, data: () => m.data })) });
-    return () => undefined;
+    const send = (list: typeof source) =>
+      onNext({ docs: list.map((m) => ({ id: m.id, data: () => m.data })) });
+    send(source);
+    if (q.startsWith('matches')) mockMatchListeners.add(send);
+    return () => void mockMatchListeners.delete(send);
   },
   updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   serverTimestamp: () => 'SERVER_TIME',
@@ -159,6 +164,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
   mockFocused = true;
+  useStill.setState({ atHome: true, still: false });
   useNews.setState({ ready: true, noticed: {}, home: false, fresh: [], quickMatch: true });
   mockViewer = { uid: undefined, excludedUserIds: [], radiusKm: 25, pending: false };
   mockMatches = [];
@@ -456,6 +462,37 @@ describe('Home feed', () => {
     const far = await renderHook(() => useMatchFeed('perfect', 10));
     await act(async () => undefined);
     expect(far.result.current?.map((t) => t.id)).toEqual(['p1']);
+  });
+
+  it('stays as it is after a change to Wanted, until a pull or another tab (#253)', async () => {
+    mockViewer = { ...mockViewer, uid: 'me' };
+    mockMatches = [match('bob', ['p1'], true, 90)];
+    const home = createRef<HomeHandle>();
+    await renderHome(<HomeScreen ref={home} />);
+    await settle();
+    expect(screen.getByTestId('home-best-swap')).toBeTruthy();
+    const matchesBecome = async (list: typeof mockMatches) => {
+      await act(async () => mockMatchListeners.forEach((send) => send(list)));
+      await settle();
+    };
+
+    // A game was taken off Wanted: the match behind the best swap goes, and another comes.
+    await act(async () => useStill.getState().hold());
+    await matchesBecome([match('carol', ['w1'], false, 10)]);
+    expect(screen.getByTestId('home-best-swap')).toBeTruthy();
+    expect(screen.queryByText('Wanted Game')).toBeNull();
+    await act(async () => home.current?.deal());
+    expect(screen.queryByTestId('home-best-swap')).toBeNull();
+    expect(screen.getByText('Wanted Game')).toBeTruthy();
+
+    await act(async () => useStill.getState().hold());
+    await matchesBecome([match('bob', ['p1'], true, 90)]);
+    expect(screen.queryByTestId('home-best-swap')).toBeNull();
+    await act(async () => useStill.getState().openTab('search'));
+    expect(screen.getByTestId('home-best-swap')).toBeTruthy();
+    // On another tab there's nothing to hold still.
+    await act(async () => useStill.getState().hold());
+    expect(useStill.getState().still).toBe(false);
   });
 
   it('shows the best swap as my game for theirs, and other matches once below', async () => {
