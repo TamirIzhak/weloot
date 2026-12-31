@@ -25,6 +25,7 @@ jest.mock('@react-native-firebase/firestore', () => ({
     onNext({ docs: mockGames.map((d) => ({ id: d.id, data: () => d.data })) });
     return () => undefined;
   },
+  getDoc: async () => ({ data: () => undefined }),
   setDoc: (...args: unknown[]) => mockSetDoc(...args),
   deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
 }));
@@ -117,9 +118,8 @@ describe('a listed game', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });
     expect(screen.queryByTestId('listing-actions')).toBeNull();
     await fireEvent.press(screen.getByTestId('manage-l1'));
-    for (const id of ['photos', 'pause', 'swapped', 'sold', 'remove'])
+    for (const id of ['photos', 'swapped', 'sold', 'remove'])
       expect(screen.getByTestId(`action-${id}`)).toBeTruthy();
-    expect(screen.queryByTestId('action-resume')).toBeNull();
   });
 
   it('opens the listing the user came to manage', async () => {
@@ -127,14 +127,31 @@ describe('a listed game', () => {
     expect(screen.getByTestId('listing-actions')).toBeTruthy();
   });
 
-  it('pauses and resumes', async () => {
-    await open();
-    await fireEvent.press(screen.getByTestId('action-pause'));
+  it('is listed or not by its switch, which moves at once and goes back if that fails', async () => {
+    const at = (ms: number) => ({ toMillis: () => ms });
+    mockState = { status: 'ready', listings: [listing({ updatedAt: at(1) })] };
+    const { rerender } = await show();
+    expect(screen.getByTestId('listed-l1').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('listed-l1'), 'valueChange', false);
     expect(mockManage).toHaveBeenCalledWith({ listingId: 'l1', action: 'pause' });
-    mockState = { status: 'ready', listings: [listing({ status: 'paused' })] };
-    await open();
-    await fireEvent.press(screen.getByTestId('action-resume'));
+    expect(screen.getByTestId('listed-l1').props.value).toBe(false);
+    expect(screen.getByText('Only you see it')).toBeTruthy();
+
+    mockState = { status: 'ready', listings: [listing({ status: 'paused', updatedAt: at(2) })] };
+    await rerender(wrap(<LibraryScreen uid="u1" />));
+    expect(screen.getByTestId('listed-l1').props.value).toBe(false);
+    mockManage.mockRejectedValue(new Error('offline'));
+    await fireEvent(screen.getByTestId('listed-l1'), 'valueChange', true);
     expect(mockManage).toHaveBeenCalledWith({ listingId: 'l1', action: 'resume' });
+    await waitFor(() => expect(screen.getByTestId('listed-l1').props.value).toBe(false));
+    expect(screen.getByText('Couldn’t update the listing. Try again.')).toBeTruthy();
+  });
+
+  it('has no switch while a deal holds it', async () => {
+    mockState = { status: 'ready', listings: [listing({ status: 'reserved' })] };
+    await show();
+    expect(screen.getByText('Reserved')).toBeTruthy();
+    expect(screen.queryByTestId('listed-l1')).toBeNull();
   });
 
   it('closes as Swapped after "Who with?"', async () => {
@@ -291,6 +308,14 @@ describe('adding to the library', () => {
 });
 
 describe('My library', () => {
+  it('opens the listing form from the switch of a game that was never listed', async () => {
+    mockGames = [owned(5, 'ps5', 'Returnal')];
+    await show();
+    expect(screen.getByTestId('list-5_ps5').props.value).toBe(false);
+    await fireEvent(screen.getByTestId('list-5_ps5'), 'valueChange', true);
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/add/details'));
+  });
+
   it('asks before removing a game', async () => {
     mockGames = [owned(5, 'ps5', 'Returnal')];
     await show();

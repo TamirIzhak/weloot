@@ -117,9 +117,9 @@ Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
 - [ ] Refuse gallery permission → a message explains it.
 
 ## Listed games in My library (#17)
-- [ ] The stash → My library: each listed game with "Listed: Trade or ₪…" (or Paused / Reserved). "Listing" opens its page; that page's "Manage this listing" comes back with it open.
-- [ ] Manage: Photos, Share, Pause, Swapped (trade listings), Sold (sale listings), Take it down.
-- [ ] Pause → badge Paused and the listing is hidden from others (Emulator UI status); Resume brings it back.
+- [ ] The stash → My library: each listed game has its switch on, with "Listed: Trade or ₪…"; one in a deal says Reserved and has no switch. "Listing" opens its page; that page's "Manage this listing" comes back with it open.
+- [ ] Manage: Photos, Share (while listed), Swapped (trade listings), Sold (sale listings), Take it down.
+- [ ] Switch off → "Only you see it" at once, and the listing is hidden from others (Emulator UI status); on brings it back as it was. Offline: it goes back and says so.
 - [ ] Swapped → "Who with?" → "Someone outside WeLoot" → it moves to "Closed listings" at the end, and the game leaves the library.
 - [ ] Take it down asks first; then the game is in the library as "Only you see it".
 
@@ -141,7 +141,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Filters: console, trade/sale, condition (several), price from/to (only listings for sale), distance (5–100 km or anywhere). The Filters button shows how many are set; Clear filters resets them.
 - [ ] Without a browsing location the distance filter asks you to choose one, and tiles show no distance.
 - [ ] Distances on tiles look right from the browsing location; nearer listings come first, with real-photo ones first among similar distances.
-- [ ] Pause a listing in My library → it disappears from search within ~10 s; resume → it comes back. Closing (Swapped/Sold) or removing does the same.
+- [ ] Switch a listing off in My library → it disappears from search within ~10 s; on → it comes back. Closing (Swapped/Sold) or removing does the same.
 - [ ] A new listing shows up in search within ~10 s of publishing; adding photos moves it up.
 - [ ] Nothing matches → "No listings match" with Search all of Israel / Clear filters / Choose your location.
 - [ ] Scroll a long result list: more results load at the end, with no duplicates.
@@ -164,7 +164,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] After ten games: possible swaps open the listing; without any, it says so.
 - [ ] My library → Add a game: search, choose; a game for several consoles asks which one. One that's already there says so. An empty library offers the same button.
 - [ ] Add one that's in Wanted → "You got <game>!" asks whether to take it off Wanted; "Keep it there" leaves it.
-- [ ] My library: "Offer it" opens the listing form filled in; once listed the game shows once, as "Listed: …". "Remove" asks first.
+- [ ] My library: switching on a game that was never listed opens the listing form filled in; backing out leaves it off, and once published it's on. "Remove" asks first.
 
 ## Wanted, the want list (#20)
 - [ ] Search results: a Wanted poster in the corner of each tile; tap → it's stamped gold and stays a poster; at the bottom the gold chest opens on "Added to Wanted", the cover drops in and it shuts with sparks. Tap again → asks before removing.

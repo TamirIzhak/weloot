@@ -14,6 +14,7 @@ import {
 import { Badge, Button, Card, ConsoleName, Text, type BadgeTone, useToast } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { addOwned } from '@/features/library/libraryApi';
+import { ListedSwitch } from '@/features/library/ListedSwitch';
 import { useMyConversations } from '@/features/offers/offersApi';
 import { shareListing } from '@/features/share/share';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
@@ -38,8 +39,8 @@ const STATUS_TONE: Record<ListingStatus, BadgeTone> = {
 };
 
 /**
- * A game of the user's that's listed, in their library (#17, #233): what it's offered for, its page, and what can be done
- * with it now (from the state machine): photos, pause/resume, Swapped/Sold ("Who with?") and taking it down.
+ * A game of the user's that's listed, in their library (#17, #233): the switch that lists it or not, its page, and what can be done
+ * with it now (from the state machine): photos, Swapped/Sold ("Who with?") and taking it down.
  */
 export function MyListing({ listing, managing = false }: { listing: Listing; managing?: boolean }) {
   const { t } = useTranslation();
@@ -55,6 +56,18 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
     trade && price ? t('library.either', { a: trade, b: price }) : (trade ?? price ?? '');
   const closed = !isLive(listing);
   const photo = useThumbUrl(listing.photoPaths[0]);
+  const toast = useToast();
+  // The switch moves at once: it shows what was asked for until the listing itself changes.
+  const changed = listing.updatedAt?.toMillis();
+  const [asked, setAsked] = useState<{ on: boolean; changed: number | undefined } | null>(null);
+  const waiting = asked !== null && asked.changed === changed;
+  const list = (on: boolean) => {
+    setAsked({ on, changed });
+    manageListing({ listingId: listing.id, action: on ? 'resume' : 'pause' }).catch(() => {
+      setAsked(null);
+      toast.show(t('listings.mine.changeFailed'), 'error');
+    });
+  };
 
   return (
     <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>
@@ -75,14 +88,25 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
             </Text>
             <View className="flex-row flex-wrap items-center gap-1.5">
               <ConsoleName label={PLATFORMS[listing.platform].label} />
-              {listing.status === 'active' ? null : (
+              {listing.status === 'active' || listing.status === 'paused' ? null : (
                 <Badge
                   tone={STATUS_TONE[listing.status]}
                   label={t(`listings.status.${listing.status}`)}
                 />
               )}
             </View>
-            {closed ? null : <Text tone="accent">{t('library.listed', { terms })}</Text>}
+            {listing.status === 'active' || listing.status === 'paused' ? (
+              <ListedSwitch
+                title={listing.gameTitle}
+                on={waiting ? asked.on : listing.status === 'active'}
+                terms={terms}
+                busy={waiting}
+                onChange={list}
+                testID={`listed-${listing.id}`}
+              />
+            ) : closed ? null : (
+              <Text tone="accent">{t('library.listed', { terms })}</Text>
+            )}
           </View>
           {closed ? null : (
             <View className="flex-row gap-2">
@@ -120,8 +144,6 @@ function ListingActions({ listing }: { listing: Listing }) {
   const [confirming, setConfirming] = useState<Pending>(null);
   const can = (action: ManageListingAction) => listingMachine.canTransition(listing.status, action);
   const allowed = {
-    pause: can('pause'),
-    resume: can('resume'),
     swapped: listing.isForTrade && can('closeTraded'),
     sold: listing.isForSale && can('closeSold'),
     remove: can('remove'),
@@ -214,24 +236,6 @@ function ListingActions({ listing }: { listing: Listing }) {
           label={t('share.listing')}
           onPress={() => void shareListing(listing, (v) => t('share.mineText', v), 'my_listings')}
           testID="action-share"
-        />
-      ) : null}
-      {allowed.pause ? (
-        <Button
-          variant="secondary"
-          label={t('listings.mine.pause')}
-          loading={busy === 'pause'}
-          onPress={() => void run('pause')}
-          testID="action-pause"
-        />
-      ) : null}
-      {allowed.resume ? (
-        <Button
-          variant="secondary"
-          label={t('listings.mine.resume')}
-          loading={busy === 'resume'}
-          onPress={() => void run('resume')}
-          testID="action-resume"
         />
       ) : null}
       {allowed.swapped ? (
