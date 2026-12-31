@@ -124,12 +124,6 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
             }
             testID="my-alerts"
           />
-          <SettingsRow
-            icon="game-controller-outline"
-            label={t('profile.games.consoles')}
-            onPress={() => router.push({ pathname: '/quick-match', params: { setup: '1' } })}
-            testID="my-consoles"
-          />
         </SettingsSection>
         <SettingsSection>
           <SettingsRow

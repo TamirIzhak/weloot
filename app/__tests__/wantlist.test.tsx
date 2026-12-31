@@ -11,7 +11,6 @@ import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
 
 const mockSetDoc = jest.fn();
 const mockGetDoc = jest.fn();
-const mockUpdateDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
@@ -38,7 +37,6 @@ jest.mock('@react-native-firebase/firestore', () => ({
     return () => undefined;
   },
   setDoc: (...args: unknown[]) => mockSetDoc(...args),
-  updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
 }));
 jest.mock('@react-native-firebase/auth', () => ({
@@ -109,7 +107,6 @@ beforeEach(() => {
   mockGetDoc.mockImplementation(async (path: string) => ({
     data: () => (path === 'games/119133' ? { coverImageId: 'co4jni' } : {}),
   }));
-  mockUpdateDoc.mockResolvedValue(undefined);
   mockDeleteDoc.mockResolvedValue(undefined);
 });
 
@@ -123,15 +120,11 @@ describe('useWantToggle', () => {
     expect(result.current.isWanted(119388)).toBe(true);
   });
 
-  it('takes the PS5 wish off from a PS4 copy, but not once only the PS5 version will do', async () => {
+  it('takes the PS5 wish off from a PS4 copy', async () => {
     const copy = { igdbGameId: 119133, platform: 'ps4' as const, gameTitle: 'Elden Ring' };
     const { result } = await renderHook(() => useWantToggle(), { wrapper: Providers });
     await act(async () => result.current.toggle(copy));
     expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
-
-    mockDocs = [{ ...ELDEN, data: { ...ELDEN.data, exactConsole: true } }];
-    const exact = await renderHook(() => useWantToggle(), { wrapper: Providers });
-    expect(exact.result.current.isWanted(119133, 'ps4')).toBe(false);
   });
 
   it('adds a game with the server time and logs it, behind the want list sign-in', async () => {
@@ -250,14 +243,21 @@ describe('WantlistScreen', () => {
     });
   });
 
-  it('opens the only copy itself, and counts just the console asked for when only it will do', async () => {
+  it('opens the only copy itself, and counts a PS4 copy for PS5 even where the old switch was on', async () => {
     mockDocs = [{ ...ELDEN, data: { ...ELDEN.data, exactConsole: true } }, ZELDA];
     listed(copy('b', 119133, 'ps4', { playsOn: ['ps5'] }), copy('z', 119388, 'switch2'));
     await renderScreen(<WantlistScreen uid="me" />);
-    expect(screen.getByTestId('want-none-119133_ps5')).toHaveTextContent(/None right now/);
+    expect(screen.getByTestId('want-copies-119133_ps5')).toHaveTextContent(/1 copy/);
+    expect(screen.queryByRole('switch')).toBeNull();
     expect(screen.getByTestId('want-copies-119388_any')).toHaveTextContent(/1 copy, for swap/);
     await fireEvent.press(screen.getByTestId('want-copies-119388_any'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'z' } });
+  });
+
+  it('leads to Quick Match, next to adding a game', async () => {
+    await renderScreen(<WantlistScreen uid="me" />);
+    await fireEvent.press(screen.getByTestId('stash-quick-match'));
+    expect(mockPush).toHaveBeenCalledWith('/quick-match');
   });
 
   it('adds a game for one console or any, and says so when it is there already', async () => {
@@ -301,15 +301,6 @@ describe('WantlistScreen', () => {
     expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
   });
 
-  it('asks about the older console’s version only where there is one', async () => {
-    await renderScreen(<WantlistScreen uid="me" />);
-    await fireEvent(screen.getByTestId('want-exact-119133_ps5'), 'valueChange', true);
-    expect(mockUpdateDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5', {
-      exactConsole: true,
-    });
-    expect(screen.queryByTestId('want-exact-119388_any')).toBeNull();
-  });
-
   it('shares the want list as text (#50)', async () => {
     const { shareWantlist } = jest.requireMock('@/features/share/share') as {
       shareWantlist: jest.Mock;
@@ -321,10 +312,10 @@ describe('WantlistScreen', () => {
     );
   });
 
-  it('points an empty list to search', async () => {
+  it('points an empty list to Quick Match', async () => {
     mockDocs = [];
     await renderScreen(<WantlistScreen uid="me" />);
-    await fireEvent.press(screen.getByText('Find games'));
-    expect(mockPush).toHaveBeenCalledWith('/search');
+    await fireEvent.press(screen.getByText('Quick Match'));
+    expect(mockPush).toHaveBeenCalledWith('/quick-match');
   });
 });

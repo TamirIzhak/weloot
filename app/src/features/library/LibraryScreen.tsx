@@ -27,6 +27,7 @@ import { currentLanguage, formatNumber, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { addOwned, removeOwned, useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
+import { StashActions } from './StashActions';
 
 const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.id}`);
 
@@ -161,12 +162,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
   }
   return (
     <View className="gap-3" testID="library">
-      <Button
-        variant="secondary"
-        label={t('library.add')}
-        onPress={() => setSearching(true)}
-        testID="owned-add"
-      />
+      <StashActions onAdd={() => setSearching(true)} addTestID="owned-add" />
       {live.map((listing) => (
         <MyListing key={listing.id} listing={listing} managing={listing.id === managing} />
       ))}

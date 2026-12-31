@@ -158,7 +158,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Hebrew: the page and the report screen read right to left; the username and numbers stay readable.
 
 ## Quick Match (#181)
-- [ ] Home → Quick Match: the first time it explains itself and asks for consoles; the info button shows that again.
+- [ ] Home → Quick Match: the first time it explains itself and asks for consoles; the info button shows that again and changes the consoles. Also from both lists in the stash, next to "Add a game"; not from the profile.
 - [ ] Swipe right → in Wanted; swipe left → gone for good; "Have it" → in My library. Undo takes the last one back.
 - [ ] In Hebrew, right is still "want" and the buttons are in the same places.
 - [ ] After ten games: possible swaps open the listing; without any, it says so.
@@ -172,7 +172,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
 - [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
 - [ ] Wanted → Add a game: one console or "Any console"; one that's there says so.
-- [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; "3 copies near you, from ₪80" → those copies, "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → Find games.
+- [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; no switches; "3 copies near you, from ₪80" → those copies (PS4 ones too when PS5 is wanted), "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → Quick Match.
 - [ ] The same game on another console is a separate item; adding the same one twice keeps one.
 - [ ] Delete account → the want list is gone too (Firestore console: `wantlist/{uid}`).
 - [ ] Hebrew: labels and hearts sit correctly in RTL.

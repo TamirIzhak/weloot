@@ -20,7 +20,7 @@ const answers = (want: Want, hit: ListingRecord) =>
   want.igdbGameId === hit.igdbGameId &&
   (want.platform === undefined ||
     want.platform === hit.platform ||
-    (!want.exactConsole && (hit.playsOn ?? []).includes(want.platform)));
+    (hit.playsOn ?? []).includes(want.platform));
 
 /**
  * What's listed of each wanted game within the user's distance (anywhere without a location), by the wish's id; a

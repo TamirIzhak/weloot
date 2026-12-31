@@ -55,7 +55,7 @@ export function CopiesLine({
                 id: want.igdbGameId,
                 title: want.gameTitle,
                 ...(want.platform ? { platform: want.platform } : {}),
-                ...(want.exactConsole ? {} : { older: '1' }),
+                older: '1',
               },
             })
       }

@@ -35,7 +35,6 @@ export function useWantToggle() {
         platform !== undefined &&
         item.igdbGameId === igdbGameId &&
         item.platform !== undefined &&
-        !item.exactConsole &&
         alsoPlaysOn({ platform, gameTitle: item.gameTitle }).includes(item.platform),
     );
   const isWanted = (igdbGameId: number, platform?: PlatformKey) =>

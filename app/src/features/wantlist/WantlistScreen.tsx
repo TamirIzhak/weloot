@@ -2,9 +2,9 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Switch, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { MAX_WANTLIST_ITEMS, PLATFORMS, PLAYS_OLDER } from '@weloot/shared';
+import { MAX_WANTLIST_ITEMS, PLATFORMS } from '@weloot/shared';
 
 import {
   Button,
@@ -19,8 +19,9 @@ import {
 } from '@/components';
 import { PickGame } from '@/features/catalog/PickGame';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { StashActions } from '@/features/library/StashActions';
 import { shareDomain, shareWantlist } from '@/features/share/share';
-import { formatNumber, currentLanguage, isolate } from '@/i18n';
+import { formatNumber, currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { CopiesLine } from './CopiesLine';
@@ -28,7 +29,7 @@ import { useCovers } from './useCovers';
 import { useWantedCopies } from './useWantedCopies';
 import { useWantToggle } from './useWantToggle';
 import { WantButton } from './WantButton';
-import { removeWant, setExactConsole, useWantlist } from './wantlistApi';
+import { removeWant, useWantlist } from './wantlistApi';
 
 /**
  * The stash → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
@@ -77,8 +78,8 @@ export function WantlistScreen({ uid }: { uid: string }) {
           body={t('wantlist.emptyBody')}
           primaryAction={{ label: t('library.add'), onPress: () => setSearching(true) }}
           secondaryAction={{
-            label: t('wantlist.findGames'),
-            onPress: () => router.push('/search'),
+            label: t('quickMatch.title'),
+            onPress: () => router.push('/quick-match'),
           }}
           testID="wantlist-empty"
         />
@@ -88,12 +89,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
   }
   return (
     <View className="gap-3" testID="wantlist">
-      <Button
-        variant="secondary"
-        label={t('library.add')}
-        onPress={() => setSearching(true)}
-        testID="want-add"
-      />
+      <StashActions onAdd={() => setSearching(true)} addTestID="want-add" />
       <Text variant="caption" tone="muted">
         {t('wantlist.count', {
           count: formatNumber(state.items.length, currentLanguage()),
@@ -143,27 +139,6 @@ export function WantlistScreen({ uid }: { uid: string }) {
                 />
               </View>
             </View>
-            {item.platform && PLAYS_OLDER[item.platform] ? (
-              <View className="flex-row items-center justify-between gap-3">
-                <Text variant="caption" tone="secondary" className="flex-1">
-                  {t('wantlist.exact', { console: isolate(PLATFORMS[item.platform].label) })}
-                </Text>
-                <Switch
-                  value={item.exactConsole === true}
-                  onValueChange={(exact) => {
-                    setExactConsole(uid, item.id, exact).catch(() =>
-                      toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                    );
-                  }}
-                  trackColor={{ true: colors.primary, false: colors.border }}
-                  thumbColor={colors['text-primary']}
-                  accessibilityLabel={t('wantlist.exact', {
-                    console: PLATFORMS[item.platform].label,
-                  })}
-                  testID={`want-exact-${item.id}`}
-                />
-              </View>
-            ) : null}
           </Card>
         );
       })}

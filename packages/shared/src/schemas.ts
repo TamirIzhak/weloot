@@ -353,14 +353,13 @@ export const listingSchema = z.object({
 export type ListingDoc = z.infer<typeof listingSchema>;
 
 /**
- * `wantlist/{uid}/items/{wantKey}` (PRD W3): a catalog game the user wants, on one console or any (no `platform`).
+ * `wantlist/{uid}/items/{wantKey}` (PRD W3): a catalog game the user wants, on one console (older consoles' copies
+ * that play on it included) or any (no `platform`).
  * Owner only; the matching functions read it server-side.
  */
 export const wantlistItemSchema = z.object({
   igdbGameId: z.number().int().positive(),
   platform: platform.optional(),
-  /** Only this console's version. Without it, an older console's copy that plays on it will do. */
-  exactConsole: z.boolean().optional(),
   gameTitle: z.string().min(1).max(200),
   createdAt: timestampSchema,
 });
