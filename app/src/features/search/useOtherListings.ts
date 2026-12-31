@@ -1,6 +1,12 @@
-import { bySimilarity, type ListingRecord, type SearchTaste } from '@weloot/shared';
+import {
+  bySimilarity,
+  dealt,
+  type Deal,
+  type ListingRecord,
+  type SearchTaste,
+} from '@weloot/shared';
 
-import { useListingSearch, type SearchArea } from './useListingSearch';
+import { distanceBand, useListingSearch, type SearchArea } from './useListingSearch';
 
 /** Loaded at a time. Listed until there are none left. */
 export const OTHER_LISTINGS_PAGE = 100;
@@ -11,6 +17,8 @@ export type OtherListings = {
   /** Loads more, when there are any. */
   loadMore?: () => void;
   loadingMore: boolean;
+  /** Asks again for what's new. */
+  reload: () => Promise<void>;
 };
 
 /**
@@ -24,12 +32,15 @@ export function useOtherListings({
   excludeUserIds,
   shown,
   taste,
+  deal,
 }: {
   on: boolean;
   area: SearchArea | null;
   excludeUserIds: readonly string[];
   shown: readonly ListingRecord[];
   taste: SearchTaste;
+  /** The order after a pull; similar and nearer ones stay ahead. */
+  deal: Deal | null;
 }): OtherListings {
   const state = useListingSearch(
     on
@@ -42,14 +53,18 @@ export function useOtherListings({
       : null,
     0,
   );
-  if (state.status === 'loading') return { hits: null, loadingMore: false };
-  if (state.status !== 'ready') return { hits: [], loadingMore: false };
+  const { reload } = state;
+  if (state.status === 'loading') return { hits: null, loadingMore: false, reload };
+  if (state.status !== 'ready') return { hits: [], loadingMore: false, reload };
   const seen = new Set(shown.map((hit) => hit.objectID));
+  const order = dealt(state.hits, deal, (hit) => hit.objectID, {
+    page: OTHER_LISTINGS_PAGE,
+    group: distanceBand(area),
+  });
   return {
-    hits: bySimilarity(state.hits, taste, OTHER_LISTINGS_PAGE).filter(
-      (hit) => !seen.has(hit.objectID),
-    ),
+    hits: bySimilarity(order, taste, OTHER_LISTINGS_PAGE).filter((hit) => !seen.has(hit.objectID)),
     ...(state.hasMore ? { loadMore: state.loadMore } : {}),
     loadingMore: state.loadingMore,
+    reload,
   };
 }

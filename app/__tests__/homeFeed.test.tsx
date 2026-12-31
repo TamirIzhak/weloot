@@ -1,11 +1,11 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
-import type { ReactElement } from 'react';
+import { createRef, type ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
 import { HOME_POOL, useMatchFeed } from '@/features/home/feeds';
 import { CopiesScreen, FeedScreen } from '@/features/home/FeedScreen';
-import { HomeScreen } from '@/features/home/HomeScreen';
+import { HomeScreen, type HomeHandle } from '@/features/home/HomeScreen';
 import { useHomeConsole } from '@/features/home/homeConsole';
 import { useListingsByIds } from '@/features/home/homeData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
@@ -51,7 +51,7 @@ jest.mock('@/features/wantlist/useWantToggle', () => ({
 }));
 jest.mock('@/features/search/algolia', () => ({
   isSearchConfigured: () => true,
-  searchClient: () => ({ searchForHits: mockSearch }),
+  searchClient: () => ({ searchForHits: mockSearch, clearCache: async () => undefined }),
 }));
 jest.mock('@react-native-firebase/analytics', () => ({
   getAnalytics: () => ({}),
@@ -229,6 +229,41 @@ describe('Home feed', () => {
     expect(screen.getAllByTestId(/^home-genre-/)).toHaveLength(2);
     await fireEvent.press(screen.getByTestId('home-genre-rpg'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'rpg' } });
+  });
+
+  it('shows other games after a pull, new listings first, and asks at most once a minute', async () => {
+    const many = Array.from({ length: 30 }, (_, i) =>
+      hit(`g${i}`, { igdbGameId: 100 + i, gameTitle: `Game ${i}` }),
+    );
+    const answer = (hits: unknown[]) =>
+      mockSearch.mockResolvedValue({ results: [{ hits, nbHits: hits.length, nbPages: 1 }] });
+    answer(many);
+    const ref = createRef<HomeHandle>();
+    await renderHome(<HomeScreen ref={ref} />);
+    await settle();
+    const shown = () =>
+      within(screen.getByTestId('home-new'))
+        .getAllByText(/^(Game \d+|Brand New)$/)
+        .map((node) => node.props.children as string);
+    const pull = () =>
+      act(async () => {
+        await ref.current?.load();
+        ref.current?.deal();
+      });
+    const first = shown();
+    await pull();
+    // Dealt from what was loaded.
+    expect(mockSearch).toHaveBeenCalledTimes(2);
+    const second = shown();
+    expect(second.some((title) => first.includes(title))).toBe(false);
+
+    await act(async () => {
+      jest.advanceTimersByTime(61_000);
+    });
+    answer([...many, hit('new', { igdbGameId: 999, gameTitle: 'Brand New' })]);
+    await pull();
+    expect(mockSearch).toHaveBeenCalledTimes(4);
+    expect(shown()[0]).toBe('Brand New');
   });
 
   it('shows copies of one game as one card, which opens them all', async () => {

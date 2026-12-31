@@ -313,3 +313,43 @@ export function sortListings(hits: readonly ListingRecord[], sort: ListingSort):
   if (sort === 'price') return [...hits].sort((a, b) => price(a) - price(b));
   return [...hits];
 }
+
+/** A new order after the user asked for other games: what was just on screen and what was known before. */
+export type Deal = { seed: number; seen: ReadonlySet<string>; known: ReadonlySet<string> };
+
+/** Mixes `text` into a number that looks random, the same each time. */
+function scramble(text: string): number {
+  let hash = 2166136261;
+  for (const char of text) hash = Math.imul(hash ^ (char.codePointAt(0) ?? 0), 16777619);
+  hash = Math.imul(hash ^ (hash >>> 15), 2246822507);
+  return (hash ^ (hash >>> 13)) >>> 0;
+}
+
+/**
+ * The items in the order of a deal: ones that are new since, then ones that weren't on screen, then the rest, each
+ * shuffled. `group` keeps what has to stay in order (e.g. nearer ones first). Ordered `page` by `page`, so loading more
+ * never moves what's already on screen. Without a deal nothing moves.
+ */
+export function dealt<T>(
+  items: readonly T[],
+  deal: Deal | null,
+  id: (item: T) => string,
+  { page = Infinity, group = () => 0 }: { page?: number; group?: (item: T) => number } = {},
+): T[] {
+  if (!deal) return [...items];
+  const placed = items.map((item, i) => {
+    const key = id(item);
+    return {
+      item,
+      order: [
+        page === Infinity ? 0 : Math.floor(i / page),
+        group(item),
+        !deal.known.has(key) ? 0 : !deal.seen.has(key) ? 1 : 2,
+        scramble(`${deal.seed}:${key}`),
+      ],
+    };
+  });
+  return placed
+    .sort((a, b) => a.order.map((n, i) => n - (b.order[i] ?? 0)).find((d) => d !== 0) ?? 0)
+    .map(({ item }) => item);
+}

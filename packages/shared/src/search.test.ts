@@ -2,6 +2,7 @@ import type { ListingDoc } from './schemas';
 import {
   bySimilarity,
   closeTitles,
+  dealt,
   listingFilters,
   listingRecordSchema,
   MAX_EXCLUDED_USERS,
@@ -259,5 +260,41 @@ describe('bySimilarity', () => {
 
   it('never moves an earlier page when another loads', () => {
     expect(order(2)).toEqual(['b', 'a', 'd', 'c']);
+  });
+});
+
+describe('dealt', () => {
+  const ids = Array.from({ length: 20 }, (_, i) => `L${i}`);
+  const self = (id: string) => id;
+  const known = new Set(ids);
+
+  it('moves nothing without a deal', () => {
+    expect(dealt(ids, null, self)).toEqual(ids);
+  });
+
+  it('is another order each time, with all of them, and the same for the same deal', () => {
+    const first = dealt(ids, { seed: 1, seen: new Set(), known }, self);
+    const second = dealt(ids, { seed: 2, seen: new Set(), known }, self);
+    expect(first).not.toEqual(ids);
+    expect(second).not.toEqual(first);
+    expect([...first].sort()).toEqual([...ids].sort());
+    expect(dealt(ids, { seed: 1, seen: new Set(), known }, self)).toEqual(first);
+  });
+
+  it('puts new ones first and the ones just seen last', () => {
+    const seen = new Set(ids.slice(0, 10));
+    const order = dealt([...ids, 'new'], { seed: 3, seen, known }, self);
+    expect(order[0]).toBe('new');
+    expect(order.slice(1, 11).some((id) => seen.has(id))).toBe(false);
+  });
+
+  it('keeps groups in order, and pages where they are', () => {
+    const number = (id: string) => Number(id.slice(1));
+    const order = dealt(ids, { seed: 4, seen: new Set(), known }, self, {
+      page: 10,
+      group: (id) => number(id) % 2,
+    });
+    expect(order.slice(0, 10).every((id) => number(id) < 10)).toBe(true);
+    expect(order.slice(0, 5).every((id) => number(id) % 2 === 0)).toBe(true);
   });
 });

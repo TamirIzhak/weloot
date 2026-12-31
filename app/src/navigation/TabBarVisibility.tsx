@@ -58,12 +58,13 @@ export function useTabBarVisibility(): TabBarVisibility {
 
 /**
  * Hide-on-scroll for a feed: pass the returned handler to an `Animated.FlatList` / `Animated.ScrollView`
- * `onScroll` (with `scrollEventThrottle={16}`). Screens that don't use it keep the bar visible.
+ * `onScroll` (with `scrollEventThrottle={16}`). `scrollY` gets where the list is, for pulling it down. Screens that don't use it keep the bar visible.
  */
-export function useHideOnScroll() {
+export function useHideOnScroll(scrollY?: SharedValue<number>) {
   const { hidden, scrollState } = useTabBarVisibility();
   return useAnimatedScrollHandler({
     onScroll: (event) => {
+      scrollY?.set(event.contentOffset.y);
       const next = nextScrollState(scrollState.get(), {
         y: event.contentOffset.y,
         contentHeight: event.contentSize.height,

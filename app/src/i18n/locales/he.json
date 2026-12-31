@@ -21,6 +21,7 @@
   },
   "common": {
     "back": "חזרה",
+    "refreshing": "מחפשים עוד משחקים",
     "tryAgain": "לנסות שוב",
     "loading": "טוען…",
     "km": "{{value}} ק״מ",

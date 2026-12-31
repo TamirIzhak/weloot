@@ -3,13 +3,16 @@ import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
-import type { PlatformKey } from '@weloot/shared';
+import { dealt, type PlatformKey } from '@weloot/shared';
 
 import { EmptyState, ErrorState } from '@/components';
 import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { onConsoles } from '@/features/listings/grid/worksOn';
+import { useDeal } from '@/features/refresh/useDeal';
+import { usePull, type Pull } from '@/features/refresh/usePull';
 import { toTile } from '@/features/search/searchFilters';
+import { distanceBand, LISTINGS_PER_PAGE } from '@/features/search/useListingSearch';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantChest } from '@/features/wantlist/WantChest';
 import { currentLanguage } from '@/i18n';
@@ -40,10 +43,12 @@ function Grid({
   items,
   onEndReached,
   footer,
+  pull,
 }: {
   items: ListingTileData[];
   onEndReached?: () => void;
   footer?: ReactElement;
+  pull?: Pull;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -82,6 +87,7 @@ function Grid({
           />
         )}
         onEndReached={onEndReached}
+        {...(pull ? { pull, onScroll: pull.onScroll } : {})}
         ListFooterComponent={footer}
         bottomInset={32}
         testID="feed-grid"
@@ -123,6 +129,9 @@ function CategoryFeed({
   return <SearchFeed {...useCategoryFeed(category, platform)} platform={platform} />;
 }
 
+/** About what's on screen when the list is pulled down. */
+const ON_SCREEN = 9;
+
 function SearchFeed({
   search,
   pending,
@@ -131,6 +140,21 @@ function SearchFeed({
 }: ReturnType<typeof useCategoryFeed> & { platform: PlatformKey | undefined }) {
   const { t } = useTranslation();
   const language = currentLanguage();
+  const { deal, next } = useDeal();
+  const area = browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null;
+  const found = search.status === 'ready' ? search.hits : [];
+  const hits = dealt(found, deal, (hit) => hit.objectID, {
+    page: LISTINGS_PER_PAGE,
+    group: distanceBand(area),
+  });
+  const pull = usePull({
+    load: search.reload,
+    deal: () =>
+      next(
+        hits.slice(0, ON_SCREEN).map((hit) => hit.objectID),
+        hits.map((hit) => hit.objectID),
+      ),
+  });
   if (pending || search.status === 'loading') {
     return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
   }
@@ -139,7 +163,8 @@ function SearchFeed({
   }
   return (
     <Grid
-      items={search.hits.map((hit) => onConsoles(toTile(hit, browsing, language), [platform]))}
+      pull={pull}
+      items={hits.map((hit) => onConsoles(toTile(hit, browsing, language), [platform]))}
       onEndReached={search.hasMore ? search.loadMore : undefined}
       footer={
         search.loadingMore ? (

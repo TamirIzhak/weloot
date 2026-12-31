@@ -12,7 +12,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { ListingFilters, ListingRecord, ListingSort, PlatformKey } from '@weloot/shared';
+import {
+  dealt,
+  type ListingFilters,
+  type ListingRecord,
+  type ListingSort,
+  type PlatformKey,
+} from '@weloot/shared';
 
 import {
   Button,
@@ -31,6 +37,8 @@ import { onConsoles } from '@/features/listings/grid/worksOn';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
+import { useDeal } from '@/features/refresh/useDeal';
+import { usePull } from '@/features/refresh/usePull';
 import { useChest } from '@/features/wantlist/useChest';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage } from '@/i18n';
@@ -56,13 +64,15 @@ import { useEmptySuggestions } from './useEmptySuggestions';
 import { useOtherListings } from './useOtherListings';
 import { usePopularGames } from './usePopularGames';
 import {
+  distanceBand,
   FILTER_COUNT_DELAY_MS,
   LISTING_SEARCH_DELAY_MS,
+  LISTINGS_PER_PAGE,
   logSearch,
   SORTED_RESULTS,
   useListingSearch,
   type ListingSearchParams,
-  type ListingSearchState,
+  type ListingSearch,
   type SearchArea,
 } from './useListingSearch';
 import { useSwapPartners } from './useSwapPartners';
@@ -246,6 +256,8 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
 
 /** Enough of the results to tell what they're like. */
 const TASTE_HITS = 3;
+/** About what's on screen when the list is pulled down. */
+const ON_SCREEN = 9;
 const NO_HITS: ListingRecord[] = [];
 const NO_USERS: readonly string[] = [];
 
@@ -265,7 +277,7 @@ function Results({
   onRadius,
   onSearch,
 }: {
-  state: ListingSearchState;
+  state: ListingSearch;
   query: string;
   filters: ListingFilters;
   sort: ListingSort;
@@ -285,10 +297,18 @@ function Results({
   const { t } = useTranslation();
   const router = useRouter();
   const language = currentLanguage();
-  const onScroll = useHideOnScroll();
   const bottomInset = useTabBarInset();
   const chest = useChest();
-  const hits = state.status === 'ready' ? state.hits : NO_HITS;
+  const { deal, next } = useDeal();
+  const found = state.status === 'ready' ? state.hits : NO_HITS;
+  // Looking around, a pull shuffles games that are equally near. What was typed or sorted keeps its order.
+  const hits =
+    query.trim() === '' && sort === 'near'
+      ? dealt(found, deal, (hit) => hit.objectID, {
+          page: LISTINGS_PER_PAGE,
+          group: distanceBand(area),
+        })
+      : found;
   const nothing = state.status === 'ready' && hits.length === 0;
   const suggestions = useEmptySuggestions(nothing ? { query, filters, area } : null);
   // What the search was about: the games it found, or the one it meant.
@@ -296,7 +316,7 @@ function Results({
     genres: [
       ...new Set([
         ...(filters.genres ?? []),
-        ...hits.slice(0, TASTE_HITS).flatMap((hit) => hit.genres),
+        ...found.slice(0, TASTE_HITS).flatMap((hit) => hit.genres),
         ...(suggestions?.game?.genres ?? []),
       ]),
     ],
@@ -311,7 +331,19 @@ function Results({
     excludeUserIds: filters.excludeUserIds ?? NO_USERS,
     shown: [...hits, ...similar],
     taste,
+    deal,
   });
+  const pull = usePull({
+    load: () => Promise.all([state.reload(), others.reload()]),
+    deal: () => {
+      const rest = others.hits ?? [];
+      next(
+        [...hits.slice(0, ON_SCREEN), ...rest.slice(0, ON_SCREEN)].map((hit) => hit.objectID),
+        [...hits, ...rest].map((hit) => hit.objectID),
+      );
+    },
+  });
+  const onScroll = useHideOnScroll(pull.scrollY);
 
   switch (state.status) {
     case 'notConfigured':
@@ -400,6 +432,7 @@ function Results({
           onPressItem={open}
           renderAccessory={chest}
           onScroll={onScroll}
+          pull={pull}
           onEndReached={reachedEnd}
           bottomInset={bottomInset + (MAP_AVAILABLE && !nothing ? 56 : 0)}
           ListFooterComponent={

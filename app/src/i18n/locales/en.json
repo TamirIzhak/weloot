@@ -21,6 +21,7 @@
   },
   "common": {
     "back": "Back",
+    "refreshing": "Looking for more games",
     "tryAgain": "Try again",
     "loading": "Loading…",
     "km": "{{value}} km",
