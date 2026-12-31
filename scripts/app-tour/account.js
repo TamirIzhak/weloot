@@ -58,8 +58,10 @@ module.exports = async function account() {
   });
   await step('want list from home', async () => {
     await launch();
-    await tap('home-wantlist');
-    await sleep(2000);
+    await tap('home-stash');
+    await find('games-tab-library');
+    await tap('games-tab-wantlist');
+    await find(/^want-(copies|none)-/);
   });
   await step('back to the search', async () => {
     await launch();
