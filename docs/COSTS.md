@@ -7,6 +7,7 @@ The owner wants to be warned **before** anything can cost money (2026-12-30). Ke
 | Text-message sign-in | Test phone numbers | Every real code. Google's page listed about $0.19 for Israel, possibly out of date | Messages to Israel only; test numbers while testing; dev shutoff |
 | Photo storage (me-west1) | Nothing in this region | Stored photos and downloads: very small while testing | Dev shutoff |
 | Cloud Functions | 2 million calls a month | More than that; build images | At most 10 copies per function; old images deleted; dev shutoff |
+| Server builds (Cloud Build) | 2,500 minutes a month. Any server change rebuilds all 39 functions: up to 60 minutes. App-only changes build nothing | $0.006 a minute over that, about $0.35 per server change | Deliveries stop before 2,500; server changes go together; dev shutoff |
 | Firestore | 50,000 reads and 20,000 writes a day. A Quick Match round can read about 600 when nobody played in the last 5 minutes | More than that | Dev shutoff; nearby listings and wishes are kept for 5 minutes |
 | Expo builds and updates | 15 Android builds; updates to 1,000 users a month | A paid plan, only if the owner picks one | Build only when native code or app config changes |
 | Algolia search | Free Build plan | A paid plan, only if the owner picks one | Stay on Build |

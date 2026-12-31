@@ -31,6 +31,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -59,7 +60,24 @@ jobs:
           fi
           printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
           unset SERVICE_ACCOUNT
-          npx firebase deploy -P dev --non-interactive --only firestore,storage,functions,hosting
+          parts=firestore,storage,functions,hosting
+          # Every server change rebuilds all functions, about 60 minutes of the 2,500 free each month (docs/COSTS.md).
+          gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet 2>/dev/null || true
+          minutes=$(bash scripts/dev-jobs/run.sh build-minutes) || minutes=
+          gcloud auth revoke --all --quiet 2>/dev/null || true
+          if [ -z "$minutes" ]; then
+            echo "::warning::Couldn't read this month's build minutes"
+          elif [ "$minutes" -gt 2400 ]; then
+            if ! git diff --quiet HEAD^ -- functions packages/shared package-lock.json; then
+              echo "::error::$minutes of 2,500 free build minutes are used this month. Ask the owner before deploying the server."
+              exit 1
+            fi
+            echo "::warning::$minutes of 2,500 free build minutes are used this month: functions are left as they are"
+            parts=firestore,storage,hosting
+          else
+            echo "Build minutes this month: $minutes of 2,500 free"
+          fi
+          npx firebase deploy -P dev --non-interactive --only "$parts"
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/firebase-dev.json"

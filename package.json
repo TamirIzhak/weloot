@@ -16,7 +16,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present && npm run format:check",
     "test": "npm run test:scripts && npm run test --workspaces --if-present",
-    "test:scripts": "node --test scripts/billing-shutoff/shutoff.test.js scripts/dev-jobs/problems.test.js scripts/dev-jobs/app-build.test.js",
+    "test:scripts": "node --test scripts/billing-shutoff/shutoff.test.js scripts/dev-jobs/problems.test.js scripts/dev-jobs/app-build.test.js scripts/dev-jobs/build-minutes.test.js",
     "emulators": "npm run build -w @weloot/functions && firebase emulators:start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
