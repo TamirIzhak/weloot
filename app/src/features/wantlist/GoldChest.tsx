@@ -1,6 +1,8 @@
 import { Image } from 'expo-image';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
+import { colors } from '@/theme/tokens';
+
 import { lidFromFront } from './ChestOpening';
 
 const LID = require('../../../assets/images/chest-lid.png') as number;
@@ -21,9 +23,17 @@ export function GoldChest({ size, open }: { size: number; open: SharedValue<numb
     <>
       {/* The dark inside: under the lid, and all of the lid's inside when it stands open behind the box. */}
       <Animated.View
-        className="border-x-2 border-border bg-on-primary"
         style={[
-          { position: 'absolute', left: size * 0.13, bottom: size * 0.46, width: size * 0.74 },
+          {
+            position: 'absolute',
+            left: size * 0.13,
+            bottom: size * 0.46,
+            width: size * 0.74,
+            borderLeftWidth: 2,
+            borderRightWidth: 2,
+            borderColor: colors.border,
+            backgroundColor: colors['on-primary'],
+          },
           inside,
         ]}
       />

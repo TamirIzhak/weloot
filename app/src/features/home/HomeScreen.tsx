@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useContext, useEffect, useImperativeHandle, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { dealt, PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
 
-import { Button, Card, Chip, GameIcon, Skeleton, Text } from '@/components';
+import { Button, Card, Chip, Dot, GameIcon, Skeleton, Text } from '@/components';
 import {
   markOpened,
   markSeen,
@@ -22,6 +22,7 @@ import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import { useMyListings } from '@/features/listings/myListings';
 import { listingToTile } from '@/features/listings/tileData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
+import { useNews } from '@/features/news/news';
 import { useMyConversations } from '@/features/offers/offersApi';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useDeal } from '@/features/refresh/useDeal';
@@ -61,7 +62,8 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
 
   const perfect = useMatchFeed('perfect', SHELF_SIZE);
   const wanted = useMatchFeed('wanted', SHELF_SIZE);
-  const alerts = useAlertTiles(uid);
+  const focused = useIsFocused();
+  const alerts = useAlertTiles(uid, focused);
   const { deal, next } = useDeal();
   const best = perfect?.find((tile) => fits(tile) && tile.mine) ?? null;
   const forYou =
@@ -70,6 +72,12 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
           .filter((tile) => fits(tile) && tile.id !== best?.id)
           .slice(0, SHELF_SIZE)
       : null;
+  const isNew = useHomeNews(uid, focused, {
+    // Once all three are known: the best swap is one of the games.
+    tiles: forYou ? [...(best ? [best] : []), ...forYou] : null,
+    found: alerts.unseen,
+    perfect,
+  });
   const { around, reload, known, copiesOf } = useHomeListings(
     platform,
     new Set([...(best ? [best.id] : []), ...(forYou ?? []).map((tile) => tile.id)]),
@@ -91,6 +99,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
 
   const open = (item: ListingTileData) => {
     alerts.opened(item.id);
+    useNews.getState().openFresh(item.id);
     if ((item.copies ?? 1) > 1) {
       router.push({
         pathname: '/copies/[id]',
@@ -138,7 +147,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
           {perfect === null ? (
             <Skeleton className="mx-4 h-[300px] rounded-card" />
           ) : best ? (
-            <BestSwap tile={best} onOpen={() => open(best)} />
+            <BestSwap tile={best} isNew={isNew(best.id)} onOpen={() => open(best)} />
           ) : platform === null ? (
             <NextStep uid={uid} />
           ) : null}
@@ -146,7 +155,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
             {...shelf}
             title={t('home.forYou')}
             // Matches come in a moment; a row that may turn out empty doesn't hold a place meanwhile.
-            items={(forYou ?? []).map(told)}
+            items={(forYou ?? []).map((tile) => ({ ...told(tile), isNew: isNew(tile.id) }))}
             onSeeAll={matchesLeft ? seeAll(matchesLeft) : undefined}
             testID="home-for-you"
           />
@@ -199,6 +208,7 @@ function QuickMatchCard() {
   const { t } = useTranslation();
   const router = useRouter();
   const requireAuth = useRequireAuth();
+  const isNew = useNews((s) => s.ready && !s.quickMatch);
   return (
     <Pressable
       accessibilityRole="button"
@@ -216,6 +226,7 @@ function QuickMatchCard() {
             {t('quickMatch.cardBody')}
           </Text>
         </View>
+        {isNew ? <Dot className="self-start" testID="new-quick-match" /> : null}
       </Card>
     </Pressable>
   );
@@ -257,10 +268,53 @@ function Consoles() {
   );
 }
 
+/**
+ * Which games on Home are new: found by the user's stash or alerts, or from a new perfect match. While another tab is
+ * open they put a dot on Home's; once Home shows them they keep their own until opened, or until the app restarts.
+ * Only games Home really shows count, so a dot never leads to nothing.
+ */
+function useHomeNews(
+  uid: string | undefined,
+  focused: boolean,
+  {
+    tiles,
+    found,
+    perfect,
+  }: {
+    tiles: ListingTileData[] | null;
+    found: readonly string[];
+    perfect: MatchTile[] | null;
+  },
+) {
+  const { ready, fresh, setHome, addFresh, noticeMatches } = useNews();
+  const known = useNews((s) => (uid ? s.noticed[uid]?.matches : undefined));
+  const matched = (perfect ?? []).filter((tile) => known && !known.includes(tile.ownerId));
+  const news = new Set([...found, ...matched.map((tile) => tile.id)]);
+  const shown = (tiles ?? []).filter((tile) => news.has(tile.id)).map((tile) => tile.id);
+  const shownKey = shown.join(',');
+  // The first time on this phone, the matches that are there aren't news.
+  const people = perfect && ready ? perfect.map((tile) => tile.ownerId).join(',') : null;
+  const first = known === undefined;
+  useEffect(() => {
+    if (!uid || !ready || people === null) {
+      setHome(false);
+      return;
+    }
+    if (!focused && !first) {
+      setHome(shownKey !== '');
+      return;
+    }
+    setHome(false);
+    if (shownKey) addFresh(shownKey.split(','));
+    noticeMatches(uid, people ? people.split(',') : []);
+  }, [uid, ready, focused, first, people, shownKey, setHome, addFresh, noticeMatches]);
+  return (id: string) => fresh.includes(id);
+}
+
 const NONE: NewForYouItem[] = [];
 
 /** Listings the user's alerts and stash found (PRD W8), newest first; showing them marks them as seen. */
-function useAlertTiles(uid: string | undefined) {
+function useAlertTiles(uid: string | undefined, focused: boolean) {
   const language = currentLanguage();
   const browsing = useBrowsingLocation((s) => s.location);
   const found = useNewForYou(uid);
@@ -268,8 +322,8 @@ function useAlertTiles(uid: string | undefined) {
   const listings = useListingsByIds(items.map((item) => item.listingId));
 
   useEffect(() => {
-    if (uid && items.length > 0) markSeen(uid, items);
-  }, [uid, items]);
+    if (uid && focused && items.length > 0) markSeen(uid, items);
+  }, [uid, focused, items]);
 
   const loading = uid && (found.status === 'loading' || listings.status === 'loading');
   return {
@@ -278,6 +332,7 @@ function useAlertTiles(uid: string | undefined) {
       : listings.status === 'ready'
         ? listings.value.map((l) => listingToTile(l, browsing, language))
         : [],
+    unseen: items.filter((item) => !item.seenAt).map((item) => item.listingId),
     opened: (listingId: string) => {
       const item = items.find((i) => i.listingId === listingId);
       if (uid && item) markOpened(uid, item);
@@ -346,7 +401,15 @@ function SwapSide({
 }
 
 /** The best perfect match, as the swap it is: my game for theirs. */
-function BestSwap({ tile, onOpen }: { tile: MatchTile; onOpen: () => void }) {
+function BestSwap({
+  tile,
+  isNew,
+  onOpen,
+}: {
+  tile: MatchTile;
+  isNew: boolean;
+  onOpen: () => void;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const requireAuth = useRequireAuth();
@@ -356,7 +419,10 @@ function BestSwap({ tile, onOpen }: { tile: MatchTile; onOpen: () => void }) {
   if (!tile.mine) return null;
   return (
     <View className="gap-2.5 px-4" testID="home-best-swap">
-      <Text variant="heading">{t('home.swap.title')}</Text>
+      <View className="flex-row items-center gap-2">
+        <Text variant="heading">{t('home.swap.title')}</Text>
+        {isNew ? <Dot testID="new-best-swap" /> : null}
+      </View>
       <Card className="gap-2.5 p-3.5">
         <Pressable
           accessibilityRole="button"

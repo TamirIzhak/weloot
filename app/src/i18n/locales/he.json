@@ -21,6 +21,7 @@
   },
   "common": {
     "back": "חזרה",
+    "isNew": "חדש: {{label}}",
     "refreshing": "מחפשים עוד משחקים",
     "tryAgain": "לנסות שוב",
     "loading": "טוען…",
@@ -190,7 +191,8 @@
     "inbox": "הודעות",
     "profile": "פרופיל",
     "manyUnread": "99+",
-    "inboxUnread": "הודעות, {{count}} שלא נקראו"
+    "inboxUnread": "הודעות, {{count}} שלא נקראו",
+    "somethingNew": "{{tab}}, יש משהו חדש"
   },
   "placeholders": {
     "search": "חיפוש משחקים באזור שלכם. בקרוב.",

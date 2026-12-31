@@ -6,9 +6,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { UserProfile } from '@weloot/shared';
 
-import { Button, Card, Text } from '@/components';
+import { Button, Card, Dot, Text } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
+import { useNews } from '@/features/news/news';
 import { SettingsRow, SettingsSection } from '@/features/profile/SettingsRow';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
@@ -76,10 +77,10 @@ export default function ProfileTab() {
     );
   }
 
-  return <ProfileScreen profile={auth.profile.profile} />;
+  return <ProfileScreen profile={auth.profile.profile} uid={auth.user.uid} />;
 }
 
-function ProfileScreen({ profile }: { profile: UserProfile }) {
+function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const onScroll = useHideOnScroll();
@@ -93,7 +94,7 @@ function ProfileScreen({ profile }: { profile: UserProfile }) {
         contentContainerClassName="gap-6 px-4 pt-2"
         contentContainerStyle={{ paddingBottom: bottomInset }}
       >
-        <ProfileHeader profile={profile} />
+        <ProfileHeader profile={profile} uid={uid} />
         <SettingsSection title={t('profile.games.title')}>
           <SettingsRow
             first
@@ -148,7 +149,9 @@ function ProfileScreen({ profile }: { profile: UserProfile }) {
 }
 
 /** Username and trust signals (PRD W9): rating, completed swaps and account age. Real numbers only (PRD §1.2). */
-function ProfileHeader({ profile }: { profile: UserProfile }) {
+function ProfileHeader({ profile, uid }: { profile: UserProfile; uid: string }) {
+  const seen = useNews((s) => s.noticed[uid]?.ratings);
+  const newRating = seen !== undefined && profile.ratingCount > seen;
   const { t } = useTranslation();
   const language = currentLanguage();
   const memberSince = new Intl.DateTimeFormat(language === 'he' ? 'he-IL' : 'en-GB', {
@@ -171,6 +174,9 @@ function ProfileHeader({ profile }: { profile: UserProfile }) {
       </View>
       <View className="flex-row gap-6">
         <View className="items-center">
+          {newRating ? (
+            <Dot className="absolute -end-2.5 -top-1" testID="profile-new-rating" />
+          ) : null}
           <Text variant="subheading" testID="profile-rating">
             {profile.ratingCount > 0 ? `★ ${formatNumber(profile.ratingAvg, language)}` : '—'}
           </Text>

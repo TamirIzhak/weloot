@@ -3,6 +3,7 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAuthGate } from '@/features/auth/authGate';
+import { useNews } from '@/features/news/news';
 import { TabBar } from '@/navigation/TabBar';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 
@@ -22,7 +23,10 @@ jest.mock('@/features/auth/AuthProvider', () => ({
 }));
 jest.mock('@/features/profile/profileApi', () => ({}));
 let mockUnread = 0;
-jest.mock('@/features/inbox/useInboxBadge', () => ({ useInboxBadge: () => mockUnread }));
+let mockWaiting = false;
+jest.mock('@/features/inbox/useInboxBadge', () => ({
+  useInboxBadge: () => ({ unread: mockUnread, waiting: mockWaiting }),
+}));
 jest.mock('@react-native-firebase/auth', () => ({}));
 jest.mock('@react-native-firebase/analytics', () => ({
   getAnalytics: jest.fn(() => ({})),
@@ -31,6 +35,8 @@ jest.mock('@react-native-firebase/analytics', () => ({
 
 beforeEach(() => {
   mockUnread = 0;
+  mockWaiting = false;
+  useNews.setState({ ready: true, noticed: {}, home: false, fresh: [], quickMatch: false });
   jest.clearAllMocks();
   mockAuthState = SIGNED_IN;
   useAuthGate.getState().cancel();
@@ -85,6 +91,41 @@ describe('TabBar', () => {
     mockUnread = 0;
     await renderTabBar();
     expect(screen.queryByTestId('inbox-badge')).toBeNull();
+  });
+
+  it('puts a dot on tabs with something new, unless they are open or have a number', async () => {
+    mockWaiting = true;
+    useNews.setState({ home: true });
+    await renderTabBar(1);
+    expect(screen.getByTestId('tab-new-index')).toBeTruthy();
+    expect(screen.getByLabelText('Inbox, something new')).toBeTruthy();
+    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
+    await screen.unmount();
+    mockUnread = 2;
+    await renderTabBar(0);
+    expect(screen.queryByTestId('tab-new-index')).toBeNull();
+    expect(screen.queryByTestId('tab-new-inbox')).toBeNull();
+    expect(screen.getByTestId('inbox-badge')).toBeTruthy();
+  });
+
+  it('shows a new rating until the profile was looked at, not the ones from before', async () => {
+    const rated = (ratingCount: number) => ({
+      ...SIGNED_IN,
+      profile: { status: 'ready', profile: { username: 'Gamer_1', ratingCount } },
+    });
+    mockAuthState = rated(4);
+    await renderTabBar(0);
+    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
+    await screen.unmount();
+    mockAuthState = rated(5);
+    await renderTabBar(0);
+    expect(screen.getByTestId('tab-new-profile')).toBeTruthy();
+    await screen.unmount();
+    await renderTabBar(4);
+    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
+    await screen.unmount();
+    await renderTabBar(0);
+    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
   });
 
   it('marks the focused tab as selected', async () => {

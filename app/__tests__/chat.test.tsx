@@ -4,6 +4,7 @@ import { Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider, useKeyboardSpace } from '@/components';
+import { useNews } from '@/features/news/news';
 import { ConversationScreen } from '@/features/chat/ConversationScreen';
 
 const mockPush = jest.fn();
@@ -424,8 +425,10 @@ describe('ConversationScreen', () => {
     });
 
     it('awaiting my confirmation: "Did you swap…?" Yes / No', async () => {
+      useNews.setState({ ready: true, noticed: {} });
       withDeal({ status: 'awaiting_confirmation', confirmedBy: ['dana'] });
       await renderChat();
+      expect(useNews.getState().noticed.me?.waiting).toHaveLength(1);
       expect(screen.getByText('Did you swap My Game, Elden Ring with dana_games?')).toBeTruthy();
       expect(screen.queryByTestId('deal-swapped')).toBeNull();
       await fireEvent.press(screen.getByTestId('deal-no'));

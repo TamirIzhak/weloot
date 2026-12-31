@@ -9,6 +9,7 @@ import { HomeScreen, type HomeHandle } from '@/features/home/HomeScreen';
 import { useHomeConsole } from '@/features/home/homeConsole';
 import { useListingsByIds } from '@/features/home/homeData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
+import { useNews } from '@/features/news/news';
 import type { Conversation } from '@/features/offers/offersApi';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 
@@ -25,7 +26,11 @@ let mockViewer = {
 };
 let mockMatches: { id: string; data: Record<string, unknown> }[] = [];
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: jest.fn() }) }));
+let mockFocused = true;
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: jest.fn() }),
+  useIsFocused: () => mockFocused,
+}));
 let mockNewForYou: { id: string; data: Record<string, unknown> }[] = [];
 const mockUpdateDoc = jest.fn();
 jest.mock('@/features/search/useViewer', () => ({ useViewer: () => mockViewer }));
@@ -152,6 +157,8 @@ async function settle() {
 beforeEach(() => {
   jest.clearAllMocks();
   jest.useFakeTimers();
+  mockFocused = true;
+  useNews.setState({ ready: true, noticed: {}, home: false, fresh: [], quickMatch: true });
   mockViewer = { uid: undefined, excludedUserIds: [], radiusKm: 25, pending: false };
   mockMatches = [];
   mockNewForYou = [];
@@ -229,6 +236,85 @@ describe('Home feed', () => {
     expect(screen.getAllByTestId(/^home-genre-/)).toHaveLength(2);
     await fireEvent.press(screen.getByTestId('home-genre-rpg'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'rpg' } });
+  });
+
+  describe('red dots (#210)', () => {
+    beforeEach(() => {
+      mockViewer = { ...mockViewer, uid: 'me' };
+      mockMatches = [match('bob', ['p1'], true, 5)];
+    });
+
+    it('leads to a new perfect match: a dot on the tab, then on the swap until it is opened', async () => {
+      useNews.setState({ noticed: { me: { matches: [] } } });
+      mockFocused = false;
+      const view = await renderHome();
+      await settle();
+      expect(useNews.getState().home).toBe(true);
+      expect(screen.queryByTestId('new-best-swap')).toBeNull();
+      await view.unmount();
+      mockFocused = true;
+      await renderHome();
+      await settle();
+      expect(useNews.getState().home).toBe(false);
+      expect(screen.getByTestId('new-best-swap')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('home-best-swap-open'));
+      expect(screen.queryByTestId('new-best-swap')).toBeNull();
+      expect(useNews.getState().noticed.me?.matches).toEqual(['bob']);
+    });
+
+    it('says nothing about matches that were there before the dots', async () => {
+      mockFocused = false;
+      await renderHome();
+      await settle();
+      expect(useNews.getState().home).toBe(false);
+      expect(useNews.getState().noticed.me?.matches).toEqual(['bob']);
+    });
+
+    it('waits for what the phone remembers', async () => {
+      useNews.setState({ ready: false });
+      await renderHome();
+      await settle();
+      expect(useNews.getState().noticed).toEqual({});
+    });
+
+    it('marks a found game as seen only once Home is open', async () => {
+      mockNewForYou = [
+        {
+          id: 'w1',
+          data: {
+            listingId: 'w1',
+            igdbGameId: 2,
+            platform: 'ps5',
+            gameTitle: 'Wanted Game',
+            areaName: 'Tel Aviv',
+            alertKey: 'w_2',
+            pushed: false,
+            createdAt: at(1),
+          },
+        },
+      ];
+      useNews.setState({ noticed: { me: { matches: ['bob'] } } });
+      mockFocused = false;
+      const view = await renderHome();
+      await settle();
+      expect(mockUpdateDoc).not.toHaveBeenCalled();
+      expect(useNews.getState().home).toBe(true);
+      await view.unmount();
+      mockFocused = true;
+      await renderHome();
+      await settle();
+      expect(mockUpdateDoc).toHaveBeenCalled();
+      expect(screen.getByTestId('new-w1')).toBeTruthy();
+    });
+
+    it('points at Quick Match until it was opened', async () => {
+      useNews.setState({ quickMatch: false });
+      await renderHome();
+      await settle();
+      expect(screen.getByTestId('new-quick-match')).toBeTruthy();
+      await act(async () => useNews.getState().noticeQuickMatch());
+      expect(screen.queryByTestId('new-quick-match')).toBeNull();
+    });
   });
 
   it('shows other games after a pull, new listings first, and asks at most once a minute', async () => {

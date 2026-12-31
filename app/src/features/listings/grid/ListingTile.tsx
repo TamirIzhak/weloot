@@ -38,6 +38,8 @@ export type ListingTileData = {
   wantsYours?: string;
   /** How many copies of this game this card stands for, when more than one (Home). */
   copies?: number;
+  /** Found for the viewer and not opened yet: it has a dot (Home). */
+  isNew?: boolean;
 };
 
 function Fact({ icon, text }: { icon: GameIconName; text: string }) {
