@@ -167,6 +167,17 @@ describe('DensityToggle and ListingGrid', () => {
     }
   });
 
+  it('does not jump to where it was looked at when its contents grow', async () => {
+    const view = await render(<ListingGrid items={items} header={<></>} />);
+    await act(() =>
+      screen
+        .getByTestId('listing-grid')
+        .props.onViewableItemsChanged({ viewableItems: [{ item: { items: items.slice(4, 6) } }] }),
+    );
+    await view.rerender(<ListingGrid items={[...items]} header={<></>} />);
+    expect(screen.getByTestId('listing-grid').props.initialScrollIndex).toBe(0);
+  });
+
   it("does not start a new grid at another grid's position, and forgets a closed grid", async () => {
     useGridDensity.setState({ anchors: { other: 'l9' } });
     const { unmount } = await render(<ListingGrid items={items} />);
