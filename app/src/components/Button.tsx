@@ -7,7 +7,8 @@ import { cn } from './cn';
 import { Text } from './Text';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-export type ButtonSize = 'md' | 'lg';
+/** `third`: as tall as `lg`, for three side by side on a phone; a long label shrinks to fit. */
+export type ButtonSize = 'md' | 'lg' | 'third';
 
 const CONTAINER: Record<ButtonVariant, string> = {
   primary: 'bg-primary active:bg-primary-pressed',
@@ -33,6 +34,7 @@ const LOADER: Record<ButtonVariant, string> = {
 const SIZE: Record<ButtonSize, string> = {
   md: 'h-12 px-4',
   lg: 'h-14 px-6',
+  third: 'h-14 px-1',
 };
 
 export type ButtonProps = {
@@ -88,9 +90,12 @@ export function Button({
           color={LOADER[variant]}
         />
       ) : (
-        <View className="flex-row items-center gap-2">
+        <View className="max-w-full flex-row items-center gap-2">
           {icon}
           <Text
+            {...(size === 'third'
+              ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 }
+              : {})}
             variant="subheading"
             className={cn(LABEL[variant], size === 'lg' ? 'text-[28px]' : 'text-[22px]')}
           >

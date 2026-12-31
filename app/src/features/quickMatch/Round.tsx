@@ -193,11 +193,11 @@ function Deck({
         {BUTTONS.map((answer) => (
           <Button
             key={answer}
-            size="lg"
+            size="third"
             variant={answer === 'want' ? 'primary' : 'secondary'}
             label={t(`quickMatch.${answer}`)}
             onPress={() => top.current?.fly(answer)}
-            className="flex-1 px-1"
+            className="flex-1"
             testID={`quick-match-${answer}`}
           />
         ))}
