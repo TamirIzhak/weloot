@@ -76,7 +76,7 @@ export default function Home() {
                 <View className="flex-1">
                   <LocationChip />
                 </View>
-                {uid ? <StashButton /> : null}
+                {uid ? <StashButton uid={uid} /> : null}
               </View>
               <View className="bg-bg px-4 pb-3 pt-2">
                 <Pressable

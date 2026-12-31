@@ -164,7 +164,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] My stash: "Offer it" opens the listing form filled in; "Remove" asks first.
 
 ## Wanted, the want list (#20)
-- [ ] Search results: a Wanted poster on each tile; tap → it fills and jumps once; tap again → asks before removing.
+- [ ] Search results: a Wanted poster on each tile; tap → a chest opens in its place, the cover drops in, it shuts gold with sparks and becomes a filled poster; tap again → asks before removing.
 - [ ] As a guest, the poster opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
 - [ ] Home's chest → My games, on My stash; the Wanted tab is next to it, and Back leaves the page at once from either.
 - [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; "3 copies near you, from ₪80" → those copies, "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → Find games.
@@ -211,9 +211,9 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
 - [ ] With a mutual match: "The best swap for you" shows your game and theirs; the button opens the offer with both filled in. Other matches are under "For you". No listing shows twice, and never your own.
 - [ ] Receive an offer: a gold line appears and opens the chat; it goes once you answer.
-- [ ] Tap a Wanted poster on a card: it fills and jumps once. Tap again: asks, then it's an outline again.
+- [ ] Tap a Wanted poster on a card: the chest opens and shuts on the cover, then Home's big chest opens and shuts too. Tap again: asks, then it's an outline again.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
-- [ ] Phone's "Remove animations" on: neither the poster nor the names move.
+- [ ] Phone's "Remove animations" on: neither the chest nor the names move.
 - [ ] "Wanted near you" appears only with a location and real counts.
 - [ ] Hebrew: rows scroll from the right, the chest is on the left.
 
