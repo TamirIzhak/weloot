@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Switch, View } from 'react-native';
@@ -11,13 +12,16 @@ import {
   ConsoleName,
   EmptyState,
   ErrorState,
+  GameIcon,
   Text,
   useToast,
 } from '@/components';
+import { coverUrl } from '@/features/catalog/igdbImages';
 import { shareDomain, shareWantlist } from '@/features/share/share';
 import { formatNumber, currentLanguage, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import { useCovers } from './useCovers';
 import { WantChest } from './WantChest';
 import { removeWant, setExactConsole, useWantlist } from './wantlistApi';
 
@@ -30,6 +34,9 @@ export function WantlistScreen({ uid }: { uid: string }) {
   const router = useRouter();
   const toast = useToast();
   const state = useWantlist(uid);
+  const covers = useCovers(
+    state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
+  );
 
   if (state.status === 'loading') return <ActivityIndicator color={colors.primary} />;
   if (state.status === 'error') return <ErrorState title={t('wantlist.loadFailed')} />;
@@ -70,53 +77,68 @@ export function WantlistScreen({ uid }: { uid: string }) {
           max: formatNumber(MAX_WANTLIST_ITEMS, currentLanguage()),
         })}
       </Text>
-      {state.items.map((item) => (
-        <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
-          <View className="flex-row items-center gap-3">
-            <View className="flex-1 gap-1.5">
-              <Text className="font-medium" numberOfLines={2}>
-                {item.gameTitle}
-              </Text>
-              {item.platform ? (
-                <ConsoleName label={PLATFORMS[item.platform].label} />
-              ) : (
-                <Chip label={t('wantlist.anyConsole')} />
-              )}
-            </View>
-            <WantChest
-              wanted
-              title={item.gameTitle}
-              onPress={() =>
-                removeWant(uid, item.id).catch(() =>
-                  toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                )
-              }
-              testID={`want-remove-${item.id}`}
-            />
-          </View>
-          {item.platform && PLAYS_OLDER[item.platform] ? (
-            <View className="flex-row items-center justify-between gap-3">
-              <Text variant="caption" tone="secondary" className="flex-1">
-                {t('wantlist.exact', { console: isolate(PLATFORMS[item.platform].label) })}
-              </Text>
-              <Switch
-                value={item.exactConsole === true}
-                onValueChange={(exact) => {
-                  setExactConsole(uid, item.id, exact).catch(() =>
+      {state.items.map((item) => {
+        const cover = covers[item.igdbGameId];
+        return (
+          <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
+            <View className="flex-row items-center gap-3">
+              <View className="h-[88px] w-16 items-center justify-center overflow-hidden rounded-[10px] bg-surface-raised">
+                {cover ? (
+                  <Image
+                    source={coverUrl(cover, 'cover_big')}
+                    style={{ width: '100%', height: '100%' }}
+                    contentFit="cover"
+                    testID={`want-cover-${item.id}`}
+                  />
+                ) : (
+                  <GameIcon name="disc" size={26} color={colors['text-muted']} />
+                )}
+              </View>
+              <View className="flex-1 gap-1.5">
+                <Text className="font-medium" numberOfLines={2}>
+                  {item.gameTitle}
+                </Text>
+                {item.platform ? (
+                  <ConsoleName label={PLATFORMS[item.platform].label} />
+                ) : (
+                  <Chip label={t('wantlist.anyConsole')} />
+                )}
+              </View>
+              <WantChest
+                wanted
+                title={item.gameTitle}
+                onPress={() =>
+                  removeWant(uid, item.id).catch(() =>
                     toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                  );
-                }}
-                trackColor={{ true: colors.primary, false: colors.border }}
-                thumbColor={colors['text-primary']}
-                accessibilityLabel={t('wantlist.exact', {
-                  console: PLATFORMS[item.platform].label,
-                })}
-                testID={`want-exact-${item.id}`}
+                  )
+                }
+                testID={`want-remove-${item.id}`}
               />
             </View>
-          ) : null}
-        </Card>
-      ))}
+            {item.platform && PLAYS_OLDER[item.platform] ? (
+              <View className="flex-row items-center justify-between gap-3">
+                <Text variant="caption" tone="secondary" className="flex-1">
+                  {t('wantlist.exact', { console: isolate(PLATFORMS[item.platform].label) })}
+                </Text>
+                <Switch
+                  value={item.exactConsole === true}
+                  onValueChange={(exact) => {
+                    setExactConsole(uid, item.id, exact).catch(() =>
+                      toast.show(t('wantlist.errors.saveFailed'), 'error'),
+                    );
+                  }}
+                  trackColor={{ true: colors.primary, false: colors.border }}
+                  thumbColor={colors['text-primary']}
+                  accessibilityLabel={t('wantlist.exact', {
+                    console: PLATFORMS[item.platform].label,
+                  })}
+                  testID={`want-exact-${item.id}`}
+                />
+              </View>
+            ) : null}
+          </Card>
+        );
+      })}
     </View>
   );
 }
