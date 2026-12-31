@@ -1,4 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { Linking } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PhotosScreen } from '@/features/listings/PhotosScreen';
 import type * as Photos from '@/features/listings/photos';
@@ -9,7 +12,7 @@ const mockPutFile = jest.fn();
 const mockLogEvent = jest.fn();
 const mockLibrary = jest.fn();
 const mockCamera = jest.fn();
-const mockLibraryPermission = jest.fn();
+const mockCameraPermission = jest.fn();
 let mockListing: Record<string, unknown> = { status: 'loading' };
 
 jest.mock('expo-image-manipulator', () => ({
@@ -39,8 +42,7 @@ jest.mock('@react-native-firebase/analytics', () => ({
   logEvent: (...args: unknown[]) => mockLogEvent(...args),
 }));
 jest.mock('expo-image-picker', () => ({
-  requestMediaLibraryPermissionsAsync: () => mockLibraryPermission(),
-  requestCameraPermissionsAsync: async () => ({ granted: true }),
+  requestCameraPermissionsAsync: () => mockCameraPermission(),
   launchImageLibraryAsync: (...args: unknown[]) => mockLibrary(...args),
   launchCameraAsync: (...args: unknown[]) => mockCamera(...args),
 }));
@@ -102,11 +104,23 @@ describe('photo pipeline', () => {
   });
 });
 
+const renderScreen = (ui: ReactElement) =>
+  render(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 390, height: 844 },
+        insets: { top: 0, left: 0, right: 0, bottom: 0 },
+      }}
+    >
+      {ui}
+    </SafeAreaProvider>,
+  );
+
 describe('PhotosScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockListing = { status: 'ready', listing: { id: 'l1', photoPaths: [] } };
-    mockLibraryPermission.mockResolvedValue({ granted: true });
+    mockCameraPermission.mockResolvedValue({ granted: true });
     mockSave.mockResolvedValue({ uri: 'file:///prepared.jpg' });
     mockPutFile.mockReturnValue(Object.assign(Promise.resolve(), { on: jest.fn() }));
     mockLibrary.mockResolvedValue({
@@ -120,7 +134,7 @@ describe('PhotosScreen', () => {
 
   it('uploads picked photos into the free slots, at most six', async () => {
     mockListing = { status: 'ready', listing: { id: 'l1', photoPaths: ['listings/l1/0.jpg'] } };
-    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await renderScreen(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
     expect(screen.getByText('Real photos')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('photos-library'));
     await act(async () => undefined);
@@ -139,12 +153,36 @@ describe('PhotosScreen', () => {
     );
   });
 
-  it('explains a refused permission', async () => {
-    mockLibraryPermission.mockResolvedValue({ granted: false });
-    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
-    await fireEvent.press(screen.getByTestId('photos-library'));
+  it('adds from an empty square, by camera or gallery (#262)', async () => {
+    await renderScreen(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('photo-add-4'));
+    await fireEvent.press(screen.getByTestId('photo-add-library'));
+    await act(async () => undefined);
+    // The gallery needs no permission, and photos fill up from the first square.
+    expect(mockCameraPermission).not.toHaveBeenCalled();
+    expect(mockPutFile).toHaveBeenCalledWith(
+      'listings/l1/0.jpg',
+      'file:///prepared.jpg',
+      expect.anything(),
+    );
+    expect(screen.queryByTestId('photo-add-camera')).toBeNull();
+  });
+
+  it('explains a refused camera, and leads to the phone’s settings', async () => {
+    const settings = jest.spyOn(Linking, 'openSettings').mockResolvedValue();
+    mockCameraPermission.mockResolvedValue({ granted: false });
+    await renderScreen(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await fireEvent.press(screen.getByTestId('photo-add-0'));
+    await fireEvent.press(screen.getByTestId('photo-add-camera'));
     expect(screen.getByTestId('photos-error')).toBeTruthy();
-    expect(mockLibrary).not.toHaveBeenCalled();
+    expect(mockCamera).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('photos-settings'));
+    expect(settings).toHaveBeenCalled();
+    // Choosing from the gallery instead still works.
+    await fireEvent.press(screen.getByTestId('photos-library'));
+    await act(async () => undefined);
+    expect(screen.queryByTestId('photos-error')).toBeNull();
+    expect(mockLibrary).toHaveBeenCalled();
   });
 
   it('offers a retry when an upload fails', async () => {
@@ -155,7 +193,7 @@ describe('PhotosScreen', () => {
       canceled: false,
       assets: [{ uri: 'file:///a.jpg', width: 100, height: 100 }],
     });
-    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await renderScreen(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('photos-library'));
     await act(async () => undefined);
     expect(screen.getByTestId('photos-upload-failed')).toBeTruthy();
@@ -173,7 +211,7 @@ describe('PhotosScreen', () => {
     mockPutFile.mockImplementation(() =>
       Object.assign(Promise.reject(new Error('refused')), { on: jest.fn() }),
     );
-    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await renderScreen(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('photos-library'));
     await act(async () => undefined);
     await fireEvent.press(screen.getByTestId('photo-discard-0'));
@@ -184,7 +222,7 @@ describe('PhotosScreen', () => {
 
   it('waits for the upload before Done', async () => {
     mockPutFile.mockReturnValue(Object.assign(new Promise(() => undefined), { on: jest.fn() }));
-    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await renderScreen(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
     await fireEvent.press(screen.getByTestId('photos-library'));
     expect(screen.getByTestId('photos-uploading')).toBeTruthy();
     expect(screen.getByTestId('photos-done').props.accessibilityState).toMatchObject({
@@ -197,7 +235,7 @@ describe('PhotosScreen', () => {
     mockListing = { status: 'ready', listing: { id: 'l1', photoPaths: all } };
     const storage = jest.requireMock<{ deleteObject: jest.Mock }>('@react-native-firebase/storage');
     storage.deleteObject.mockResolvedValue(undefined);
-    await render(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
+    await renderScreen(<PhotosScreen listingId="l1" onDone={jest.fn()} />);
     expect(screen.getByTestId('photos-camera').props.accessibilityState).toMatchObject({
       disabled: true,
     });
@@ -209,7 +247,7 @@ describe('PhotosScreen', () => {
 
   it('finishes with Done', async () => {
     const onDone = jest.fn();
-    await render(<PhotosScreen listingId="l1" onDone={onDone} />);
+    await renderScreen(<PhotosScreen listingId="l1" onDone={onDone} />);
     await fireEvent.press(screen.getByTestId('photos-done'));
     expect(onDone).toHaveBeenCalled();
   });

@@ -46,7 +46,6 @@ jest.mock('expo-image-manipulator', () => ({
 jest.mock('expo-image-picker', () => ({
   CameraType: { front: 'front' },
   requestCameraPermissionsAsync: async () => ({ granted: mockGranted }),
-  requestMediaLibraryPermissionsAsync: async () => ({ granted: mockGranted }),
   launchImageLibraryAsync: (options: unknown) => mockLibrary(options),
   launchCameraAsync: (options: unknown) => mockCamera(options),
 }));
@@ -128,7 +127,7 @@ it('changes nothing when the camera is closed, not allowed, or the upload fails'
   await press('picture-camera');
   mockGranted = false;
   await press('picture-camera');
-  expect(screen.getByText(/needs access/)).toBeTruthy();
+  expect(screen.getByText(/allow WeLoot to use the camera/)).toBeTruthy();
   mockGranted = true;
   mockPutFile.mockRejectedValue(new Error('offline'));
   await press('picture-library');

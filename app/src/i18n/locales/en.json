@@ -588,12 +588,13 @@
       "done": "Done",
       "retry": "Retry upload",
       "remove": "Remove photo",
-      "permissionDenied": "WeLoot needs access to add photos. Allow it in your phone’s settings.",
+      "permissionDenied": "To take photos, allow WeLoot to use the camera in your phone’s settings.",
       "prepareFailed": "Couldn’t process that photo. Try another one.",
       "deleteFailed": "Couldn’t remove the photo. Try again.",
       "loadFailed": "Couldn’t load this listing.",
       "uploading": "Uploading…",
-      "uploadFailed": "A photo didn’t upload. Tap it to try again, or remove it."
+      "uploadFailed": "A photo didn’t upload. Tap it to try again, or remove it.",
+      "add": "Add a photo"
     },
     "status": {
       "draft": "Draft",
