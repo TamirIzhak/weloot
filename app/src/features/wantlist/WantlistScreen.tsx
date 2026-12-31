@@ -34,7 +34,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
   const router = useRouter();
   const toast = useToast();
   const state = useWantlist(uid);
-  const coverOf = useCovers(
+  const covers = useCovers(
     state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
   );
 
@@ -78,7 +78,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
         })}
       </Text>
       {state.items.map((item) => {
-        const cover = coverOf(item.igdbGameId);
+        const cover = covers[item.igdbGameId];
         return (
           <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
             <View className="flex-row items-center gap-3">

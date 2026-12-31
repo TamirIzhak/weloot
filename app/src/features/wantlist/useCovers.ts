@@ -1,37 +1,39 @@
 import { doc, getDoc, getFirestore } from '@react-native-firebase/firestore';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { create } from 'zustand';
 
 /** Covers read since the app opened, so each game is read once: null has none. */
-const known = new Map<number, string | null>();
+const useKnownCovers = create<{ covers: Readonly<Record<number, string | null>> }>(() => ({
+  covers: {},
+}));
 
-async function readCover(igdbGameId: number): Promise<void> {
+async function readCover(igdbGameId: number): Promise<[number, string | null] | null> {
   try {
-    const cover: unknown = (await getDoc(doc(getFirestore(), 'games', String(igdbGameId)))).data()
-      ?.coverImageId;
-    known.set(igdbGameId, typeof cover === 'string' ? cover : null);
+    const snapshot = await getDoc(doc(getFirestore(), 'games', String(igdbGameId)));
+    const cover: unknown = snapshot.data()?.coverImageId;
+    return [igdbGameId, typeof cover === 'string' ? cover : null];
   } catch {
     // Offline: asked again the next time the screen opens.
+    return null;
   }
 }
 
-/** The covers of these games, from the catalog. A game that isn't there yet, or has none, is missing. */
-export function useCovers(igdbGameIds: number[]): (igdbGameId: number) => string | undefined {
-  const [, setRead] = useState(0);
+/** The covers of these games by ID, from the catalog. A game not read yet, or without one, has none. */
+export function useCovers(igdbGameIds: number[]): Readonly<Record<number, string | null>> {
+  const covers = useKnownCovers((state) => state.covers);
   const ids = [...new Set(igdbGameIds)].sort((a, b) => a - b).join(',');
   useEffect(() => {
-    let left = false;
+    const { covers: read } = useKnownCovers.getState();
     const missing = ids
       .split(',')
       .filter(Boolean)
       .map(Number)
-      .filter((id) => !known.has(id));
+      .filter((id) => read[id] === undefined);
     if (missing.length === 0) return;
-    void Promise.all(missing.map(readCover)).then(() => {
-      if (!left) setRead((n) => n + 1);
+    void Promise.all(missing.map(readCover)).then((found) => {
+      const now = Object.fromEntries(found.filter((entry) => entry !== null));
+      useKnownCovers.setState((state) => ({ covers: { ...state.covers, ...now } }));
     });
-    return () => {
-      left = true;
-    };
   }, [ids]);
-  return (igdbGameId) => known.get(igdbGameId) ?? undefined;
+  return covers;
 }
