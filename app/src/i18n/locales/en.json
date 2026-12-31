@@ -85,9 +85,6 @@
     "search": "Which game are you looking for? e.g. Zelda",
     "consoles": "Console",
     "allConsoles": "All",
-    "waiting": {
-      "more": "And {{more}} more waiting for you"
-    },
     "swap": {
       "title": "The best swap for you",
       "yours": "Yours",
@@ -256,7 +253,7 @@
       "google": "Continue with Google",
       "facebook": "Continue with Facebook",
       "discord": "Continue with Discord",
-      "phone": "Continue with phone",
+      "phone": "Phone number",
       "notSetUp": "Not set up yet (development build).",
       "phoneNote": "We’ll also ask to verify your phone once, the first time you make an offer, send a message or post a game.",
       "or": "or"
@@ -357,7 +354,7 @@
       "subtitle": "We sort games by distance from here. It stays on this device and is rounded to about 1 km.",
       "cityLabel": "Or choose a city"
     },
-    "useCurrent": "Use my current location",
+    "useCurrent": "My location",
     "citySearch": {
       "placeholder": "Search for a city or town",
       "noResults": "No place found. Try another spelling."
@@ -1006,7 +1003,7 @@
       "title": "How was the swap with {{name}}?",
       "stars": "{{count}} stars",
       "comment": "A few words (optional)",
-      "send": "Send rating",
+      "send": "Send",
       "thanks": "Thanks for rating. It helps everyone trade safely."
     },
     "more": "More",

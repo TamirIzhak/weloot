@@ -1,4 +1,3 @@
-import { waitingKey } from '@/features/news/news';
 import type { Conversation } from '@/features/offers/offersApi';
 
 export const INBOX_GROUPS = ['needsAction', 'activeDeals', 'chats', 'completed'] as const;
@@ -70,14 +69,4 @@ export function groupConversations(
 /** Unread messages across all conversations (the Inbox tab badge). */
 export function totalUnread(conversations: readonly Conversation[], me: string): number {
   return conversations.reduce((sum, c) => sum + (c.unread[me] ?? 0), 0);
-}
-
-/** It waits for me, and I haven't opened it since it does: it gets a dot. */
-export function unnoticed(
-  conversation: Conversation,
-  me: string,
-  noticed: readonly string[] | undefined,
-): boolean {
-  const action = actionFor(conversation, me);
-  return action !== null && !noticed?.includes(waitingKey(conversation.id, action));
 }

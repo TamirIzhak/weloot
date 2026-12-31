@@ -5,11 +5,13 @@ Manual checks for the end-of-MVP QA round. Each merged issue adds its steps here
 Get sign-in codes from the Auth emulator: `curl http://127.0.0.1:9099/emulator/v1/projects/demo-weloot/verificationCodes`
 
 ## Foundation (#4–#7)
+
 - [ ] The app opens to Home without asking to sign in.
 - [ ] Profile → language switch: the app restarts and the whole layout mirrors (tab bar, text, icons); switching back works.
 - [ ] Tab bar hides when scrolling down a long list and comes back on any scroll up; it stays visible on short screens.
 
 ## Sign-in and profile setup (#8, #9)
+
 - [ ] As a guest, tap **+**: the sign-in sheet opens with "Sign in to list your game". Closing it returns to where you were.
 - [ ] Phone sign-in: invalid numbers are explained; a valid code signs in; a wrong code is explained and cleared; "Resend" unlocks after 30 s.
 - [ ] First sign-in shows profile setup:
@@ -23,8 +25,10 @@ Get sign-in codes from the Auth emulator: `curl http://127.0.0.1:9099/emulator/v
 - [ ] Profile shows the username; Sign out returns to guest mode.
 
 ## Social sign-in (#64)
+
 Needs `docs/OWNER-TODO.md` items 1–3 and a dev build made after them. Until then, development builds show each unset method as "not set up yet".
-- [ ] The sign-in sheet opens on the methods: Google, Facebook, Discord, phone. "Continue with phone" leads to the number; "Other ways to sign in" goes back.
+
+- [ ] The sign-in sheet opens on the methods: Google, Facebook, Discord, phone. "Phone number" leads to the number; "Other ways to sign in" goes back.
 - [ ] **Google:** pick an account → a first sign-in shows profile setup with name and email filled in; the original action continues afterwards.
 - [ ] **Facebook:** the Facebook app opens (without it, the browser), approve → back in the app (no "Unmatched route" screen) → profile setup prefilled.
 - [ ] **Discord:** the browser opens Discord, approve → back in the app → profile setup prefilled with the Discord name (and email when it's verified on Discord).
@@ -33,6 +37,7 @@ Needs `docs/OWNER-TODO.md` items 1–3 and a dev build made after them. Until th
 - [ ] Sign out, then sign in again with the same method: no profile setup the second time.
 
 ## One-time phone verification (#65)
+
 - [ ] Sign in with Google (or Facebook/Discord) and finish profile setup. Adding to the want list or an alert works without any phone step.
 - [ ] Tap **+** (or Offer / Ask a question once they exist): the sheet asks "Verify your phone"; after the SMS code the original action continues.
 - [ ] Do another trading action: no phone step again (also after closing and reopening the app).
@@ -40,18 +45,21 @@ Needs `docs/OWNER-TODO.md` items 1–3 and a dev build made after them. Until th
 - [ ] Sign in with phone only: trading actions never ask for the phone again.
 
 ## Browsing location and saved addresses (#66)
+
 Needs the dev build with the native modules (#63) for location.
+
 - [ ] Profile setup no longer asks for a city.
-- [ ] Home and Search show "Choose your area". Tap it → "Use my current location" → allow → the chip shows "Near: <your city>".
+- [ ] Home and Search show "Choose your area". Tap it → "My location" → allow → the chip shows "Near: <your city>".
 - [ ] Deny location permission → a message suggests choosing a city; searching "חיפה" or "haifa" and tapping it sets "Near: Haifa".
 - [ ] Close and reopen the app: the chip keeps the place (also as a guest).
 - [ ] Signed in: in the location picker, saved addresses appear under "Your addresses"; picking one shows its name on the chip.
-- [ ] Add an address (from the picker or later from the Add flow): "Use my current location" fills the street; "Others will see: <area>" appears; the first address is named Home by default.
+- [ ] Add an address (from the picker or later from the Add flow): "My location" fills the street; "Others will see: <area>" appears; the first address is named Home by default.
 - [ ] Type an address with its city → "Find this address" → the area preview appears. A made-up address shows "We couldn't find that address".
 - [ ] Edit an address (pencil): change its name, save; delete it.
 - [ ] Hebrew and English: all texts translated; the chip and lists mirror in RTL.
 
 ## Profile tab and Settings (#10)
+
 - [ ] Guest: Profile shows "Join WeLoot" and a Settings button; Settings has language, browsing location, support, legal and version, but no account section.
 - [ ] Signed in: Profile shows the username, "Member since <month year>", "No ratings yet" and 0 completed swaps; Wanted, My library and Alerts open.
 - [ ] Settings → Language: tap the other language → the app restarts mirrored (RTL ↔ LTR) and stays that way after reopening.
@@ -65,7 +73,9 @@ Needs the dev build with the native modules (#63) for location.
 - [ ] Sign out returns to the Profile tab as a guest.
 
 ## Delete account (#11)
+
 Needs the functions running (emulators) or deployed (OWNER-TODO 6).
+
 - [ ] Settings → Account → Delete account: the screen lists what's deleted; the button stays disabled until the box is ticked.
 - [ ] Delete → back on Home as a guest with "Your account was deleted".
 - [ ] Sign in again with the same method → a brand-new account (profile setup again); the old username can be taken.
@@ -73,14 +83,18 @@ Needs the functions running (emulators) or deployed (OWNER-TODO 6).
 - [ ] With no connection, Delete shows "Couldn't delete your account…" and nothing changes.
 
 ## Game catalog sync (#12)
+
 Needs the Twitch credentials (OWNER-TODO 4).
+
 - [ ] Emulator: trigger `catalogSyncNow?mode=full` (README "Game catalog"); it answers with counts (thousands of games) within a few minutes.
 - [ ] Emulator UI → Firestore → `games`: e.g. Elden Ring has title, cover image id, platforms (only PS4/PS5/Xbox), genres and similar game ids; no DLC or bundles appear.
 - [ ] Run it again without `mode=full`: it finishes fast with few or no writes.
 - [ ] Without the credentials, the trigger answers `notConfigured` (503).
 
 ## Game search (#13)
+
 Needs Algolia (OWNER-TODO 5) and a catalog sync (#12).
+
 - [ ] Search tab: typing "zelda" shows Zelda games with covers, years and platform chips within about a second.
 - [ ] Typos work: "eldn ring" still finds Elden Ring; Hebrew or Japanese alternative names find the game when IGDB has them.
 - [ ] Platform chips filter the results (tap again to clear); "Switch" only shows Switch games.
@@ -88,7 +102,9 @@ Needs Algolia (OWNER-TODO 5) and a catalog sync (#12).
 - [ ] Without the Algolia keys, the tab says game search isn't set up yet.
 
 ## Identify a game: barcode and search (#14)
+
 Needs the dev build with the camera (#63), the functions running, a catalog (#12) and Algolia (#13).
+
 - [ ] Tap **+** (signed in, phone verified): "Which game?" with Scan barcode / Search.
 - [ ] First time: the camera permission prompt; deny → "Allow camera" and "Search instead"; deny permanently → "Open settings".
 - [ ] Scan a game case: "Looking up the barcode…". An unknown barcode → "We don't know this barcode yet" → Search → pick the game → pick the console → Continue.
@@ -98,7 +114,9 @@ Needs the dev build with the camera (#63), the functions running, a catalog (#12
 - [ ] Leaving the + tab turns the camera off (no camera indicator).
 
 ## Location, details and publish (#16)
+
 Needs the functions running and at least one game in the catalog.
+
 - [ ] After choosing the game and console: "Your listing" shows the game, then "Where you swap from" with the first saved address pre-selected (or "Add an address" if none).
 - [ ] Publish stays disabled until a condition is chosen and Trade and/or Sale is on.
 - [ ] Sale: a price under ₪10 or over ₪1,000 is explained; letters can't be typed.
@@ -108,7 +126,9 @@ Needs the functions running and at least one game in the catalog.
 - [ ] Delete account (#11) afterwards: the listing's status becomes `removed`.
 
 ## Listing photos (#15)
+
 Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
+
 - [ ] After publishing, "Add photos" opens Photos. A listing can stay without photos ("Done").
 - [ ] Take a photo and choose several from the gallery: each shows a progress bar, then the photo; at most 6 (buttons disable at 6).
 - [ ] "Real photos" badge appears once a photo is stored; removing all photos removes it (Emulator UI: `hasPhotos`, `photoPaths`).
@@ -117,6 +137,7 @@ Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
 - [ ] Refuse gallery permission → a message explains it.
 
 ## Listed games in My library (#17)
+
 - [ ] The stash → My library: each listed game has its switch on, with "Listed: Trade or ₪…"; one in a deal says Reserved and has no switch. "Listing" opens its page; that page's "Manage this listing" comes back with it open.
 - [ ] The pencil opens the listing's own answers (not the game, console or address) and its photos; Save goes back with "Changes saved" and Undo. Not offered while it's in a deal.
 - [ ] The dots: Share (while listed), Swapped (trade listings), Sold (sale listings), Take it down.
@@ -125,7 +146,9 @@ Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
 - [ ] Take it down asks first; then the game is in the library as "Only you see it".
 
 ## Adaptive listing grid (#57)
+
 Dev build: Home → "Listing grid preview (dev)" (150 sample tiles; development only). Real feeds use it from #18/#22.
+
 - [ ] Starts at 2 per row. The toggle (list / grid / apps icons) switches 1 ↔ 2 ↔ 3.
 - [ ] Pinch out → bigger tiles (fewer per row); pinch in → more per row; one step per pinch.
 - [ ] After switching, the list stays near the same games (doesn't jump to the top).
@@ -135,7 +158,9 @@ Dev build: Home → "Listing grid preview (dev)" (150 sample tiles; development 
 - [ ] Hebrew: columns start from the right; TalkBack reads title, console, condition, price/trade and distance on every density.
 
 ## Search tab (#18)
+
 Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideally from a second account).
+
 - [ ] With nothing typed: recent searches (tap one to search again, × removes it, Clear empties the list), "Popular near you" games with real counts, and "See all listings near you".
 - [ ] Typing shows skeleton tiles, then results in the grid (1/2/3 toggle and pinch work); "Results: N" matches.
 - [ ] Your own listings never show; neither do listings of a user you blocked (once blocking exists, #38).
@@ -149,6 +174,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Hebrew: filters, chips and results read right to left; area names show in Hebrew.
 
 ## Game page and reporting (#19)
+
 - [ ] Search → tap a result: the game page opens with photos (swipe; "2/3" counter) or the cover, title, console, Real photos badge, Trade/price, condition, case, area with distance, listed date and the owner's notes.
 - [ ] Signed out, the page shows everything (nothing hidden for guests).
 - [ ] Owner card: username, ★ rating (or "No ratings yet"), completed trades, member since (month and year).
@@ -159,6 +185,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Hebrew: the page and the report screen read right to left; the username and numbers stay readable.
 
 ## Quick Match (#181)
+
 - [ ] Home → Quick Match: the first time it explains itself and asks for consoles; the info button shows that again and changes the consoles. Also from both lists in the stash, next to "Add a game"; not from the profile.
 - [ ] Swipe right → in Wanted; swipe left → gone for good; "Have it" → in My library. Undo takes the last one back.
 - [ ] In Hebrew, right is still "want" and the buttons are in the same places.
@@ -168,6 +195,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] My library: switching on a game that was never listed opens the listing form filled in; backing out leaves it off, and once published it's on. "Remove" asks first.
 
 ## Wanted, the want list (#20)
+
 - [ ] Search results: a sheriff's badge in the corner of each tile; tap → it's stamped gold and stays a badge; at the bottom the gold chest opens on "Added to Wanted", the cover drops in and it shuts with sparks. Tap again → asks before removing.
 - [ ] As a guest, the badge opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
 - [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
@@ -179,6 +207,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Hebrew: labels and hearts sit correctly in RTL.
 
 ## UX round 2 (#204)
+
 - [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end Quick Match and games to search for.
 - [ ] Search nonsense → one message, at most three "Did you mean" titles, then the other games.
 - [ ] Map: covers, no numbers; the chest's lid opens and shuts until the map is there. One game → its page; Back → the same place on the map. Several → listed below. Android's Back closes the map, not the app.
@@ -187,7 +216,8 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] After a swap both people see "Rate the swap" at the top of the inbox and on Home; it goes once rated.
 - [ ] + with games in the library: they come first, and a tap opens the form.
 
-## Pull down (#208)
+- [ ] Receive an offer: nothing on Home; the dot on Inbox stays until you answer.
+
 - [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "New near you" and the bargains are other games.
 - [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump. Rows still scroll sideways.
 - [ ] List a game on another phone, wait a minute, pull → it's first in "New near you".
@@ -195,14 +225,17 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Pull with no internet: the games are shuffled and no error shows.
 
 ## Red dots (#210, two phones)
+
 - [ ] First start after the update: no dots, except on Quick Match until it's opened once.
 - [ ] On another tab, get a new perfect match → a dot on Home, then on the best swap or its card; it goes when the game is opened.
 - [ ] A wanted game gets listed nearby → the same.
-- [ ] The other person says "We swapped", and the message was read → a dot on Inbox and on the row; both go once the chat was opened.
+- [ ] The other person says "We swapped", and the message was read → a dot on Inbox and on the row; both stay after reading it, and go once B answered.
 - [ ] Get rated → a dot on Profile, then on the rating; it's gone after leaving the profile, also after restarting the app.
 
 ## Matching (#21)
+
 Background only (Home shows matches with #22). Check in the Firestore console (`matches/{uid}/items/{otherUid}`), with two accounts A and B.
+
 - [ ] A wants Elden Ring (PS5); B lists Elden Ring PS5 → within seconds A has a match doc about B (`perfect: false`); B has none.
 - [ ] B also wants a game A lists (same console) → both docs say `perfect: true` with both listing IDs.
 - [ ] B pauses or closes the listing → A's doc goes (and B's turns one-way or goes).
@@ -210,7 +243,9 @@ Background only (Home shows matches with #22). Check in the Firestore console (`
 - [ ] A want list item for "any console" matches a listing on any console; a PS4 want doesn't match a PS5 listing.
 
 ## Home feed (#22, #155)
+
 Needs Algolia, and two accounts with listings and want lists for the matches.
+
 - [ ] Guest: the gold "Finished a game? Swap it" card, then New, Bargains up to ₪100 and By genre. No chest at the top, no matches.
 - [ ] The search box stays at the top while scrolling; tapping it opens Search with the keyboard up.
 - [ ] Choose a console: every part shows only its games, also after closing and reopening the app. A console with nothing offers "Show all consoles".
@@ -226,7 +261,9 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Hebrew: rows scroll from the right, the chest is on the left.
 
 ## Smart empty search (#48)
+
 Run the catalog sync once after this deploys (index settings changed: console counts).
+
 - [ ] Search a game nobody listed: "No one has <game> listed yet" with "Add to Wanted" (adds on the chosen console filter, or any).
 - [ ] Filter by a console where the game isn't listed but it is on another: "Listed on other consoles: PS4 · 3" → tapping switches the filter and shows them.
 - [ ] Similar games that are listed appear as cards (only real listings; none → the row is hidden).
@@ -236,7 +273,9 @@ Run the catalog sync once after this deploys (index settings changed: console co
 - [ ] Every empty search shows at least one action.
 
 ## Alerts and New for you (#49) — v0.4.0 (M3 complete)
+
 Pushes need the device registration from #27; until then alerts land in New for you only (check `pushed: false` in Firestore).
+
 - [ ] Empty search for a game → "Notify me when it's listed" → "We'll let you know ✓"; as a guest it asks you to sign in first (no phone step). Tap again turns it off.
 - [ ] Profile → Alerts lists it with its console and "Within N km" (or "Anywhere in Israel" without a location); Remove works. The note explains that want list games alert too and the push limits.
 - [ ] From a second account, list that game nearby → within seconds Home shows "New for you" with it (also for want list games within your radius). Tapping opens the game page.
@@ -246,10 +285,13 @@ Pushes need the device registration from #27; until then alerts land in New for 
 - [ ] Delete account → alerts and New for you are gone.
 
 ## Conversations, offers and deal model (#23)
+
 Server side only; checked through the screens in #24 (offer composer), #25 (chat) and #47 (deals). In the Firestore console after those: one `conversations/{listingId}_{uid}` per listing and interested user, offers under it with `pending` → `accepted`/`declined`/`withdrawn`/`superseded`/`expired`, and listings `reserved` when an offer is accepted.
 
 ## Offer composer and game-page openers (#24)
+
 Two accounts: A owns a listing, B browses it.
+
 - [ ] B (not signed in) on A's game page: "Offer" (primary) and "Ask a question". Each asks to sign in, then for the phone once, then continues.
 - [ ] Ask a question → type → Send → the chat opens (placeholder until #25); back on the game page the buttons became "Open chat".
 - [ ] Offer: A's game is preselected under "You get"; pick yours under "You give"; "List a game" runs the add flow and comes back with the new game selected.
@@ -259,7 +301,9 @@ Two accounts: A owns a listing, B browses it.
 - [ ] Hebrew: both pickers scroll from the right; labels and the amount field read correctly.
 
 ## Chat (#25)
+
 Two accounts A (owner) and B, after B made an offer or asked a question.
+
 - [ ] Messages appear live on both phones; mine on the end side in the accent colour, theirs on the start side. Opening the chat clears the unread count.
 - [ ] Offer cards: "Your offer" / "Offer from <name>", You give / You get with covers, the cash line ("+ ₪50 paid by you") and the note, a status badge.
 - [ ] The recipient of the latest pending offer sees Accept / Counter / Decline; the sender sees Withdraw; older offers have no buttons.
@@ -269,7 +313,9 @@ Two accounts A (owner) and B, after B made an offer or asked a question.
 - [ ] Hebrew: bubbles and offer cards mirror; the send arrow points left.
 
 ## Deals: Swapped, confirm, dispute, cancel (#47)
+
 Two accounts after an accepted offer.
+
 - [ ] Chat header: "Deal agreed: meet and swap" with what each side gives, plus Swapped and Cancel deal.
 - [ ] Cancel deal asks for a reason; then both games are back in search ("The deal was cancelled").
 - [ ] A taps Swapped → A's game closes at once; B sees "Did you swap … with A?" Yes / No. A sees "Waiting for B to confirm".
@@ -280,6 +326,7 @@ Two accounts after an accepted offer.
 - [ ] After 2 days with the deal still agreed: "Did the swap happen?" in the chat. Waiting for a confirmation: reminders after 1 and 3 days, and after 7 days "wasn't confirmed… doesn't count".
 
 ## Inbox (#26)
+
 - [ ] Inbox tab (signed in): groups "Needs action" (offers waiting for your answer, swaps to confirm), "Active deals", "Chats", "Completed"; empty groups are hidden.
 - [ ] Each row: the other person's username, the game (also after it's reserved or closed), a line (last message, or what's needed), and an unread count; tap opens the chat and the count clears.
 - [ ] The Inbox tab icon shows the total unread (99+ above 99) and updates live; TalkBack reads "Inbox, 3 unread".
@@ -287,7 +334,9 @@ Two accounts after an accepted offer.
 - [ ] Hebrew: rows and badges mirror.
 
 ## Push notifications (#27): v0.5.0 (M4 complete)
+
 Needs a new dev build only if messaging wasn't in the last one (it is, since #63). Two phones, A and B.
+
 - [ ] After B's first offer or question (or turning on an alert) the system asks to allow notifications; nothing is asked at launch.
 - [ ] A gets "New offer from B" / "B asked about <game>" / chat messages ("B: text"); several messages from one chat replace each other.
 - [ ] Tapping a push opens that chat (or, for an alert, the game page) from a closed app and from the background.
@@ -297,11 +346,13 @@ Needs a new dev build only if messaging wasn't in the last one (it is, since #63
 - [ ] Sign out on a phone → it stops getting that account's pushes.
 
 ## Ratings (#36)
+
 - [ ] After a completed swap the push says "Tap to rate them"; the chat shows "How was the swap with <name>?" with 5 stars and an optional comment; Send is off until a star is picked.
 - [ ] After sending: "Thanks for rating…"; the card doesn't come back. The other trader's profile and owner card show the new average (★ 4.5 (2 ratings)).
 - [ ] No rating card for cancelled, unconfirmed or disputed deals.
 
 ## Report and block (#37)
+
 - [ ] Chat → ⋯ → Report this person → reasons for a person (scam, offensive, spam, didn't show up, other) → sent; a report doc `reporter_user_<id>` appears.
 - [ ] Long-press the other person's message → Report message → reasons for a message → sent. Your own messages can't be reported.
 - [ ] Chat → ⋯ → Block → confirmation → "dana is blocked"; the message bar is replaced by "You blocked dana" with Unblock.
@@ -309,7 +360,9 @@ Needs a new dev build only if messaging wasn't in the last one (it is, since #63
 - [ ] Settings → Blocked users lists them with Unblock; unblocking brings listings back.
 
 ## Sharing (#50)
+
 Needs a new dev build (link config changed) and Hosting deployed (`npx firebase deploy --only hosting,functions -P dev`).
+
 - [ ] Game page → Share → the share sheet with "<game> (<console>) is up for grabs on WeLoot: https://…/l/<id>"; your own listing says "I'm offering…". My library → ⋯ → Share too.
 - [ ] Want list → Share my want list → "Looking for: …".
 - [ ] Open the link on a phone with the app: it goes straight to the game page (after OWNER-TODO §10; before that, the landing page's "Open in WeLoot").
@@ -317,20 +370,24 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 - [ ] Pause or close the listing → the link shows "This listing isn't available anymore".
 
 ## Rate limits (#38)
+
 - [ ] A brand-new account can start 15 conversations a day (config/limits.newAccountConversationsPerDay); the 16th shows "You're doing that a lot. Take a short break…". Accounts older than 7 days get 30.
 - [ ] Sending ~60 messages within 10 minutes, or 40 offers in an hour, hits the same message.
 
 ## Deleting an account with open deals (#101)
+
 - [ ] With two accounts, agree a deal, then delete one account: the other person sees the deal as cancelled and their game is listed again.
 - [ ] With a pending offer, delete either account: the offer shows as declined and leaves "Needs action" in the Inbox.
 - [ ] Sign-up: the terms line mentions a parent's permission for under-18s, in both languages.
 
 ## Branding
+
 - [ ] New build: the home-screen icon is the gold chest on red, also with Android's themed icons on.
 - [ ] Opening the app: chest on dark, then the chest with "WeLoot"; no color flash between them.
 - [ ] Gold buttons, chips, your own chat messages and the "+" have dark text and icons; everything is readable in both languages.
 - [ ] Titles show the storybook font in Hebrew and English, with nothing cut off at larger text sizes.
 
 ## Installable Android build
+
 - [ ] **Build Android app (cloud)** finishes on Expo, and the app installs and opens on a phone.
 - [ ] iPhone, once there is a build: the camera, photo and location permission texts are in the phone's language.

@@ -6,7 +6,6 @@ import { ActivityIndicator, View } from 'react-native';
 import { PLATFORMS } from '@weloot/shared';
 
 import {
-  Button,
   Card,
   Chip,
   CaseStrip,
@@ -14,6 +13,7 @@ import {
   ErrorState,
   GameIcon,
   Text,
+  IconButton,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { shareDomain, shareWantlist } from '@/features/share/share';
@@ -104,8 +104,9 @@ export function WantlistScreen({ uid }: { uid: string }) {
           </Card>
         );
       })}
-      <Button
-        variant="secondary"
+      <IconButton
+        sign="share"
+        className="self-center"
         label={t('share.wantlist')}
         onPress={() =>
           void shareWantlist(

@@ -45,8 +45,6 @@ import { useUserSettings } from '@/features/profile/settingsApi';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { setBlocked } from '@/features/safety/blockApi';
-import { actionFor } from '@/features/inbox/groups';
-import { useNews, waitingKey } from '@/features/news/news';
 import { currentLanguage, formatDate, formatTime, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -113,13 +111,6 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
 
   // Read here, so its notification goes too: also one that came while the app was closed.
   useEffect(() => clearNotifications(conversation.id), [conversation.id, unread]);
-
-  // Whatever waits for me here, I've seen it.
-  const action = actionFor(conversation, me);
-  const { ready: newsReady, noticeWaiting } = useNews();
-  useEffect(() => {
-    if (newsReady && action) noticeWaiting(me, waitingKey(conversation.id, action));
-  }, [newsReady, noticeWaiting, me, conversation.id, action]);
 
   const openComposer = (counter?: Offer) =>
     router.push({

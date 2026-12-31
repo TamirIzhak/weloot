@@ -1,5 +1,3 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, I18nManager, Pressable, View } from 'react-native';
@@ -7,7 +5,6 @@ import { FlatList, I18nManager, Pressable, View } from 'react-native';
 import { PLATFORMS } from '@weloot/shared';
 
 import { Dot, GameIcon, mediumIcon, Skeleton, Text, SwapIcon } from '@/components';
-import { coverUrl } from '@/features/catalog/igdbImages';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { CardPicture, CardPictures } from '@/features/listings/CardPictures';
@@ -285,49 +282,5 @@ export function Shelf({
       <Header title={title} onSeeAll={items ? onSeeAll : undefined} testID={testID} />
       {body}
     </View>
-  );
-}
-
-/** A gold line at the top of Home for what waits for the user. */
-export function GoldLine({
-  title,
-  body,
-  coverImageId,
-  onPress,
-  testID,
-}: {
-  title: string;
-  body: string;
-  coverImageId: string | undefined;
-  onPress: () => void;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      className="mx-4 flex-row items-center gap-3 rounded-card bg-primary px-3 py-2.5 active:bg-primary-pressed"
-      testID={testID}
-    >
-      <View className="h-12 w-9 items-center justify-center overflow-hidden rounded-[7px] bg-on-primary/15">
-        {coverImageId ? (
-          <Image
-            source={coverUrl(coverImageId, 'cover_small')}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-          />
-        ) : (
-          <Ionicons name="chatbubble-outline" size={20} color={colors['on-primary']} />
-        )}
-      </View>
-      <View className="flex-1">
-        <Text className="font-bold text-on-primary" numberOfLines={2}>
-          {title}
-        </Text>
-        <Text variant="caption" className="text-on-primary" numberOfLines={1}>
-          {body}
-        </Text>
-      </View>
-    </Pressable>
   );
 }

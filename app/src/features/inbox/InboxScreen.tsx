@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
 
 import { Dot, EmptyState, Text } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
-import { useNews } from '@/features/news/news';
 import { useMyConversations, type Conversation } from '@/features/offers/offersApi';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
@@ -13,7 +12,7 @@ import { currentLanguage, formatNumber } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
 
-import { actionFor, groupConversations, groupOf, unnoticed } from './groups';
+import { actionFor, groupConversations, groupOf } from './groups';
 
 /** Inbox (PRD §9-B4, #26): conversations grouped Needs action / Active deals / Chats / Completed, with unread counts. */
 export function InboxScreen({ me }: { me: string }) {
@@ -81,8 +80,6 @@ function Row({
   const unread = conversation.unread[me] ?? 0;
   const group = groupOf(conversation, me);
   const action = actionFor(conversation, me);
-  const noticed = useNews((s) => s.noticed[me]?.waiting);
-  const isNew = useNews((s) => s.ready) && unnoticed(conversation, me, noticed);
   const label = t('inbox.rowLabel', {
     name,
     game: conversation.listingTitle ?? t('inbox.aGame'),
@@ -95,7 +92,7 @@ function Row({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={isNew ? t('common.isNew', { label }) : label}
+      accessibilityLabel={action ? t('common.isNew', { label }) : label}
       onPress={onPress}
       className="flex-row items-center gap-3 px-4 py-3 active:bg-surface"
       testID={`inbox-row-${conversation.id}`}
@@ -134,7 +131,7 @@ function Row({
             {formatNumber(unread, language)}
           </Text>
         </View>
-      ) : isNew ? (
+      ) : action ? (
         <Dot testID={`inbox-new-${conversation.id}`} />
       ) : null}
     </Pressable>
