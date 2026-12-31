@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { dealt, PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
 
-import { Button, Card, Chip, Dot, GameIcon, Skeleton, Text } from '@/components';
+import { Button, Card, Chip, Dot, Skeleton, Text, SwapIcon } from '@/components';
 import {
   markOpened,
   markSeen,
@@ -382,7 +382,7 @@ function BestSwap({
             coverImageId={tile.mine.coverImageId}
           />
           <View className="self-center">
-            <GameIcon name="swap" size={42} />
+            <SwapIcon size={42} />
           </View>
           <SwapSide
             title={t('home.swap.theirs', { name: isolate(name) })}

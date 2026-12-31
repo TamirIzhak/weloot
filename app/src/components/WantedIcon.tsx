@@ -18,7 +18,8 @@ export function WantedIcon({
   return (
     <Image
       source={filled ? FILLED : OUTLINE}
-      tintColor={color}
+      // Filled, it has its own colours: gold with the logo's wine W (scripts/signs.js).
+      tintColor={filled ? undefined : color}
       style={{ width: size, height: size }}
       accessible={false}
     />
