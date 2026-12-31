@@ -106,7 +106,8 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const own = auth.status === 'signedIn' && auth.user.uid === listing.userId;
   const want = useWantToggle();
   const details = useGameDetails(listing.igdbGameId);
-  const wanted = want.isWanted(listing.igdbGameId, listing.platform);
+  const marked = want.isMarked(listing);
+  const gameWanted = !own && !marked && want.isWanted(listing.igdbGameId, listing.platform);
   const others = alsoPlaysOn(listing);
   const viewer = auth.status === 'signedIn' && !own ? auth.user.uid : undefined;
   const match = useSwapMatch(viewer, listing.userId);
@@ -134,16 +135,10 @@ function ListingDetail({ listing }: { listing: Listing }) {
               {own ? null : (
                 <WantButton
                   labelled
-                  wanted={wanted}
+                  wanted={marked}
+                  ask={want.isLastMark(listing)}
                   title={listing.gameTitle}
-                  onPress={() =>
-                    want.toggle({
-                      igdbGameId: listing.igdbGameId,
-                      platform: listing.platform,
-                      gameTitle: listing.gameTitle,
-                      coverImageId: listing.coverImageId,
-                    })
-                  }
+                  onPress={() => want.toggleOffer(listing)}
                   testID="listing-want"
                 />
               )}
@@ -165,6 +160,11 @@ function ListingDetail({ listing }: { listing: Listing }) {
                 <Badge tone="warning" label={t(`listings.status.${listing.status}`)} />
               ) : null}
             </View>
+            {gameWanted ? (
+              <Text variant="caption" tone="secondary" testID="listing-game-wanted">
+                {t('wantlist.gameWanted')}
+              </Text>
+            ) : null}
             <View className="gap-1" testID="listing-offer">
               {price ? (
                 <Text variant="title" tone="accent">

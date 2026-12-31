@@ -85,9 +85,15 @@ service cloud.firestore {
         return get(/databases/$(database)/documents/games/$(string(d.igdbGameId))).data;
       }
 
+      // The offers tapped for this game: only shown back to the owner.
+      function marksFit(d) {
+        return !('listingIds' in d) || (d.listingIds is list && d.listingIds.size() <= 20);
+      }
+
       function isWant(d) {
         return d.keys().hasAll(['igdbGameId', 'gameTitle', 'createdAt'])
-          && d.keys().hasOnly(['igdbGameId', 'platform', 'gameTitle', 'createdAt'])
+          && d.keys().hasOnly(['igdbGameId', 'platform', 'gameTitle', 'listingIds', 'createdAt'])
+          && marksFit(d)
           && d.igdbGameId is int && d.igdbGameId > 0
           && ((!('platform' in d) && itemId == string(d.igdbGameId) + '_any')
             || ('platform' in d && itemId == string(d.igdbGameId) + '_' + d.platform
@@ -98,6 +104,9 @@ service cloud.firestore {
 
       allow read: if signedInAs(uid);
       allow create, update: if signedInAs(uid) && isWant(request.resource.data);
+      allow update: if signedInAs(uid)
+        && request.resource.data.diff(resource.data).affectedKeys() == ['listingIds'].toSet()
+        && marksFit(request.resource.data);
       allow delete: if signedInAs(uid);
     }
 

@@ -104,7 +104,7 @@ Phase 2 adds Tranzila (payments) and DONE (lockers); see Appendix A.
 | Radius                           | cards, buttons and choices 14                       |                                                                     |
 | Spacing                          | 4-pt scale                                          |                                                                     |
 
-**Look: the loot inventory** (owner decision, 2026-12-30, from mockups). Listings are item slots in a game's inventory: a frame around the cover, then price, console, condition and distance in words. No colored pills: covers bring the color, gold is the only accent. A Wanted poster (outline / gold) puts a game on Wanted, instead of a heart: in the card's corner, not in line with the price (#242).
+**Look: the loot inventory** (owner decision, 2026-12-30, from mockups). Listings are item slots in a game's inventory: a frame around the cover, then price, console, condition and distance in words. No colored pills: covers bring the color, gold is the only accent. A Wanted poster (outline / gold) puts a game on Wanted, instead of a heart: in the card's corner, not in line with the price (#242). It fills only on the offer that was tapped, not on other copies of the game (owner, 2026-12-31, #260); the game goes on Wanted either way. A card that stands for several copies (Home) shows the game.
 
 Text contrast must meet WCAG AA (4.5:1) against `bg`/`surface`.
 

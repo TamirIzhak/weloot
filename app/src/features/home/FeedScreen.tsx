@@ -13,8 +13,7 @@ import { useDeal } from '@/features/refresh/useDeal';
 import { usePull, type Pull } from '@/features/refresh/usePull';
 import { toTile } from '@/features/search/searchFilters';
 import { distanceBand, LISTINGS_PER_PAGE } from '@/features/search/useListingSearch';
-import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { WantButton } from '@/features/wantlist/WantButton';
+import { useWantButton } from '@/features/wantlist/useWantButton';
 import { currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -52,7 +51,7 @@ function Grid({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const want = useWantToggle();
+  const wantButton = useWantButton();
   if (items.length === 0) {
     return (
       <EmptyState
@@ -72,20 +71,7 @@ function Grid({
       <ListingGrid
         items={items}
         onPressItem={(item) => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}
-        renderAccessory={(item) => (
-          <WantButton
-            wanted={want.isWanted(item.igdbGameId, item.platform)}
-            title={item.gameTitle}
-            onPress={() =>
-              want.toggle({
-                igdbGameId: item.igdbGameId,
-                platform: item.platform,
-                gameTitle: item.gameTitle,
-                coverImageId: item.coverImageId,
-              })
-            }
-          />
-        )}
+        renderAccessory={wantButton}
         onEndReached={onEndReached}
         {...(pull ? { pull, onScroll: pull.onScroll } : {})}
         ListFooterComponent={footer}

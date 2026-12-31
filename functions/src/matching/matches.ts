@@ -217,6 +217,10 @@ export async function matchOnListingWrite(
   return recomputeAll(db, owner, wanters);
 }
 
+/** A want without its marked offers (#260): marking one more changes nothing for matching. */
+const wantToMatch = (want: unknown) =>
+  JSON.stringify(want && { ...(want as object), listingIds: undefined });
+
 /**
  * A want list item was added or removed: recompute the user's pairs with everyone who has that game. `onPerfect`
  * hears about each of them who now has a perfect match with this user. (A new listing already reaches the people who
@@ -234,7 +238,7 @@ export async function matchOnWantWrite(
     const id = (data as { igdbGameId?: unknown } | undefined)?.igdbGameId;
     if (typeof id === 'number') games.add(id);
   }
-  if (JSON.stringify(before) === JSON.stringify(after)) return 0;
+  if (wantToMatch(before) === wantToMatch(after)) return 0;
   const owners: string[] = [];
   for (const game of games) owners.push(...(await ownersOf(db, game)));
   return recomputeAll(db, uid, owners, onPerfect);

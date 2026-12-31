@@ -60,10 +60,14 @@ jest.mock('@react-native-firebase/analytics', () => ({
 }));
 const mockToggleWant = jest.fn();
 let mockWanted = new Set<string>();
+let mockMarked = new Set<string>();
 jest.mock('@/features/wantlist/useWantToggle', () => ({
   useWantToggle: () => ({
     isWanted: (id: number, platform?: string) => mockWanted.has(`${id}_${platform ?? 'any'}`),
     toggle: (...args: unknown[]) => mockToggleWant(...args),
+    isMarked: (o: { id: string }) => mockMarked.has(o.id),
+    isLastMark: () => true,
+    toggleOffer: (...args: unknown[]) => mockToggleWant(...args),
   }),
 }));
 const mockNotifyToggle = jest.fn();
@@ -175,6 +179,7 @@ async function type(text: string) {
 beforeEach(() => {
   jest.clearAllMocks();
   mockWanted = new Set();
+  mockMarked = new Set();
   mockNotifying = new Set();
   jest.useFakeTimers();
   mockConfigured = true;
@@ -309,19 +314,16 @@ describe('Search tab', () => {
   });
 
   it('opens a result, and toggles it on the want list from its heart', async () => {
-    mockWanted = new Set(['119133_ps5']);
+    mockMarked = new Set(['l1']);
     await render(<ListingSearchScreen />);
     await type('elden');
     expect(screen.getByLabelText('Remove Elden Ring from Wanted')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-l1'));
     expect(mockToggleWant).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));
-    expect(mockToggleWant).toHaveBeenCalledWith({
-      igdbGameId: 119133,
-      platform: 'ps5',
-      gameTitle: 'Elden Ring',
-      coverImageId: 'co4jni',
-    });
+    expect(mockToggleWant).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'l1', igdbGameId: 119133, platform: 'ps5' }),
+    );
     await fireEvent.press(screen.getByTestId('listing-tile-l1'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });
   });

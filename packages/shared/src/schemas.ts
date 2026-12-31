@@ -357,6 +357,9 @@ export const listingSchema = z.object({
 });
 export type ListingDoc = z.infer<typeof listingSchema>;
 
+/** Most offers marked for one wanted game; then the oldest mark goes. */
+export const MAX_MARKED_OFFERS = 20;
+
 /**
  * `wantlist/{uid}/items/{wantKey}` (PRD W3): a catalog game the user wants, on one console (older consoles' copies
  * that play on it included) or any (no `platform`).
@@ -366,6 +369,8 @@ export const wantlistItemSchema = z.object({
   igdbGameId: z.number().int().positive(),
   platform: platform.optional(),
   gameTitle: z.string().min(1).max(200),
+  /** The offers the user tapped for this game (#260): only these show as marked. Matching ignores them. */
+  listingIds: z.array(z.string()).max(MAX_MARKED_OFFERS).optional(),
   createdAt: timestampSchema,
 });
 export type WantlistItem = z.infer<typeof wantlistItemSchema>;
