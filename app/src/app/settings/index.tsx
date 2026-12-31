@@ -14,7 +14,7 @@ import {
   type UserSettings,
 } from '@weloot/shared';
 
-import { Button, Chip, StepSlider, useToast } from '@/components';
+import { Button, Chip, StepSlider, useSave, useToast } from '@/components';
 import { canUseTestSignIn, isTestSignInOn, setTestSignIn } from '@/features/auth/testSignIn';
 import { useAuth, type AuthState } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
@@ -138,6 +138,7 @@ function PreferencesSection({ uid, settings }: { uid?: string; settings: UserSet
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
+  const save = useSave();
   const language = currentLanguage();
   const browsing = useBrowsingLocation((s) => s.location);
   const vibrates = useFeel((s) => s.on);
@@ -159,9 +160,7 @@ function PreferencesSection({ uid, settings }: { uid?: string; settings: UserSet
 
   const changeRadius = (km: number) => {
     if (!uid) return;
-    updateSettings(uid, { searchRadiusKm: km }).catch(() =>
-      toast.show(t('settings.errors.saveFailed'), 'error'),
-    );
+    save(() => updateSettings(uid, { searchRadiusKm: km }), t('settings.errors.saveFailed'));
   };
 
   return (
@@ -234,7 +233,7 @@ const NOTIFICATION_ICONS = {
 /** Settings → Notifications (PRD §9-D, #27): which pushes to get; each kind is on unless switched off. */
 function NotificationsSection({ uid, settings }: { uid: string; settings: UserSettings }) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const save = useSave();
   return (
     <SettingsSection title={t('settings.notifications.title')} testID="settings-notifications">
       {NOTIFICATION_KINDS.map((kind, i) => (
@@ -247,9 +246,13 @@ function NotificationsSection({ uid, settings }: { uid: string; settings: UserSe
             <Switch
               value={wantsNotification(settings.notificationPrefs, kind)}
               onValueChange={(on) =>
-                updateSettings(uid, {
-                  notificationPrefs: { ...settings.notificationPrefs, [kind]: on },
-                }).catch(() => toast.show(t('settings.errors.saveFailed'), 'error'))
+                save(
+                  () =>
+                    updateSettings(uid, {
+                      notificationPrefs: { ...settings.notificationPrefs, [kind]: on },
+                    }),
+                  t('settings.errors.saveFailed'),
+                )
               }
               trackColor={{ true: colors.primary, false: colors.border }}
               thumbColor={colors['text-primary']}
@@ -265,7 +268,7 @@ function NotificationsSection({ uid, settings }: { uid: string; settings: UserSe
 
 function EmailSection({ uid, settings }: { uid: string; settings: UserSettings }) {
   const { t } = useTranslation();
-  const toast = useToast();
+  const save = useSave();
   return (
     <SettingsSection title={t('settings.email.title')}>
       <SettingsRow
@@ -277,8 +280,9 @@ function EmailSection({ uid, settings }: { uid: string; settings: UserSettings }
           <Switch
             value={settings.marketingOptIn}
             onValueChange={(on) =>
-              updateSettings(uid, { marketingOptIn: on }).catch(() =>
-                toast.show(t('settings.errors.saveFailed'), 'error'),
+              save(
+                () => updateSettings(uid, { marketingOptIn: on }),
+                t('settings.errors.saveFailed'),
               )
             }
             trackColor={{ true: colors.primary, false: colors.border }}

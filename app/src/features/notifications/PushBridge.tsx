@@ -37,7 +37,8 @@ export function PushBridge() {
         (message) => {
           const title = message.notification?.title;
           const body = message.notification?.body;
-          if (title || body) toast.show([title, body].filter(Boolean).join(': '), 'info');
+          if (title && body) toast.show(body, 'info', { title });
+          else if (title || body) toast.show(title ?? body ?? '');
         },
       ),
     [router, toast],

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import MySection from '@/app/me/[section]';
 
 const mockSetParams = jest.fn();
+const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 let mockOptions: { title?: string; headerTitle?: () => ReactNode } = {};
 jest.mock('expo-router', () => ({
@@ -15,7 +16,7 @@ jest.mock('expo-router', () => ({
     },
   },
   useLocalSearchParams: () => mockParams,
-  useRouter: () => ({ setParams: mockSetParams }),
+  useRouter: () => ({ setParams: mockSetParams, push: mockPush }),
 }));
 jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ status: 'signedIn', user: { uid: 'me' } }),
@@ -32,11 +33,31 @@ jest.mock('@/features/wantlist/WantlistScreen', () => ({
   WantlistScreen: () => mockList('wanted list'),
 }));
 
+jest.mock('@/features/library/useStashCounts', () => ({
+  useStashCounts: () => ({ library: 4, wantlist: null }),
+}));
+jest.mock('@/navigation/TabBar', () => ({
+  StashBar: () => mockList('bar'),
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
 describe('the stash', () => {
   it('has both lists as tabs, under the chest', async () => {
     mockParams = { section: 'wantlist' };
     await render(<MySection />);
     expect(screen.getByText('wanted list')).toBeTruthy();
+    expect(screen.getByText('bar')).toBeTruthy();
+    // The plus adds to the list on screen.
+    await fireEvent.press(screen.getByTestId('stash-add'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/add',
+      params: { to: 'wantlist', from: 'stash' },
+    });
+    // How many, once it's known.
+    expect(screen.getByText('My library · 4')).toBeTruthy();
+    expect(screen.getByText('Wanted')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('games-tab-library'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'library' });
     // The navigator calls this on its own, outside the page: a component with hooks there crashed.

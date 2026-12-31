@@ -1,10 +1,9 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
-import { MAX_WANTLIST_ITEMS, PLATFORMS } from '@weloot/shared';
+import { PLATFORMS } from '@weloot/shared';
 
 import {
   Button,
@@ -15,13 +14,9 @@ import {
   ErrorState,
   GameIcon,
   Text,
-  useToast,
 } from '@/components';
-import { PickGame } from '@/features/catalog/PickGame';
 import { coverUrl } from '@/features/catalog/igdbImages';
-import { StashActions } from '@/features/library/StashActions';
 import { shareDomain, shareWantlist } from '@/features/share/share';
-import { formatNumber, currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { CopiesLine } from './CopiesLine';
@@ -29,9 +24,7 @@ import { useCovers } from './useCovers';
 import { useWantedCopies } from './useWantedCopies';
 import { useWantToggle } from './useWantToggle';
 import { WantButton } from './WantButton';
-import { useStill } from '@/features/home/still';
-
-import { removeWant, useWantlist } from './wantlistApi';
+import { useWantlist } from './wantlistApi';
 
 /**
  * The stash → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
@@ -40,10 +33,8 @@ import { removeWant, useWantlist } from './wantlistApi';
 export function WantlistScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const toast = useToast();
   const state = useWantlist(uid);
   const want = useWantToggle();
-  const [searching, setSearching] = useState(false);
   const covers = useCovers(
     state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
   );
@@ -51,53 +42,27 @@ export function WantlistScreen({ uid }: { uid: string }) {
 
   if (state.status === 'loading') return <ActivityIndicator color={colors.primary} />;
   if (state.status === 'error') return <ErrorState title={t('wantlist.loadFailed')} />;
-  const adder = (
-    <PickGame
-      visible={searching}
-      title={t('wantlist.which')}
-      orAny
-      onPick={(game, platform) => {
-        const igdbGameId = Number(game.objectID);
-        if (want.isWanted(igdbGameId, platform))
-          toast.show(t('wantlist.already', { title: game.title }));
-        else
-          want.toggle({
-            igdbGameId,
-            gameTitle: game.title,
-            coverImageId: game.coverImageId,
-            ...(platform ? { platform } : {}),
-          });
-      }}
-      onClose={() => setSearching(false)}
-      testID="want-new"
-    />
-  );
   if (state.items.length === 0) {
     return (
       <>
         <EmptyState
           title={t('wantlist.emptyTitle')}
-          body={t('wantlist.emptyBody')}
-          primaryAction={{ label: t('library.add'), onPress: () => setSearching(true) }}
+          primaryAction={{
+            label: t('library.add'),
+            onPress: () =>
+              router.push({ pathname: '/add', params: { to: 'wantlist', from: 'stash' } }),
+          }}
           secondaryAction={{
             label: t('quickMatch.title'),
             onPress: () => router.push('/quick-match'),
           }}
           testID="wantlist-empty"
         />
-        {adder}
       </>
     );
   }
   return (
     <View className="gap-3" testID="wantlist">
-      <StashActions onAdd={() => setSearching(true)} addTestID="want-add" />
-      <Text variant="caption" tone="muted">
-        {t('wantlist.count', {
-          count: formatNumber(state.items.length, currentLanguage()),
-          max: formatNumber(MAX_WANTLIST_ITEMS, currentLanguage()),
-        })}
-      </Text>
       {state.items.map((item) => {
         const cover = covers[item.igdbGameId];
         return (
@@ -131,12 +96,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
                 <WantButton
                   wanted
                   title={item.gameTitle}
-                  onPress={() => {
-                    useStill.getState().hold();
-                    removeWant(uid, item.id).catch(() =>
-                      toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                    );
-                  }}
+                  onPress={() => want.remove(uid, item)}
                   testID={`want-remove-${item.id}`}
                 />
               </View>
@@ -163,7 +123,6 @@ export function WantlistScreen({ uid }: { uid: string }) {
         }
         testID="wantlist-share"
       />
-      {adder}
     </View>
   );
 }

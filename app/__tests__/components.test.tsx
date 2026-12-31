@@ -179,26 +179,54 @@ describe('Toast', () => {
     jest.useRealTimers();
   });
 
-  function ShowButton() {
+  type Show = Parameters<ReturnType<typeof useToast>['show']>;
+  function ShowButton({ args = ['Offer sent', 'success'] }: { args?: Show }) {
     const toast = useToast();
-    return <Button label="Show" onPress={() => toast.show('Offer sent', 'success', 1000)} />;
+    return <Button label="Show" onPress={() => toast.show(...args)} />;
   }
-
-  it('shows a message and hides it after the duration', async () => {
+  const open = async (...args: Show) => {
     jest.useFakeTimers();
     await render(
       <SafeAreaProvider initialMetrics={SAFE_AREA}>
         <ToastProvider>
-          <ShowButton />
+          <ShowButton args={args} />
         </ToastProvider>
       </SafeAreaProvider>,
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Show' }));
+  };
+  const wait = (ms: number) => act(async () => jest.advanceTimersByTime(ms));
+
+  it('stays seven seconds, with no button when there is nothing to take back', async () => {
+    await open('Offer sent', 'success');
+    expect(screen.queryByTestId('toast-action')).toBeNull();
+    await wait(6900);
     expect(screen.getByText('Offer sent')).toBeTruthy();
-    await act(async () => {
-      jest.advanceTimersByTime(1100);
-    });
+    await wait(200);
     expect(screen.queryByText('Offer sent')).toBeNull();
+  });
+
+  it('takes back what was done, once', async () => {
+    const undo = jest.fn();
+    await open('Added', 'success', { title: 'Astro Bot', undo });
+    expect(screen.getByText('Astro Bot')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Added')).toBeNull();
+  });
+
+  it('keeps a failure until it is dealt with: again when that can help, or only closed', async () => {
+    const retry = jest.fn();
+    await open('Not saved', 'error', { retry });
+    await wait(60_000);
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Not saved')).toBeNull();
+    await screen.unmount();
+    await open('The list is full', 'error');
+    await wait(60_000);
+    await fireEvent.press(screen.getByRole('button', { name: 'Got it' }));
+    expect(screen.queryByText('The list is full')).toBeNull();
   });
 
   it('throws a clear error outside the provider', async () => {

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
-import { libraryKey, PLATFORMS, type GameRecord, type PlatformKey } from '@weloot/shared';
+import { libraryKey, PLATFORMS } from '@weloot/shared';
 
 import {
   ActionSheet,
@@ -14,21 +14,20 @@ import {
   EmptyState,
   ErrorState,
   Text,
-  useToast,
+  useSave,
 } from '@/components';
-import { PickGame } from '@/features/catalog/PickGame';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { isLive, MyListing } from '@/features/listings/MyListing';
 import { useMyListings } from '@/features/listings/myListings';
 import { useNews, waitingKey } from '@/features/news/news';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { removeWant, type Want } from '@/features/wantlist/wantlistApi';
+import { removeWant } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
-import { addOwned, removeOwned, useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
+import { useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
 import { ListedSwitch } from './ListedSwitch';
-import { StashActions } from './StashActions';
+import { useOwned } from './useOwned';
 
 const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.id}`);
 
@@ -39,14 +38,11 @@ const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.
 export function LibraryScreen({ uid, managing }: { uid: string; managing?: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const toast = useToast();
+  const save = useSave();
   const library = useLibrary(uid);
   const mine = useMyListings(uid);
   const offer = useOfferOwned();
-  const [removing, setRemoving] = useState<OwnedGame | null>(null);
-  const [searching, setSearching] = useState(false);
-  /** It arrived, and is still wanted: the wish. */
-  const [added, setAdded] = useState<Want | null>(null);
+  const owned = useOwned(uid);
   const [showClosed, setShowClosed] = useState(false);
   const { wishFor } = useWantToggle();
   const ready = useNews((s) => s.ready);
@@ -70,66 +66,33 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
       !asked?.includes(gotKey(game)) &&
       wishFor(game.igdbGameId, game.platform),
   );
-  const got = added ?? (arrived && wishFor(arrived.igdbGameId, arrived.platform)) ?? null;
+  const got = arrived && wishFor(arrived.igdbGameId, arrived.platform);
   const closeGot = () => {
-    if (added) setAdded(null);
-    else if (arrived) noticeWaiting(uid, gotKey(arrived));
+    if (arrived) noticeWaiting(uid, gotKey(arrived));
   };
-  const add = (game: GameRecord, platform: PlatformKey | undefined) => {
-    if (!platform) return;
-    const igdbGameId = Number(game.objectID);
-    // One that's there keeps its place.
-    const key = libraryKey(igdbGameId, platform);
-    if (listed.has(key) || library.games.some((owned) => owned.id === key)) {
-      toast.show(t('library.already', { title: game.title }));
-      return;
-    }
-    addOwned(uid, {
-      igdbGameId,
-      platform,
-      gameTitle: game.title,
-      coverImageId: game.coverImageId,
-    }).then(
-      () => {
-        const wish = wishFor(igdbGameId, platform);
-        if (wish) setAdded(wish);
-        else toast.show(t('quickMatch.said.have', { title: game.title }), 'success');
-      },
-      () => toast.show(t('library.saveFailed'), 'error'),
-    );
-  };
-  const adder = (
-    <>
-      <PickGame
-        visible={searching}
-        title={t('library.which')}
-        onPick={add}
-        onClose={() => setSearching(false)}
-        testID="owned"
-      />
-      <ActionSheet
-        sheet={
-          got && {
-            title: t('library.got', { title: isolate(got.gameTitle) }),
-            body: t('library.gotBody'),
-            cancel: t('library.gotKeep'),
-            actions: [
-              {
-                label: t('library.gotRemove'),
-                icon: 'checkmark-circle-outline',
-                onPress: () => {
-                  removeWant(uid, got.id).catch(() =>
-                    toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                  );
+  const arrivedAsk = (
+    <ActionSheet
+      sheet={
+        got
+          ? {
+              title: t('library.got', { title: isolate(got.gameTitle) }),
+              body: t('library.gotBody'),
+              cancel: t('library.gotKeep'),
+              actions: [
+                {
+                  label: t('library.gotRemove'),
+                  icon: 'checkmark-circle-outline',
+                  onPress: () => {
+                    save(() => removeWant(uid, got.id), t('wantlist.errors.saveFailed'));
+                  },
+                  testID: 'got-remove-want',
                 },
-                testID: 'got-remove-want',
-              },
-            ],
-          }
-        }
-        onClose={closeGot}
-      />
-    </>
+              ],
+            }
+          : null
+      }
+      onClose={closeGot}
+    />
   );
   const history =
     closed.length > 0 ? (
@@ -148,8 +111,11 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
       <>
         <EmptyState
           title={t('library.emptyTitle')}
-          body={t('library.emptyBody')}
-          primaryAction={{ label: t('library.add'), onPress: () => setSearching(true) }}
+          primaryAction={{
+            label: t('library.add'),
+            onPress: () =>
+              router.push({ pathname: '/add', params: { to: 'library', from: 'stash' } }),
+          }}
           secondaryAction={{
             label: t('quickMatch.title'),
             onPress: () => router.push('/quick-match'),
@@ -157,13 +123,12 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
           testID="library-empty"
         />
         {history}
-        {adder}
+        {arrivedAsk}
       </>
     );
   }
   return (
     <View className="gap-3" testID="library">
-      <StashActions onAdd={() => setSearching(true)} addTestID="owned-add" />
       {live.map((listing) => (
         <MyListing key={listing.id} listing={listing} managing={listing.id === managing} />
       ))}
@@ -184,7 +149,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
               <Text className="font-medium" numberOfLines={2}>
                 {game.gameTitle}
               </Text>
-              {/* Listing it takes its condition and area: the form opens, and the switch turns on once it's published. */}
+              {/* Asks how to list it; the switch turns on once it's published. */}
               <ListedSwitch
                 title={game.gameTitle}
                 on={false}
@@ -196,7 +161,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
               <Button
                 variant="secondary"
                 label={t('library.remove')}
-                onPress={() => setRemoving(game)}
+                onPress={() => owned.remove(game)}
                 testID={`owned-remove-${game.id}`}
               />
             </View>
@@ -204,29 +169,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
         </Card>
       ))}
       {history}
-      {adder}
-      {removing ? (
-        <ActionSheet
-          sheet={{
-            title: t('library.removeAsk', { title: isolate(removing.gameTitle) }),
-            body: t('library.removeHint'),
-            actions: [
-              {
-                label: t('library.remove'),
-                icon: 'trash-outline',
-                danger: true,
-                onPress: () => {
-                  removeOwned(uid, removing.id).catch(() =>
-                    toast.show(t('library.saveFailed'), 'error'),
-                  );
-                },
-                testID: 'owned-remove-confirm',
-              },
-            ],
-          }}
-          onClose={() => setRemoving(null)}
-        />
-      ) : null}
+      {arrivedAsk}
     </View>
   );
 }

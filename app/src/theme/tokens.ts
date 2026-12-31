@@ -21,6 +21,10 @@ export type ColorToken =
   | 'success'
   | 'warning'
   | 'danger'
+  | 'header'
+  | 'header-deep'
+  | 'notice'
+  | 'on-notice'
   | 'on-primary'
   | 'on-accent';
 

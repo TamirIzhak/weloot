@@ -1,14 +1,15 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
+import { useRouter } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { cn, Dot, Text } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
-import { useRequireAuth, type SignInReason } from '@/features/auth/authGate';
+import { useRequireAuth } from '@/features/auth/authGate';
 import { useInboxBadge } from '@/features/inbox/useInboxBadge';
 import { useNews } from '@/features/news/news';
 import { currentLanguage, formatNumber } from '@/i18n';
@@ -22,7 +23,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 export const TABS = [
   { name: 'index', labelKey: 'tabs.home', icon: 'home-outline' },
   { name: 'search', labelKey: 'tabs.search', icon: 'search-outline' },
-  { name: 'add', labelKey: 'tabs.add', icon: 'add' },
+  { name: 'stash', labelKey: 'stash.title', icon: 'cube-outline' },
   { name: 'inbox', labelKey: 'tabs.inbox', icon: 'chatbubbles-outline' },
   { name: 'profile', labelKey: 'tabs.profile', icon: 'person-outline' },
 ] as const satisfies readonly {
@@ -31,13 +32,11 @@ export const TABS = [
   icon: IconName;
 }[];
 
-const ANIMATION_MS = 200;
+const CHEST = require('../../assets/images/chest.png') as number;
 
-/** Tabs that need an account (PRD W1). Guests get the sign-in sheet first, then land on the tab. */
-const SIGN_IN_TABS: Partial<Record<(typeof TABS)[number]['name'], SignInReason>> = {
-  add: 'add',
-  inbox: 'inbox',
-};
+type TabName = (typeof TABS)[number]['name'];
+
+const ANIMATION_MS = 200;
 
 /** Whether my rating changed since I last looked at my profile. Leaving the profile counts as having seen it. */
 function useRatingNews(onProfile: boolean): boolean {
@@ -58,76 +57,58 @@ function useRatingNews(onProfile: boolean): boolean {
   return ready && count !== null && seen !== undefined && count > seen;
 }
 
-/**
- * Bottom tab bar (PRD §3.4): 5 destinations with an elevated center "+", absolutely positioned so it can slide
- * away while a feed scrolls down (useHideOnScroll) and come straight back on any scroll up.
- */
-export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+/** The bar's five places, with the stash's chest in the middle (owner, 2026-12-31). */
+function Tabs({ open, onTab }: { open: TabName | undefined; onTab: (name: TabName) => void }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const { hidden, show } = useTabBarVisibility();
-  const fullHeight = TAB_BAR_HEIGHT + insets.bottom;
-
-  // Switching tabs always brings the bar back.
-  useEffect(() => {
-    show();
-  }, [state.index, show]);
-
-  const requireAuth = useRequireAuth();
   const { unread, waiting } = useInboxBadge();
   const homeNews = useNews((s) => s.home);
-  const newRating = useRatingNews(state.routes[state.index]?.name === 'profile');
+  const newRating = useRatingNews(open === 'profile');
   /** Tabs with something new behind them. The one that's open shows it inside. */
-  const news: Partial<Record<(typeof TABS)[number]['name'], boolean>> = {
+  const news: Partial<Record<TabName, boolean>> = {
     index: homeNews,
     inbox: waiting && unread === 0,
     profile: newRating,
   };
-
-  // Same contract as the default tab bar: listeners may prevent the switch; pressing the active tab is a no-op.
-  const pressTab = (routeKey: string, focused: boolean, reason: SignInReason | undefined) => {
-    const event = emitter.emit({ type: 'tabPress', target: routeKey, canPreventDefault: true });
-    if (focused || event.defaultPrevented) return;
-    if (reason) requireAuth(reason, () => navigateToTab(routeKey));
-    else navigateToTab(routeKey);
-  };
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: withTiming(hidden.get() * fullHeight, { duration: ANIMATION_MS }) }],
-  }));
-
   return (
-    <Animated.View
-      style={[animatedStyle, { height: fullHeight, paddingBottom: insets.bottom }]}
-      className="absolute bottom-0 start-0 end-0 flex-row items-center border-t-[3px] border-border bg-surface px-2"
-      accessibilityRole="tablist"
-      testID="tab-bar"
-    >
+    <>
       {TABS.map((tab) => {
-        const index = state.routes.findIndex((route) => route.name === tab.name);
-        const route = state.routes[index];
-        if (!route) return null;
-        const focused = state.index === index;
+        const focused = tab.name === open;
         const label = t(tab.labelKey);
         const dot = !focused && news[tab.name];
 
-        const onPress = () => pressTab(route.key, focused, SIGN_IN_TABS[tab.name]);
+        const onPress = () => onTab(tab.name);
 
-        if (tab.name === 'add') {
+        if (tab.name === 'stash') {
           return (
-            <View key={tab.name} className="flex-1 items-center">
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityLabel={label}
-                accessibilityState={{ selected: focused }}
-                onPress={onPress}
-                testID={`tab-${tab.name}`}
-                className="-mt-9 h-[68px] w-[68px] items-center justify-center rounded-[22px] border-[5px] border-surface bg-primary active:bg-primary-pressed"
+            <Pressable
+              key={tab.name}
+              accessibilityRole="tab"
+              accessibilityLabel={label}
+              accessibilityState={{ selected: focused }}
+              onPress={onPress}
+              testID="tab-stash"
+              className="-mt-8 flex-1 items-center active:opacity-80"
+            >
+              <View
+                className={cn(
+                  'h-[62px] w-[62px] items-center justify-center rounded-[20px] border-[3px] bg-surface-raised',
+                  focused ? 'border-primary' : 'border-border',
+                )}
                 style={{ elevation: 6 }}
               >
-                <Ionicons name={tab.icon} size={38} color={colors['on-primary']} />
-              </Pressable>
-            </View>
+                <Image source={CHEST} style={{ width: 46, height: 46 }} accessible={false} />
+              </View>
+              <Text
+                variant="subheading"
+                numberOfLines={1}
+                className={cn(
+                  'text-[17px] leading-[19px]',
+                  focused ? 'text-accent' : 'text-text-secondary',
+                )}
+              >
+                {label}
+              </Text>
+            </Pressable>
           );
         }
 
@@ -147,7 +128,6 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             testID={`tab-${tab.name}`}
             className={cn(
               'h-[54px] flex-1 items-center justify-center rounded-button border-[3px]',
-              // Only a frame: the "+" is the one gold block in the bar.
               focused ? 'border-primary' : 'border-transparent',
             )}
           >
@@ -183,6 +163,83 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
           </Pressable>
         );
       })}
+    </>
+  );
+}
+
+const BAR =
+  'absolute bottom-0 end-0 start-0 flex-row items-center border-t-[3px] border-border bg-surface px-2';
+
+/**
+ * Bottom tab bar (PRD §3.4): 5 signs with the chest raised in the middle, absolutely positioned so it can slide
+ * away while a feed scrolls down (useHideOnScroll) and come straight back on any scroll up.
+ */
+export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const { hidden, show } = useTabBarVisibility();
+  const fullHeight = TAB_BAR_HEIGHT + insets.bottom;
+
+  // Switching tabs always brings the bar back.
+  useEffect(() => {
+    show();
+  }, [state.index, show]);
+
+  const requireAuth = useRequireAuth();
+  const router = useRouter();
+  const open = state.routes[state.index]?.name as TabName | undefined;
+
+  // Same contract as the default tab bar: listeners may prevent the switch; pressing the active tab is a no-op.
+  const pressTab = (name: TabName) => {
+    // The stash is a page over the tabs, with the same bar: Back leads to where it was opened from.
+    if (name === 'stash') {
+      requireAuth('stash', () =>
+        router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } }),
+      );
+      return;
+    }
+    const route = state.routes.find((r) => r.name === name);
+    if (!route) return;
+    const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+    if (name === open || event.defaultPrevented) return;
+    if (name === 'inbox') requireAuth('inbox', () => navigateToTab(route.key));
+    else navigateToTab(route.key);
+  };
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: withTiming(hidden.get() * fullHeight, { duration: ANIMATION_MS }) }],
+  }));
+
+  return (
+    <Animated.View
+      style={[animatedStyle, { height: fullHeight, paddingBottom: insets.bottom }]}
+      className={BAR}
+      accessibilityRole="tablist"
+      testID="tab-bar"
+    >
+      <Tabs open={open} onTab={pressTab} />
     </Animated.View>
+  );
+}
+
+const PATHS = { index: '/', search: '/search', inbox: '/inbox', profile: '/profile' } as const;
+
+/** The same bar on the stash, which is a page over the tabs: a tab leads back to it. */
+export function StashBar() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{ height: TAB_BAR_HEIGHT + insets.bottom, paddingBottom: insets.bottom }}
+      className={BAR}
+      accessibilityRole="tablist"
+      testID="tab-bar"
+    >
+      <Tabs
+        open="stash"
+        onTab={(name) => {
+          if (name !== 'stash') router.dismissTo(PATHS[name]);
+        }}
+      />
+    </View>
   );
 }

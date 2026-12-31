@@ -17,14 +17,19 @@ import { coverUrl } from './igdbImages';
  * Find a game in the catalog (PRD §5.1/§5.2): search box, optional platform filter, and results with cover,
  * year and platforms. Used by the Add flow's Identify step (#14) and the Search tab.
  */
+type RowAction = (game: GameRecord, platform: PlatformKey | undefined) => ReactNode;
+
 export function GameSearch({
   onSelect,
+  action,
   platform: fixedPlatform,
   autoFocus,
   idle,
   testID = 'game-search',
 }: {
   onSelect?: (game: GameRecord) => void;
+  /** At the end of each game's row, instead of choosing it; gets the console that's filtered by. */
+  action?: RowAction;
   /** Restrict to one platform (no filter chips then). */
   platform?: PlatformKey;
   autoFocus?: boolean;
@@ -67,6 +72,7 @@ export function GameSearch({
         state={search}
         idle={idle?.(setQuery)}
         onSelect={onSelect}
+        action={action && ((game) => action(game, platform))}
         onSearch={setQuery}
         onAnyPlatform={chosenPlatform ? () => setChosenPlatform(undefined) : undefined}
         testID={testID}
@@ -79,6 +85,7 @@ function Results({
   state,
   idle,
   onSelect,
+  action,
   onSearch,
   onAnyPlatform,
   testID,
@@ -86,6 +93,7 @@ function Results({
   state: ReturnType<typeof useGameSearch>;
   idle: ReactNode;
   onSelect?: (game: GameRecord) => void;
+  action?: (game: GameRecord) => ReactNode;
   onSearch: (query: string) => void;
   /** Drops the chosen console; absent when none is chosen. */
   onAnyPlatform?: () => void;
@@ -134,7 +142,13 @@ function Results({
           testID={`${testID}-results`}
         >
           {state.hits.map((game, index) => (
-            <GameRow key={game.objectID} game={game} first={index === 0} onSelect={onSelect} />
+            <GameRow
+              key={game.objectID}
+              game={game}
+              first={index === 0}
+              onSelect={onSelect}
+              action={action?.(game)}
+            />
           ))}
         </View>
       );
@@ -145,10 +159,12 @@ export function GameRow({
   game,
   first,
   onSelect,
+  action,
 }: {
   game: GameRecord;
   first: boolean;
   onSelect?: (game: GameRecord) => void;
+  action?: ReactNode;
 }) {
   const content = (
     <>
@@ -191,6 +207,7 @@ export function GameRow({
     return (
       <View className={className} testID={`game-${game.objectID}`}>
         {content}
+        {action}
       </View>
     );
   }

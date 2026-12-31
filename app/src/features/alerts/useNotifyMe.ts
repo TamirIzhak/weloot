@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MAX_ALERTS, wantKey, type PlatformKey } from '@weloot/shared';
 
-import { useToast } from '@/components';
+import { useSave, useToast } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { registerForPush } from '@/features/notifications/push';
@@ -14,6 +14,7 @@ import { createAlert, deleteAlert, useAlerts, type NewAlert } from './alertsApi'
 export function useNotifyMe() {
   const { t } = useTranslation();
   const toast = useToast();
+  const save = useSave();
   const auth = useAuth();
   const requireAuth = useRequireAuth();
   const alerts = useAlerts(auth.status === 'signedIn' ? auth.user.uid : undefined);
@@ -30,19 +31,20 @@ export function useNotifyMe() {
       if (!uid) return;
       const id = wantKey(alert.igdbGameId, alert.platform);
       if (ids.has(id)) {
-        deleteAlert(uid, id).catch(() => toast.show(t('alerts.errors.saveFailed'), 'error'));
+        save(() => deleteAlert(uid, id), t('alerts.errors.saveFailed'));
         return;
       }
       if (count >= MAX_ALERTS) {
         toast.show(t('alerts.errors.full', { max: MAX_ALERTS }), 'error');
         return;
       }
-      createAlert(uid, alert).then(
+      save(
+        () => createAlert(uid, alert),
+        t('alerts.errors.saveFailed'),
         () => {
-          toast.show(t('alerts.created', { title: alert.gameTitle }), 'success');
+          toast.show(t('alerts.created'), 'success', { title: alert.gameTitle });
           void registerForPush(true);
         },
-        () => toast.show(t('alerts.errors.saveFailed'), 'error'),
       );
     });
   };

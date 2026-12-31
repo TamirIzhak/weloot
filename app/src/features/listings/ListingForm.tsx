@@ -25,14 +25,7 @@ import { stashWishes } from './stashWishes';
 import { SwapForPicker } from './SwapForPicker';
 import { useAddDraft } from './addDraft';
 import { newListingId, publishErrorReason, publishListing } from './listingsApi';
-
-const PUBLISH_ERROR_KEYS: Record<string, string> = {
-  unknownLocation: 'listings.errors.unknownLocation',
-  wrongPlatform: 'listings.errors.wrongPlatform',
-  unknownGame: 'listings.errors.unknownGame',
-  phoneRequired: 'listings.errors.phoneRequired',
-  profileRequired: 'listings.errors.profileRequired',
-};
+import { PUBLISH_ERROR_KEYS } from './publishErrors';
 
 /**
  * Add flow, steps 2–3 (PRD W2): where you swap from (a saved address; only its area is published), condition,
@@ -44,15 +37,17 @@ export function ListingForm({ uid }: { uid: string }) {
   const router = useRouter();
   const game = useAddDraft((s) => s.game);
   const platform = useAddDraft((s) => s.platform);
+  /** From the short sheet, when it led here. */
+  const [filled] = useState(() => useAddDraft.getState().filled);
   const [requestId] = useState(newListingId);
   const [locationId, setLocationId] = useState<string | undefined>();
-  const [condition, setCondition] = useState<Condition | null>(null);
-  const [hasCase, setHasCase] = useState(true);
+  const [condition, setCondition] = useState<Condition | null>(filled?.condition ?? null);
+  const [hasCase, setHasCase] = useState(filled?.hasCase ?? true);
   const [alsoXboxOne, setAlsoXboxOne] = useState(false);
   const askXboxOne = platform === 'xbox_series' && game?.platforms.includes('xbox_one');
-  const [isForTrade, setIsForTrade] = useState(true);
-  const [isForSale, setIsForSale] = useState(false);
-  const [price, setPrice] = useState('');
+  const [isForTrade, setIsForTrade] = useState(filled?.isForTrade ?? true);
+  const [isForSale, setIsForSale] = useState(filled?.isForSale ?? false);
+  const [price, setPrice] = useState(filled?.price ?? '');
   const [swapFor, setSwapFor] = useState<SwapWish[]>([]);
   const [openToOffers, setOpenToOffers] = useState(true);
   // Listing a game in the middle of an offer: what to get for it is already being agreed.

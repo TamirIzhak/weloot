@@ -136,7 +136,6 @@ function ListingDetail({ listing }: { listing: Listing }) {
                 <WantButton
                   labelled
                   wanted={marked}
-                  ask={want.isLastMark(listing)}
                   title={listing.gameTitle}
                   onPress={() => want.toggleOffer(listing)}
                   testID="listing-want"
