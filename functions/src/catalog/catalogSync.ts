@@ -99,7 +99,7 @@ export function toGameDoc(game: IgdbGame): Game | null {
 }
 
 /** Games kept per console for Quick Match (#181). */
-const WELL_KNOWN = 150;
+const WELL_KNOWN = 250;
 /** Fewer ratings than this doesn't make a game well known. */
 const MIN_RATINGS = 10;
 

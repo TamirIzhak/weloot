@@ -29,6 +29,7 @@ import {
   type WantlistItem,
 } from '@weloot/shared';
 
+import { gameKey, seriesKey, shuffled } from './titles';
 import { MIN_WANTED_RADIUS_KM, placesOf } from './wantedNearYou';
 
 // Quick Match (#181): one game at a time, "want it / have it / not for me". The games come from our own data only (no
@@ -42,6 +43,8 @@ const RECENT_MS = 5 * 60_000;
 const SEEDS = 10;
 /** Candidates read from the catalog for one round: some are on other consoles. */
 const CANDIDATES = QUICK_MATCH_ROUND * 5;
+/** Games they last said no to whose other editions stay away too: each is read for its title. */
+const HIDDEN_TITLES = 40;
 /** Wants checked for swaps, newest first, and swaps shown. */
 const WANTS_CHECKED = 30;
 const SWAPS_SHOWN = 10;
@@ -173,7 +176,8 @@ function userOf(auth: Auth): string {
 
 /**
  * The next round of games for a user, only on their consoles and never one they answered, want, have or list: games
- * people nearby offer, games people nearby want, games like theirs, and well-known ones.
+ * people nearby offer, games people nearby want, games like theirs, and well-known ones. Each group is in random order, a
+ * game comes in one edition only, and a series once a round while there are others.
  */
 export async function handleQuickMatchGames(
   auth: Auth,
@@ -204,8 +208,8 @@ export async function handleQuickMatchGames(
     ? recent.wishes.filter((w) => !answers.skip.has(w.userId) && isNear(near, w.places))
     : [];
 
-  // Games like the ones they want or have, the newest first.
-  const seeds = [...answers.wants, ...answers.library].slice(0, SEEDS);
+  // Games like some of the ones they want or have.
+  const seeds = shuffled([...answers.wants, ...answers.library]).slice(0, SEEDS);
   const likes = new Map<number, string>();
   if (seeds.length > 0) {
     const docs = await db.getAll(
@@ -221,18 +225,20 @@ export async function handleQuickMatchGames(
   const known = mixed(
     mine.map((key) => {
       const list: unknown = (ids as Record<string, unknown> | undefined)?.[key];
-      return { from: Array.isArray(list) ? (list as number[]) : [], each: 1 };
+      return { from: Array.isArray(list) ? shuffled(list as number[]) : [], each: 1 };
     }),
   );
 
   const order: number[] = [];
   for (const id of mixed([
     {
-      from: offers.filter((o) => mine.some((k) => playsOn(o, k))).map((o) => o.igdbGameId),
+      from: shuffled(offers.filter((o) => mine.some((k) => playsOn(o, k)))).map(
+        (o) => o.igdbGameId,
+      ),
       each: 3,
     },
-    { from: wishes.map((w) => w.igdbGameId), each: 2 },
-    { from: [...likes.keys()], each: 2 },
+    { from: shuffled(wishes).map((w) => w.igdbGameId), each: 2 },
+    { from: shuffled([...likes.keys()]), each: 2 },
     { from: known, each: 2 },
   ])) {
     if (done.has(id)) continue;
@@ -243,13 +249,29 @@ export async function handleQuickMatchGames(
   if (order.length === 0) return { cards: [] };
 
   const wellKnownIds = new Set(known);
-  const docs = await db.getAll(...order.map((id) => db.collection('games').doc(String(id))));
+  const refs = (list: number[]) => list.map((id) => db.collection('games').doc(String(id)));
+  const saidNo = answers.hidden.slice(-HIDDEN_TITLES);
+  const [docs, noDocs] = await Promise.all([
+    db.getAll(...refs(order)),
+    saidNo.length > 0 ? db.getAll(...refs(saidNo), { fieldMask: ['title'] }) : [],
+  ]);
+  const titles = [
+    ...[...answers.wants, ...answers.library, ...answers.listings].map((g) => g.gameTitle),
+    ...noDocs.map((d) => d.get('title') as unknown),
+  ];
+  const seen = new Set(
+    titles.flatMap((title) => (typeof title === 'string' ? gameKey(title) : [])),
+  );
+  const series = new Set<string>();
   const cards: QuickMatchCard[] = [];
+  // Another game of a series that's already in the round: only when there's nothing else.
+  const spare: QuickMatchCard[] = [];
   for (const d of docs) {
     if (cards.length === QUICK_MATCH_ROUND) break;
     const parsed = gameSchema.safeParse(d.data());
     if (!parsed.success) continue;
     const game = parsed.data;
+    if (seen.has(gameKey(game.title))) continue;
     const igdbGameId = Number(d.id);
     const copies = offers.filter(
       (o) => o.igdbGameId === igdbGameId && mine.some((key) => playsOn(o, key)),
@@ -275,7 +297,9 @@ export async function handleQuickMatchGames(
               ? { kind: 'known' }
               : null;
     if (!reason) continue;
-    cards.push({
+    seen.add(gameKey(game.title));
+    const inSeries = seriesKey(game.title);
+    (series.has(inSeries) ? spare : cards).push({
       igdbGameId,
       title: game.title,
       ...(game.coverImageId ? { coverImageId: game.coverImageId } : {}),
@@ -285,8 +309,9 @@ export async function handleQuickMatchGames(
       wanted,
       reason,
     });
+    series.add(inSeries);
   }
-  return { cards };
+  return { cards: [...cards, ...spare].slice(0, QUICK_MATCH_ROUND) };
 }
 
 /**

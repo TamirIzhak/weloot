@@ -135,6 +135,33 @@ describe('quickMatchGames', () => {
     expect(await cards(['ps5'], { near: NEAR, answered: [4] })).toEqual([]);
   });
 
+  it('shows one edition of a game, and none when another edition was answered', async () => {
+    await game(1, 'Skyrim', ['ps5']);
+    await game(2, 'Skyrim: Special Edition', ['ps5']);
+    await game(3, 'Tsushima', ['ps5']);
+    await game(4, "Tsushima: Director's Cut", ['ps5']);
+    await game(5, 'Returnal', ['ps5']);
+    await db.doc('system/wellKnownGames').set({ ids: { ps5: [1, 2, 4, 5] } });
+    await db.doc('quickMatch/me').set({ hidden: [3], platforms: ['ps5'] });
+    const titles = (await cards(['ps5'])).map((c) => c.title.split(':')[0]).sort();
+    expect(titles).toEqual(['Returnal', 'Skyrim']);
+  });
+
+  it('keeps more of the same series for the end, and mixes the order', async () => {
+    for (let i = 1; i <= 9; i += 1) await game(i, `Other${i}`, ['ps5']);
+    for (let i = 21; i <= 24; i += 1) await game(i, `FIFA ${i}`, ['ps5']);
+    const ids = [21, 22, 23, 24, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+    await db.doc('system/wellKnownGames').set({ ids: { ps5: ids } });
+    const orders = new Set<string>();
+    for (let i = 0; i < 4; i += 1) {
+      const round = (await cards(['ps5'])).map((c) => c.title);
+      expect(round).toHaveLength(10);
+      expect(round.filter((title) => title.startsWith('FIFA'))).toHaveLength(1);
+      orders.add(round.join());
+    }
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
   it('asks only about the user’s consoles, older copies included when they play there', async () => {
     await game(1, 'Both', ['ps4', 'ps5']);
     await game(2, 'Old only', ['ps4']);
