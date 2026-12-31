@@ -11,9 +11,13 @@ import {
 import type Animated from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { feel } from '@/features/feel/feel';
+
 /** How far down the list rests while it loads: the chest's place. Pulled this far, letting go refreshes. */
 export const PULL_REST = 92;
 const PULL_MAX = 140;
+/** Back up by this much, and the next time it's far enough is felt again. */
+const REARM = 24;
 /** The list follows the finger at about half its speed. */
 const DRAG = 0.55;
 export const LID_SHUT_MS = 170;
@@ -34,6 +38,8 @@ export function usePull({ load, deal }: { load: () => Promise<unknown>; deal: ()
   /** Where the finger was when the list was at its top; -1 before that. */
   const from = useSharedValue(-1);
   const busy = useSharedValue(false);
+  /** The finger was told that letting go now refreshes. */
+  const told = useSharedValue(false);
   const shut = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y);
@@ -51,6 +57,8 @@ export function usePull({ load, deal }: { load: () => Promise<unknown>; deal: ()
     setRefreshing(false);
   };
 
+  const farEnough = () => feel('tick');
+
   const pan = Gesture.Pan()
     .activeOffsetY([-10_000, 10])
     .failOffsetX([-16, 16])
@@ -61,6 +69,7 @@ export function usePull({ load, deal }: { load: () => Promise<unknown>; deal: ()
         if (scrollY.get() > 0) return;
         from.set(event.absoluteY);
         shut.set(0);
+        told.set(false);
       }
       const pulled = (event.absoluteY - from.get()) * DRAG;
       if (pulled < 0) {
@@ -69,6 +78,10 @@ export function usePull({ load, deal }: { load: () => Promise<unknown>; deal: ()
         return;
       }
       offset.set(Math.min(PULL_MAX, pulled));
+      if (pulled >= PULL_REST && !told.get()) {
+        told.set(true);
+        scheduleOnRN(farEnough);
+      } else if (pulled < PULL_REST - REARM) told.set(false);
       // Going back up closes the lid before it scrolls.
       if (scrollY.get() > 0) scrollTo(list, 0, 0, false);
     })

@@ -70,3 +70,13 @@ jest.mock('react-native-gesture-handler', () => {
     Gesture: new Proxy({}, { get: () => () => chain }),
   };
 });
+
+// Vibrations go to the phone; feel.test.ts and others check what was asked for.
+jest.mock('expo-haptics', () => ({
+  // Its lists of names, with the calls replaced.
+  ...jest.requireActual<object>('expo-haptics'),
+  performAndroidHapticsAsync: jest.fn(async () => undefined),
+  selectionAsync: jest.fn(async () => undefined),
+  impactAsync: jest.fn(async () => undefined),
+  notificationAsync: jest.fn(async () => undefined),
+}));

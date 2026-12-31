@@ -16,6 +16,7 @@ import { PLATFORMS, type QuickMatchCard } from '@weloot/shared';
 
 import { cn, GameIcon, mediumIcon, Text } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { feel } from '@/features/feel/feel';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -137,6 +138,10 @@ export function SwipeCard({
     else x.set(withTiming((answer === 'want' ? 1.4 : -1.4) * width, { duration }));
     setTimeout(() => onAnswer(answer), duration);
   };
+  const swipedOff = (answer: Answer) => {
+    feel('tick');
+    fly(answer);
+  };
   useImperativeHandle(ref, () => ({ fly }));
 
   const pan = Gesture.Pan()
@@ -149,7 +154,7 @@ export function SwipeCard({
     })
     .onEnd((event) => {
       const answer = swiped(event.translationX, event.velocityX);
-      if (answer) scheduleOnRN(fly, answer);
+      if (answer) scheduleOnRN(swipedOff, answer);
       else x.set(withTiming(0, { duration: 200 }));
     });
 

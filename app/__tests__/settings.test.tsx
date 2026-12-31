@@ -230,6 +230,14 @@ describe('Settings', () => {
     expect(mockSetLanguage).toHaveBeenCalledWith('he');
   });
 
+  it('has a vibration switch for everyone, on until switched off', async () => {
+    await render(withSafeArea(<SettingsScreen />));
+    const vibration = screen.getByTestId('settings-vibration');
+    expect(vibration.props.value).toBe(true);
+    await fireEvent(vibration, 'valueChange', false);
+    expect(screen.getByTestId('settings-vibration').props.value).toBe(false);
+  });
+
   it('switches language for guests without saving anything', async () => {
     await render(withSafeArea(<SettingsScreen />));
     await fireEvent.press(screen.getByTestId('language-he'));

@@ -57,6 +57,7 @@ Needs the dev build with the native modules (#63) for location.
 - [ ] Settings → Language: tap the other language → the app restarts mirrored (RTL ↔ LTR) and stays that way after reopening.
 - [ ] Settings → Account shows the sign-in method (Google/Facebook/Discord/phone). A social account shows Phone "Verify" → the verify sheet → afterwards "Verified ✓".
 - [ ] Settings → Saved addresses: lists addresses; tap one to edit; "Add an address" works.
+- [ ] Settings → Vibration (guests too): switching it on is felt. On: a short vibration when a pull is far enough to refresh, when the lid shuts on a wanted game, on a Quick Match swipe (not its buttons), on accepting an offer and on the confirmation that completes a swap. Off: none.
 - [ ] Search radius chips change the selection and stay after reopening Settings.
 - [ ] News and offers switch: on/off sticks after reopening.
 - [ ] Support → WhatsApp opens a chat with support with "My user ID: …" filled in (needs `EXPO_PUBLIC_SUPPORT_WHATSAPP`).
