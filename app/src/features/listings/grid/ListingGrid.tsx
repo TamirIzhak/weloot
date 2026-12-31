@@ -147,10 +147,18 @@ export function ListingGrid({
   // Used once per FlatList mount (it remounts on every density change): start at this grid's last first-visible row.
   const rows = toRows(items, more, density);
   const anchor = useGridDensity.getState().anchors[gridId];
-  const startRow = Math.max(
-    0,
-    rows.findIndex((row) => row.items.some((item) => item.id === anchor)),
-  );
+  // Fixed for as long as that list is mounted: a list whose start changes jumps there when its contents next grow.
+  const [start, setStart] = useState({ density, row: 0 });
+  if (start.density !== density) {
+    setStart({
+      density,
+      row: Math.max(
+        0,
+        rows.findIndex((row) => row.items.some((item) => item.id === anchor)),
+      ),
+    });
+  }
+  const startRow = start.row;
   // Rows are placed by their known heights, which start below the header.
   const [headerHeight, setHeaderHeight] = useState(0);
   const above = header ? headerHeight + GAP : 0;
