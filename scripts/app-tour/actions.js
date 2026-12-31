@@ -24,7 +24,12 @@ async function start() {
   adb('shell', 'echo "chrome --disable-fre --no-first-run" > /data/local/tmp/chrome-command-line');
   adb('shell', 'am', 'set-debug-app', '--persistent', 'com.android.chrome');
   await step('start', launch);
-  await sleep(30_000); // Downloads the newest update.
+  // Downloads the newest update, which runs from the next start. The version inside the app has no Quick Match.
+  for (let i = 0; i < 6; i++) {
+    await sleep(30_000);
+    await launch().catch(() => undefined);
+    if (await isOpen('home-quick-match', 10)) break;
+  }
   await step('after update', async () => {
     await launch();
     await tap('location-chip');
