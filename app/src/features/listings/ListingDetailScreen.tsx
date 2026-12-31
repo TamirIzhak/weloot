@@ -135,6 +135,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
                   labelled
                   wanted={wanted}
                   title={listing.gameTitle}
+                  coverImageId={listing.coverImageId}
                   onPress={() =>
                     want.toggle({
                       igdbGameId: listing.igdbGameId,

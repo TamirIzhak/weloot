@@ -76,6 +76,7 @@ function Grid({
           <WantButton
             wanted={want.isWanted(item.igdbGameId, item.platform)}
             title={item.gameTitle}
+            coverImageId={item.coverImageId}
             onPress={() =>
               want.toggle({
                 igdbGameId: item.igdbGameId,

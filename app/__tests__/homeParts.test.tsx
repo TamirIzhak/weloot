@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import { NameStage, type LongName } from '@/features/home/nameStage';
+import { CHEST_OPENING_MS, lidOpen } from '@/features/wantlist/ChestOpening';
 import { lidFromFront } from '@/features/wantlist/lid';
 import { WantButton } from '@/features/wantlist/WantButton';
 
@@ -58,6 +59,13 @@ describe('NameStage', () => {
   });
 });
 
+describe('lidOpen', () => {
+  it('opens wide, slams shut and stays shut', () => {
+    expect(lidOpen(0.4)).toBe(1);
+    expect([0, 0.6, 0.72, 1].map(lidOpen)).toEqual([0, 0, 0, 0]);
+  });
+});
+
 describe('lidFromFront', () => {
   it('is shut flat on the box, and stands behind it when open', () => {
     expect(lidFromFront(0)).toEqual({ inside: 0, front: 1 });
@@ -73,9 +81,15 @@ describe('WantButton', () => {
     return <WantButton wanted={wanted} title="Zelda" onPress={() => setWanted(!wanted)} />;
   }
 
-  it('adds at once, and asks before it removes', async () => {
+  it('opens the chest once when a game goes in, and asks before it removes', async () => {
     await render(<Sign initially={false} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Add Zelda to Wanted' }));
+    const chest = () => screen.queryByTestId('chest-opening', { includeHiddenElements: true });
+    expect(chest()).toBeTruthy();
+    await act(async () => {
+      jest.advanceTimersByTime(CHEST_OPENING_MS + 10);
+    });
+    expect(chest()).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Zelda from Wanted' }));
     expect(screen.getByRole('button', { name: 'Remove Zelda from Wanted' })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));

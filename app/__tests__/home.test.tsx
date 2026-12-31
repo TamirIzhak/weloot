@@ -13,6 +13,9 @@ jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
 }));
 
+jest.mock('@/features/wantlist/wantlistApi', () => ({
+  useWantlist: () => ({ status: 'ready', items: [] }),
+}));
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
   doc: jest.fn((_db: unknown, path: string) => ({ path })),

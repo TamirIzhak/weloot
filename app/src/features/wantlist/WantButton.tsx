@@ -1,21 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { ActionSheet, cn, Text, WantedIcon } from '@/components';
 import { isolate } from '@/i18n';
 
-/** Puts a game on the Wanted list (PRD W3) or takes it off, after asking: an outlined poster, or a filled one. It jumps once when the game goes on. */
+import { ChestOpening } from './ChestOpening';
+
+/** Puts a game on the Wanted list (PRD W3) or takes it off, after asking: an outlined poster, or a filled one. A chest opens in its place for a moment as the game goes in. */
 export function WantButton({
   wanted,
   title,
+  coverImageId,
   onPress,
   labelled = false,
   className,
@@ -24,6 +21,8 @@ export function WantButton({
   wanted: boolean;
   /** The game, for the screen-reader label. */
   title: string;
+  /** Drops into the chest when the game is added. */
+  coverImageId?: string | undefined;
   onPress: () => void;
   /** Shows words under a larger sign, for the game page. */
   labelled?: boolean;
@@ -32,20 +31,15 @@ export function WantButton({
 }) {
   const { t } = useTranslation();
   const calm = useReducedMotion();
-  // Only a tap here moves the sign, not a game that was already on or was added on another screen.
+  // Only a tap here opens the chest, not a game that was already on or was added on another screen.
   const [tapped, setTapped] = useState(false);
-  const [added, setAdded] = useState(0);
+  const [opening, setOpening] = useState(false);
   const [asking, setAsking] = useState(false);
   if (tapped && wanted) {
     setTapped(false);
-    setAdded(added + 1);
+    setOpening(!calm);
   }
-  const scale = useSharedValue(1);
-  useEffect(() => {
-    if (added === 0 || calm) return;
-    scale.set(withSequence(withTiming(1.35, { duration: 90 }), withTiming(1, { duration: 140 })));
-  }, [added, calm, scale]);
-  const jump = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  const done = useCallback(() => setOpening(false), []);
   const size = labelled ? 38 : 26;
   return (
     <>
@@ -69,9 +63,11 @@ export function WantButton({
         )}
         testID={testID}
       >
-        <Animated.View style={jump}>
+        {opening && wanted ? (
+          <ChestOpening size={size} coverImageId={coverImageId} onDone={done} />
+        ) : (
           <WantedIcon filled={wanted} size={size} />
-        </Animated.View>
+        )}
         {labelled ? (
           <Text variant="subheading" tone="accent" className="text-[19px] leading-[20px]">
             {t(wanted ? 'wantlist.wanted' : 'wantlist.want')}
