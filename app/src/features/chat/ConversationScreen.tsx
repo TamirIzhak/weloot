@@ -278,6 +278,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
     });
 
   const listing = useListing(conversation.listingId);
+  const available = listing.status === 'ready' && listing.listing.status === 'active';
   const iWroteYet = messages?.some((m) => m.type === 'text' && m.senderId === me) ?? true;
 
   return (
@@ -308,8 +309,8 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
         onOpen={() =>
           router.push({ pathname: '/listings/[id]', params: { id: conversation.listingId } })
         }
-        // One deal at a time: while it's on, its panel is below.
-        onOffer={dealOn || iBlocked ? undefined : () => openComposer()}
+        // One deal at a time: while it's on, its panel is below. A game that's gone takes no offers.
+        onOffer={dealOn || iBlocked || !available ? undefined : () => openComposer()}
       />
       {conversation.deal ? (
         <DealPanel conversation={conversation} offers={offers} me={me} names={names} />

@@ -25,8 +25,12 @@ jest.mock('expo-router/stack', () => ({
       options.headerRight?.() ?? null,
   },
 }));
+let mockListingStatus = 'active';
 jest.mock('@/features/listings/useListing', () => ({
-  useListing: () => ({ status: 'ready', listing: { platform: 'ps5' } }),
+  useListing: () => ({
+    status: 'ready',
+    listing: { platform: 'ps5', status: mockListingStatus },
+  }),
 }));
 const mockSetBlocked = jest.fn();
 let mockBlocked: string[] = [];
@@ -336,6 +340,13 @@ describe('ConversationScreen', () => {
       pathname: '/offer/[listingId]',
       params: { listingId: 'l1', conversationId: 'l1_me' },
     });
+  });
+
+  it('takes no offers for a game that is gone', async () => {
+    mockListingStatus = 'closed';
+    await renderChat();
+    expect(screen.queryByTestId('chat-offer')).toBeNull();
+    mockListingStatus = 'active';
   });
 
   it('shows the deal header and the safety tips once a deal is agreed, and no new offers', async () => {

@@ -264,7 +264,7 @@
   "profile": {
     "join": {
       "title": "Join WeLoot",
-      "body": "Swap the games you’ve finished for ones you want. Sign in with your phone number. It takes 20 seconds.",
+      "body": "Swap the games you’ve finished for ones you want. It’s free, and signing in takes a few seconds.",
       "cta": "Sign in"
     },
     "setup": {
