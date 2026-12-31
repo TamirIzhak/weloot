@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState, PageTabs, Text, useToast } from '@/components';
@@ -12,6 +11,7 @@ import { useNews } from '@/features/news/news';
 import { registerForPush } from '@/features/notifications/push';
 import { canRetryOffer, offerErrorKey } from '@/features/offers/offerErrors';
 import { startConversation } from '@/features/offers/offersApi';
+import { ConsoleChip } from '@/features/quickMatch/ConsoleChip';
 import { QuickMatchScreen } from '@/features/quickMatch/QuickMatchScreen';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { TAB_BAR_HEIGHT } from '@/navigation/TabBarVisibility';
@@ -112,16 +112,7 @@ export function MatchesScreen({ uid }: { uid: string }) {
             {t('matches.title')}
           </Text>
           {page === 'quick' && !choosing ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('quickMatch.consoles')}
-              onPress={() => setChoosing(true)}
-              hitSlop={8}
-              className="h-11 w-11 items-center justify-center active:opacity-80"
-              testID="quick-match-consoles"
-            >
-              <Ionicons name="game-controller-outline" size={26} color={colors['text-primary']} />
-            </Pressable>
+            <ConsoleChip uid={uid} onPress={() => setChoosing(true)} />
           ) : null}
         </View>
         <PageTabs<Page>

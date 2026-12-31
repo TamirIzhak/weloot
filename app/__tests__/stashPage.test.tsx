@@ -56,7 +56,7 @@ describe('the stash', () => {
       params: { to: 'wantlist', from: 'stash' },
     });
     // How many, once it's known.
-    expect(screen.getByText('My library · 4')).toBeTruthy();
+    expect(screen.getByText('My library (4)')).toBeTruthy();
     expect(screen.getByText('Wanted')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('games-tab-library'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'library' });

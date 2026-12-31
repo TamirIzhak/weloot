@@ -335,7 +335,6 @@ function WaitingForYou({ me }: { me: string }) {
           : `${isolate(name)} · ${isolate(first.listingTitle ?? t('inbox.aGame'))}`
       }
       coverImageId={first.listingCoverImageId}
-      action={t('home.waiting.open')}
       onPress={() =>
         more > 0
           ? router.push('/inbox')
