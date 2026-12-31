@@ -21,6 +21,7 @@ let mockSettings: Record<string, unknown> = { status: 'loading' };
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   Stack: { Screen: () => null },
+  useIsFocused: () => true,
 }));
 jest.mock('expo-constants', () => ({ expoConfig: { version: '0.1.0' } }));
 jest.mock('@react-native-firebase/analytics', () => ({

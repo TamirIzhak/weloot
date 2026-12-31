@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useContext, useEffect, useImperativeHandle, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +13,6 @@ import {
   type NewForYouItem,
 } from '@/features/alerts/alertsApi';
 import { useRequireAuth } from '@/features/auth/authGate';
-import { coverUrl } from '@/features/catalog/igdbImages';
 import { actionFor, waitingFor } from '@/features/inbox/groups';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { fitsConsole, onConsoles } from '@/features/listings/grid/worksOn';
@@ -22,6 +20,8 @@ import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import { useMyListings } from '@/features/listings/myListings';
 import { listingToTile } from '@/features/listings/tileData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
+import { swapKey, useOpenSwaps } from '@/features/matches/openSwaps';
+import { SwapSide } from '@/features/matches/SwapSide';
 import { useNews } from '@/features/news/news';
 import { useMyConversations } from '@/features/offers/offersApi';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
@@ -83,6 +83,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     found: alerts.unseen,
     perfect,
   });
+  useSwapNews(uid, livePerfect);
   const { around, reload, known, copiesOf } = useHomeListings(
     platform,
     new Set([...(best ? [best.id] : []), ...(forYou ?? []).map((tile) => tile.id)]),
@@ -135,7 +136,6 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
       {uid ? (
         <>
           <WaitingForYou me={uid} />
-          <QuickMatchCard />
           {perfect === null ? (
             <Skeleton className="mx-4 h-[300px] rounded-card" />
           ) : best ? (
@@ -153,10 +153,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
           />
         </>
       ) : (
-        <>
-          <Join />
-          <QuickMatchCard />
-        </>
+        <Join />
       )}
       <Shelf
         {...shelf}
@@ -195,37 +192,13 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   );
 }
 
-/** The way into Quick Match (#181). Guests sign in first: the answers need somewhere to go. */
-function QuickMatchCard() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const requireAuth = useRequireAuth();
-  const isNew = useNews((s) => s.ready && !s.quickMatch);
-  return (
-    <Closable suggestion="quickMatch" title={t('quickMatch.title')}>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => requireAuth('wantlist', () => router.push('/quick-match'))}
-        className="active:opacity-80"
-        testID="home-quick-match"
-      >
-        <Card className="flex-row items-center gap-3.5 border-primary p-3.5 pe-11">
-          <View>
-            <GameIcon name="trade" size={40} />
-            {isNew ? <Dot className="absolute -end-1 -top-1" testID="new-quick-match" /> : null}
-          </View>
-          <View className="flex-1">
-            <Text variant="heading" tone="accent">
-              {t('quickMatch.title')}
-            </Text>
-            <Text variant="caption" tone="secondary">
-              {t('quickMatch.cardBody')}
-            </Text>
-          </View>
-        </Card>
-      </Pressable>
-    </Closable>
-  );
+/** A dot on Matches while there's a swap it hasn't shown yet. */
+function useSwapNews(uid: string | undefined, perfect: readonly MatchTile[] | null) {
+  const swaps = useOpenSwaps(uid, perfect);
+  const seen = useNews((s) => (uid ? s.noticed[uid]?.swaps : undefined));
+  const setMatches = useNews((s) => s.setMatches);
+  const isNew = (swaps ?? []).some((swap) => !seen?.includes(swapKey(swap)));
+  useEffect(() => setMatches(isNew), [isNew, setMatches]);
 }
 
 /** Which games, and what's given for them. */
@@ -370,36 +343,6 @@ function WaitingForYou({ me }: { me: string }) {
       }
       testID="home-waiting"
     />
-  );
-}
-
-function SwapSide({
-  title,
-  game,
-  coverImageId,
-}: {
-  title: string;
-  game: string;
-  coverImageId: string | undefined;
-}) {
-  return (
-    <View className="flex-1 items-center gap-1.5">
-      <Text variant="caption" tone="secondary" numberOfLines={1}>
-        {title}
-      </Text>
-      <View className="aspect-[3/4] w-full overflow-hidden rounded-[12px] bg-surface-raised">
-        {coverImageId ? (
-          <Image
-            source={coverUrl(coverImageId, 'cover_big')}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-          />
-        ) : null}
-      </View>
-      <Text className="text-center font-medium" numberOfLines={2}>
-        {game}
-      </Text>
-    </View>
   );
 }
 

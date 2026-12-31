@@ -195,7 +195,8 @@
     "profile": "Profile",
     "manyUnread": "99+",
     "inboxUnread": "Inbox, {{count}} unread",
-    "somethingNew": "{{tab}}, something new"
+    "somethingNew": "{{tab}}, something new",
+    "matches": "Matches"
   },
   "placeholders": {
     "search": "Search games near you. Coming soon.",
@@ -1061,22 +1062,12 @@
   },
   "quickMatch": {
     "title": "Quick Match",
-    "cardBody": "Tell us what you want and what you have, and see who nearby could swap.",
-    "info": "How it works",
     "want": "Want it",
     "have": "Have it",
     "skip": "Not for me",
     "undo": "Undo",
     "intro": {
-      "title": "Find games to swap",
-      "body": "Tell us what you want and what you have. We’ll look for people near you to swap with.",
-      "want": "Goes on your Wanted list. We’ll tell you when someone near you offers it.",
-      "have": "Goes in your library. Only you see it until you list it.",
-      "skip": "You won’t see it again.",
       "which": "Which consoles do you have?",
-      "once": "We only ask once. You can change it later with the ⓘ button.",
-      "how": "How we choose the games",
-      "howBody": "First, games people near you offer or want. Then games like yours, and well-known ones. Only games that work on your consoles.",
       "start": "Start",
       "pick": "Choose a console to start"
     },
@@ -1123,7 +1114,8 @@
       "search": "Search games"
     },
     "loadFailed": "Couldn’t load games. Check your connection.",
-    "saveFailed": "Couldn’t save that. Try again."
+    "saveFailed": "Couldn’t save that. Try again.",
+    "consoles": "My consoles"
   },
   "library": {
     "private": "Only you see it",
@@ -1178,5 +1170,15 @@
     "both": "Both",
     "notNow": "Not now",
     "more": "More details"
+  },
+  "matches": {
+    "title": "Matches",
+    "offer": "Offer the swap",
+    "skip": "Skip",
+    "skipped": "Swap skipped",
+    "sending": "Sending your offer in a moment",
+    "sent": "Offer sent",
+    "waiting": "{{n}} swaps",
+    "waitingOne": "A swap"
   }
 }

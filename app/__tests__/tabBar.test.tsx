@@ -42,7 +42,7 @@ jest.mock('@react-native-firebase/analytics', () => ({
 beforeEach(() => {
   mockUnread = 0;
   mockWaiting = false;
-  useNews.setState({ ready: true, noticed: {}, home: false, fresh: [], quickMatch: false });
+  useNews.setState({ ready: true, noticed: {}, home: false, matches: false, fresh: [] });
   jest.clearAllMocks();
   mockAuthState = SIGNED_IN;
   useAuthGate.getState().cancel();
@@ -53,7 +53,7 @@ const SAFE_AREA = {
   insets: { top: 0, left: 0, right: 0, bottom: 34 },
 };
 
-const ROUTES = ['index', 'search', 'inbox', 'profile'].map((name) => ({
+const ROUTES = ['index', 'search', 'matches', 'inbox', 'profile'].map((name) => ({
   key: `${name}-key`,
   name,
 }));
@@ -83,7 +83,7 @@ const STASH = { pathname: '/me/[section]', params: { section: 'wantlist' } };
 describe('TabBar', () => {
   it('renders the five tabs with translated labels', async () => {
     await renderTabBar();
-    for (const name of ['Home', 'Search', 'The stash', 'Inbox', 'Profile']) {
+    for (const name of ['Home', 'Search', 'The stash', 'Matches', 'Inbox']) {
       expect(screen.getByRole('tab', { name })).toBeTruthy();
     }
   });
@@ -103,11 +103,11 @@ describe('TabBar', () => {
 
   it('puts a dot on tabs with something new, unless they are open or have a number', async () => {
     mockWaiting = true;
-    useNews.setState({ home: true });
+    useNews.setState({ home: true, matches: true });
     await renderTabBar(1);
     expect(screen.getByTestId('tab-new-index')).toBeTruthy();
     expect(screen.getByLabelText('Inbox, something new')).toBeTruthy();
-    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
+    expect(screen.getByTestId('tab-new-matches')).toBeTruthy();
     await screen.unmount();
     mockUnread = 2;
     await renderTabBar(0);
@@ -116,28 +116,8 @@ describe('TabBar', () => {
     expect(screen.getByTestId('inbox-badge')).toBeTruthy();
   });
 
-  it('shows a new rating until the profile was looked at, not the ones from before', async () => {
-    const rated = (ratingCount: number) => ({
-      ...SIGNED_IN,
-      profile: { status: 'ready', profile: { username: 'Gamer_1', ratingCount } },
-    });
-    mockAuthState = rated(4);
-    await renderTabBar(0);
-    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
-    await screen.unmount();
-    mockAuthState = rated(5);
-    await renderTabBar(0);
-    expect(screen.getByTestId('tab-new-profile')).toBeTruthy();
-    await screen.unmount();
-    await renderTabBar(3);
-    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
-    await screen.unmount();
-    await renderTabBar(0);
-    expect(screen.queryByTestId('tab-new-profile')).toBeNull();
-  });
-
   it('marks the focused tab as selected', async () => {
-    await renderTabBar(2);
+    await renderTabBar(3);
     expect(screen.getByRole('tab', { name: 'Inbox' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
@@ -207,7 +187,7 @@ describe('TabBar', () => {
     await focused.unmount();
 
     const prevented = await renderTabBar(0, true);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Inbox' }));
     expect(prevented.navigateToTab).not.toHaveBeenCalled();
   });
 
@@ -216,12 +196,10 @@ describe('TabBar', () => {
       mockAuthState = { status: 'signedOut' };
     });
 
-    it('lets guests open Home, Search and Profile directly', async () => {
+    it('lets guests open Search directly', async () => {
       const { navigateToTab } = await renderTabBar(0);
       await fireEvent.press(screen.getByRole('tab', { name: 'Search' }));
-      await fireEvent.press(screen.getByRole('tab', { name: 'Profile' }));
       expect(navigateToTab).toHaveBeenCalledWith('search-key');
-      expect(navigateToTab).toHaveBeenCalledWith('profile-key');
       expect(mockPush).not.toHaveBeenCalled();
     });
 

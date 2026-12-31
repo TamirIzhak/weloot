@@ -13,6 +13,7 @@ jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
 }));
 
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ status: 'signedOut' }) }));
 jest.mock('@/features/wantlist/wantlistApi', () => ({
   useWantlist: () => ({ status: 'ready', items: [] }),
 }));
@@ -58,19 +59,10 @@ describe('Home tab', () => {
     expect(screen.getByTestId('home-feed')).toBeTruthy();
   });
 
-  it('opens the stash from the chest, for signed-in users only', async () => {
-    mockUid = undefined;
-    const guest = await renderHome();
-    expect(screen.queryByTestId('home-stash')).toBeNull();
-    await guest.unmount();
-    mockUid = 'me';
+  it('leads to the profile, for guests too', async () => {
     await renderHome();
-    await fireEvent.press(screen.getByTestId('home-stash'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/me/[section]',
-      params: { section: 'wantlist' },
-    });
-    mockUid = undefined;
+    await fireEvent.press(screen.getByTestId('home-profile'));
+    expect(mockPush).toHaveBeenCalledWith('/profile');
   });
 
   it('opens Search ready to type from the search box', async () => {

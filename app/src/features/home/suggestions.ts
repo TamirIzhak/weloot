@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 /** The cards on Home that ask for something. */
-export type Suggestion = 'join' | 'quickMatch' | 'add' | 'want';
+export type Suggestion = 'join' | 'add' | 'want';
 
 /** A closed one comes back after this long, when the app starts. */
 export const CLOSED_MS = 30 * 24 * 60 * 60 * 1000;

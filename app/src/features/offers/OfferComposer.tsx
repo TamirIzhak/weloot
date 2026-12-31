@@ -17,8 +17,8 @@ import { registerForPush } from '@/features/notifications/push';
 
 import { askedFor } from './askedFor';
 import { GamePicker } from './GamePicker';
+import { offerErrorKey } from './offerErrors';
 import {
-  OfferError,
   sendOffer,
   startConversation,
   useActiveListingsOf,
@@ -35,15 +35,6 @@ type Form = {
   cash: CashMode;
   shekels: string;
   note: string;
-};
-
-const ERROR_KEY: Partial<Record<OfferError['reason'], string>> = {
-  listingUnavailable: 'offers.errors.listingUnavailable',
-  notForSale: 'offers.errors.notForSale',
-  dealExists: 'offers.errors.dealExists',
-  blocked: 'offers.errors.blocked',
-  ownListing: 'offers.errors.ownListing',
-  rateLimited: 'offers.errors.rateLimited',
 };
 
 const MAX_SHEKELS = CASH_TOP_UP_MAX_AGOROT / 100;
@@ -180,13 +171,7 @@ export function OfferComposer({
       void registerForPush(true);
       router.replace({ pathname: '/conversations/[id]', params: { id } });
     } catch (error) {
-      const reason = error instanceof OfferError ? error.reason : 'unknown';
-      // Opening a chat has a daily limit; offers inside one are only slowed down.
-      const key =
-        reason === 'rateLimited' && !conversationId
-          ? 'offers.errors.newChatsLimit'
-          : ERROR_KEY[reason];
-      toast.show(t(key ?? 'offers.errors.failed'), 'error');
+      toast.show(t(offerErrorKey(error, !conversationId)), 'error');
       setSending(false);
     }
   };

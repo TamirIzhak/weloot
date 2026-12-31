@@ -6,6 +6,8 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 type Noticed = {
   /** People they have a perfect match with; none yet = never looked, so nothing counts as new. */
   matches?: string[];
+  /** Swaps the Matches tab showed them. */
+  swaps?: string[];
   /** How many ratings they had. */
   ratings?: number;
   /** Offers, swaps and questions that waited for them, as `<conversation>:<action>`. */
@@ -18,16 +20,17 @@ type NewsStore = {
   /** The device's storage was read. Until then nothing is new, and nothing is written. */
   ready: boolean;
   noticed: Record<string, Noticed>;
-  /** Quick Match was opened once. */
-  quickMatch: boolean;
   /** Home has something new to show (while another tab is open). */
   home: boolean;
+  /** Matches has a swap it hasn't shown yet. */
+  matches: boolean;
   /** New listings Home showed since the app started and nobody opened yet: they keep their dot. */
   fresh: readonly string[];
   noticeMatches: (uid: string, people: readonly string[]) => void;
   noticeRatings: (uid: string, count: number) => void;
   noticeWaiting: (uid: string, key: string) => void;
-  noticeQuickMatch: () => void;
+  noticeSwaps: (uid: string, swaps: readonly string[]) => void;
+  setMatches: (matches: boolean) => void;
   setHome: (home: boolean) => void;
   addFresh: (listingIds: readonly string[]) => void;
   openFresh: (listingId: string) => void;
@@ -51,15 +54,17 @@ export const useNews = create<NewsStore>()(
       return {
         ready: false,
         noticed: {},
-        quickMatch: false,
         home: false,
+        matches: false,
         fresh: [],
         noticeMatches: (uid, people) =>
           notice(uid, (old) => ({ ...old, matches: joined(old.matches, people) })),
         noticeRatings: (uid, count) => notice(uid, (old) => ({ ...old, ratings: count })),
         noticeWaiting: (uid, key) =>
           notice(uid, (old) => ({ ...old, waiting: joined(old.waiting, [key]) })),
-        noticeQuickMatch: () => void set({ quickMatch: true }),
+        noticeSwaps: (uid, swaps) =>
+          notice(uid, (old) => ({ ...old, swaps: joined(old.swaps, swaps) })),
+        setMatches: (matches) => void set({ matches }),
         setHome: (home) => void set({ home }),
         addFresh: (ids) => void set(({ fresh }) => ({ fresh: joined(fresh, ids) })),
         openFresh: (id) =>
@@ -69,7 +74,7 @@ export const useNews = create<NewsStore>()(
     {
       name: 'weloot.news',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ noticed, quickMatch }) => ({ noticed, quickMatch }),
+      partialize: ({ noticed }) => ({ noticed }),
       // Also when reading failed: then what's known starts over.
       onRehydrateStorage: () => () => useNews.setState({ ready: true }),
     },

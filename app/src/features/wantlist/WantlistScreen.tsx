@@ -54,7 +54,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
           }}
           secondaryAction={{
             label: t('quickMatch.title'),
-            onPress: () => router.push('/quick-match'),
+            onPress: () => router.dismissTo('/matches'),
           }}
           testID="wantlist-empty"
         />

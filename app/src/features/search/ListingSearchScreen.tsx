@@ -474,7 +474,7 @@ function End({ onSearch }: { onSearch: (query: string) => void }) {
       <Button
         variant="secondary"
         label={t('quickMatch.title')}
-        onPress={() => requireAuth('wantlist', () => router.push('/quick-match'))}
+        onPress={() => requireAuth('stash', () => router.push('/matches'))}
         testID="search-end-quick-match"
       />
       <SuggestedGames onSearch={onSearch} />
