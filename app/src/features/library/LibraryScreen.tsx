@@ -16,31 +16,50 @@ import {
   Text,
   useToast,
 } from '@/components';
-import { GameSearchModal } from '@/features/catalog/GameSearchModal';
+import { PickGame } from '@/features/catalog/PickGame';
 import { coverUrl } from '@/features/catalog/igdbImages';
-import { isolate } from '@/i18n';
+import { isLive, MyListing } from '@/features/listings/MyListing';
+import { useMyListings } from '@/features/listings/myListings';
+import { useWantToggle } from '@/features/wantlist/useWantToggle';
+import { removeWant, type Want } from '@/features/wantlist/wantlistApi';
+import { currentLanguage, formatNumber, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { addOwned, removeOwned, useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
 
-/** Profile → My stash (#181): the games the user has. Only they see it; one tap offers a game for swap. */
-export function LibraryScreen({ uid }: { uid: string }) {
+/**
+ * The stash → My library (#181, #233): everything the user has, what's listed first. Only they see the rest; one tap
+ * offers a game. `managing` is a listing to open for changes.
+ */
+export function LibraryScreen({ uid, managing }: { uid: string; managing?: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const library = useLibrary(uid);
+  const mine = useMyListings(uid);
   const offer = useOfferOwned();
   const [removing, setRemoving] = useState<OwnedGame | null>(null);
   const [searching, setSearching] = useState(false);
-  /** Chosen, but on which console? */
-  const [adding, setAdding] = useState<GameRecord | null>(null);
+  /** It arrived, and is still wanted: the wish. */
+  const [got, setGot] = useState<Want | null>(null);
+  const [showClosed, setShowClosed] = useState(false);
+  const { wishFor } = useWantToggle();
 
-  if (library.status === 'loading') return <ActivityIndicator color={colors.primary} />;
-  if (library.status === 'error') return <ErrorState title={t('library.loadFailed')} />;
-  const add = (game: GameRecord, platform: PlatformKey) => {
+  if (library.status === 'loading' || mine.status === 'loading')
+    return <ActivityIndicator color={colors.primary} />;
+  if (library.status === 'error' || mine.status === 'error')
+    return <ErrorState title={t('library.loadFailed')} />;
+  const live = mine.listings.filter(isLive);
+  const closed = mine.listings.filter((listing) => !isLive(listing));
+  const listed = new Set(live.map((l) => libraryKey(l.igdbGameId, l.platform)));
+  // A listed game shows once, as its listing.
+  const unlisted = library.games.filter((game) => !listed.has(game.id));
+  const add = (game: GameRecord, platform: PlatformKey | undefined) => {
+    if (!platform) return;
     const igdbGameId = Number(game.objectID);
     // One that's there keeps its place.
-    if (library.games.some((owned) => owned.id === libraryKey(igdbGameId, platform))) {
+    const key = libraryKey(igdbGameId, platform);
+    if (listed.has(key) || library.games.some((owned) => owned.id === key)) {
       toast.show(t('library.already', { title: game.title }));
       return;
     }
@@ -50,41 +69,60 @@ export function LibraryScreen({ uid }: { uid: string }) {
       gameTitle: game.title,
       coverImageId: game.coverImageId,
     }).then(
-      () => toast.show(t('quickMatch.said.have', { title: game.title }), 'success'),
+      () => {
+        const wish = wishFor(igdbGameId, platform);
+        if (wish) setGot(wish);
+        else toast.show(t('quickMatch.said.have', { title: game.title }), 'success');
+      },
       () => toast.show(t('library.saveFailed'), 'error'),
     );
   };
   const adder = (
     <>
-      <GameSearchModal
+      <PickGame
         visible={searching}
         title={t('library.which')}
-        onSelect={(game) => {
-          setSearching(false);
-          const [only, ...others] = game.platforms;
-          if (only && others.length === 0) add(game, only);
-          else setAdding(game);
-        }}
+        onPick={add}
         onClose={() => setSearching(false)}
-        testID="owned-search"
+        testID="owned"
       />
       <ActionSheet
         sheet={
-          adding && {
-            title: t('library.whichConsole', { title: isolate(adding.title) }),
-            actions: adding.platforms.map((key) => ({
-              label: PLATFORMS[key].label,
-              icon: 'game-controller-outline',
-              onPress: () => add(adding, key),
-              testID: `owned-on-${key}`,
-            })),
+          got && {
+            title: t('library.got', { title: isolate(got.gameTitle) }),
+            body: t('library.gotBody'),
+            cancel: t('library.gotKeep'),
+            actions: [
+              {
+                label: t('library.gotRemove'),
+                icon: 'checkmark-circle-outline',
+                onPress: () => {
+                  removeWant(uid, got.id).catch(() =>
+                    toast.show(t('wantlist.errors.saveFailed'), 'error'),
+                  );
+                },
+                testID: 'got-remove-want',
+              },
+            ],
           }
         }
-        onClose={() => setAdding(null)}
+        onClose={() => setGot(null)}
       />
     </>
   );
-  if (library.games.length === 0) {
+  const history =
+    closed.length > 0 ? (
+      <View className="gap-3">
+        <Button
+          variant="ghost"
+          label={t('library.closed', { n: formatNumber(closed.length, currentLanguage()) })}
+          onPress={() => setShowClosed(!showClosed)}
+          testID="closed-listings"
+        />
+        {showClosed ? closed.map((l) => <MyListing key={l.id} listing={l} />) : null}
+      </View>
+    ) : null;
+  if (live.length + unlisted.length === 0) {
     return (
       <>
         <EmptyState
@@ -97,6 +135,7 @@ export function LibraryScreen({ uid }: { uid: string }) {
           }}
           testID="library-empty"
         />
+        {history}
         {adder}
       </>
     );
@@ -109,8 +148,10 @@ export function LibraryScreen({ uid }: { uid: string }) {
         onPress={() => setSearching(true)}
         testID="owned-add"
       />
-      <Text tone="secondary">{t('library.private')}</Text>
-      {library.games.map((game) => (
+      {live.map((listing) => (
+        <MyListing key={listing.id} listing={listing} managing={listing.id === managing} />
+      ))}
+      {unlisted.map((game) => (
         <Card key={game.id} className="flex-row items-center gap-3 p-3" testID={`owned-${game.id}`}>
           <View className="h-[88px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
             {game.coverImageId ? (
@@ -127,6 +168,9 @@ export function LibraryScreen({ uid }: { uid: string }) {
                 {game.gameTitle}
               </Text>
               <ConsoleName label={PLATFORMS[game.platform].label} />
+              <Text variant="caption" tone="secondary">
+                {t('library.private')}
+              </Text>
             </View>
             <View className="flex-row gap-2">
               <Button
@@ -145,6 +189,7 @@ export function LibraryScreen({ uid }: { uid: string }) {
           </View>
         </Card>
       ))}
+      {history}
       {adder}
       {removing ? (
         <ActionSheet

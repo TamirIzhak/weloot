@@ -80,7 +80,6 @@ function RootNavigator() {
         <Stack.Screen name="settings/delete-account" options={withHeader} />
         <Stack.Screen name="settings/blocked" options={withHeader} />
         <Stack.Screen name="report" options={withHeader} />
-        <Stack.Screen name="me/listings" options={withHeader} />
         <Stack.Screen name="me/[section]" options={withHeader} />
         <Stack.Screen name="add/details" options={withHeader} />
         <Stack.Screen name="add/done" options={{ gestureEnabled: false }} />

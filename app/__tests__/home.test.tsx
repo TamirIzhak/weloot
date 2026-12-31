@@ -68,7 +68,7 @@ describe('Home tab', () => {
     await fireEvent.press(screen.getByTestId('home-stash'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/me/[section]',
-      params: { section: 'library' },
+      params: { section: 'wantlist' },
     });
     mockUid = undefined;
   });

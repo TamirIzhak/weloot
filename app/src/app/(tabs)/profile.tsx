@@ -95,15 +95,9 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
         contentContainerStyle={{ paddingBottom: bottomInset }}
       >
         <ProfileHeader profile={profile} uid={uid} />
-        <SettingsSection title={t('profile.games.title')}>
+        <SettingsSection title={t('stash.title')}>
           <SettingsRow
             first
-            icon="albums-outline"
-            label={t('profile.games.listings')}
-            onPress={() => router.push('/me/listings')}
-            testID="my-listings"
-          />
-          <SettingsRow
             icon="wanted"
             label={t('profile.games.wantlist')}
             onPress={() =>
@@ -119,7 +113,10 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
             }
             testID="my-library"
           />
+        </SettingsSection>
+        <SettingsSection>
           <SettingsRow
+            first
             icon="notifications-outline"
             label={t('profile.games.alerts')}
             onPress={() =>

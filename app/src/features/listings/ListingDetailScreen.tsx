@@ -287,7 +287,12 @@ function ListingDetail({ listing }: { listing: Listing }) {
               <Button
                 variant="secondary"
                 label={t('listings.detail.manage')}
-                onPress={() => router.push('/me/listings')}
+                onPress={() =>
+                  router.push({
+                    pathname: '/me/[section]',
+                    params: { section: 'library', manage: listing.id },
+                  })
+                }
               />
             </Card>
           ) : (

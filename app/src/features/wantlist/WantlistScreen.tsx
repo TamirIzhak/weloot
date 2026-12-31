@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Switch, View } from 'react-native';
 
@@ -16,6 +17,7 @@ import {
   Text,
   useToast,
 } from '@/components';
+import { PickGame } from '@/features/catalog/PickGame';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { shareDomain, shareWantlist } from '@/features/share/share';
 import { formatNumber, currentLanguage, isolate } from '@/i18n';
@@ -24,18 +26,21 @@ import { colors } from '@/theme/tokens';
 import { CopiesLine } from './CopiesLine';
 import { useCovers } from './useCovers';
 import { useWantedCopies } from './useWantedCopies';
+import { useWantToggle } from './useWantToggle';
 import { WantButton } from './WantButton';
 import { removeWant, setExactConsole, useWantlist } from './wantlistApi';
 
 /**
- * Profile → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
- * (#49) work from this list. Games are added from search results and game pages.
+ * The stash → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
+ * (#49) work from this list. Games are added here, from search results and from game pages.
  */
 export function WantlistScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
   const state = useWantlist(uid);
+  const want = useWantToggle();
+  const [searching, setSearching] = useState(false);
   const covers = useCovers(
     state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
   );
@@ -43,36 +48,45 @@ export function WantlistScreen({ uid }: { uid: string }) {
 
   if (state.status === 'loading') return <ActivityIndicator color={colors.primary} />;
   if (state.status === 'error') return <ErrorState title={t('wantlist.loadFailed')} />;
+  const adder = (
+    <PickGame
+      visible={searching}
+      title={t('wantlist.which')}
+      orAny
+      onPick={(game, platform) => {
+        const igdbGameId = Number(game.objectID);
+        if (want.isWanted(igdbGameId, platform))
+          toast.show(t('wantlist.already', { title: game.title }));
+        else want.toggle({ igdbGameId, gameTitle: game.title, ...(platform ? { platform } : {}) });
+      }}
+      onClose={() => setSearching(false)}
+      testID="want-new"
+    />
+  );
   if (state.items.length === 0) {
     return (
-      <EmptyState
-        title={t('wantlist.emptyTitle')}
-        body={t('wantlist.emptyBody')}
-        primaryAction={{ label: t('wantlist.findGames'), onPress: () => router.push('/search') }}
-        testID="wantlist-empty"
-      />
+      <>
+        <EmptyState
+          title={t('wantlist.emptyTitle')}
+          body={t('wantlist.emptyBody')}
+          primaryAction={{ label: t('library.add'), onPress: () => setSearching(true) }}
+          secondaryAction={{
+            label: t('wantlist.findGames'),
+            onPress: () => router.push('/search'),
+          }}
+          testID="wantlist-empty"
+        />
+        {adder}
+      </>
     );
   }
   return (
     <View className="gap-3" testID="wantlist">
       <Button
         variant="secondary"
-        label={t('share.wantlist')}
-        onPress={() =>
-          void shareWantlist(
-            t('share.wantlistText', {
-              games: state.items
-                .map((item) =>
-                  item.platform
-                    ? `${item.gameTitle} (${PLATFORMS[item.platform].label})`
-                    : item.gameTitle,
-                )
-                .join(', '),
-              link: `https://${shareDomain()}`,
-            }),
-          )
-        }
-        testID="wantlist-share"
+        label={t('library.add')}
+        onPress={() => setSearching(true)}
+        testID="want-add"
       />
       <Text variant="caption" tone="muted">
         {t('wantlist.count', {
@@ -145,6 +159,26 @@ export function WantlistScreen({ uid }: { uid: string }) {
           </Card>
         );
       })}
+      <Button
+        variant="secondary"
+        label={t('share.wantlist')}
+        onPress={() =>
+          void shareWantlist(
+            t('share.wantlistText', {
+              games: state.items
+                .map((item) =>
+                  item.platform
+                    ? `${item.gameTitle} (${PLATFORMS[item.platform].label})`
+                    : item.gameTitle,
+                )
+                .join(', '),
+              link: `https://${shareDomain()}`,
+            }),
+          )
+        }
+        testID="wantlist-share"
+      />
+      {adder}
     </View>
   );
 }

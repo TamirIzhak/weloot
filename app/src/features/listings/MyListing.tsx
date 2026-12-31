@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import {
   listingMachine,
@@ -11,27 +11,21 @@ import {
   type ManageListingAction,
 } from '@weloot/shared';
 
-import {
-  Badge,
-  Button,
-  Card,
-  ConsoleName,
-  EmptyState,
-  ErrorState,
-  Text,
-  type BadgeTone,
-  useToast,
-} from '@/components';
+import { Badge, Button, Card, ConsoleName, Text, type BadgeTone, useToast } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { addOwned } from '@/features/library/libraryApi';
 import { useMyConversations } from '@/features/offers/offersApi';
 import { shareListing } from '@/features/share/share';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { currentLanguage, formatPrice } from '@/i18n';
-import { colors } from '@/theme/tokens';
 
-import { manageListing, useMyListings } from './myListings';
+import { manageListing } from './myListings';
 import { useThumbUrl } from './usePhotoUrls';
 import type { Listing } from './useListing';
+
+/** The game is still the user's: not swapped, sold or taken down. */
+export const isLive = ({ status }: Pick<Listing, 'status'>) =>
+  status !== 'traded' && status !== 'sold' && status !== 'removed';
 
 const STATUS_TONE: Record<ListingStatus, BadgeTone> = {
   draft: 'neutral',
@@ -44,98 +38,74 @@ const STATUS_TONE: Record<ListingStatus, BadgeTone> = {
 };
 
 /**
- * Profile → My listings (#17, PRD W6): every listing in every status, newest first. Tapping one shows what can be
- * done with it now (from the state machine): photos, pause/resume, Swapped/Sold ("Who with?") and remove.
+ * A game of the user's that's listed, in their library (#17, #233): what it's offered for, its page, and what can be done
+ * with it now (from the state machine): photos, pause/resume, Swapped/Sold ("Who with?") and taking it down.
  */
-export function MyListingsScreen({ uid }: { uid: string }) {
+export function MyListing({ listing, managing = false }: { listing: Listing; managing?: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const state = useMyListings(uid);
-  const [openId, setOpenId] = useState<string | null>(null);
-
-  if (state.status === 'loading') return <ActivityIndicator color={colors.primary} />;
-  if (state.status === 'error') return <ErrorState title={t('listings.mine.loadFailed')} />;
-  if (state.listings.length === 0) {
-    return (
-      <EmptyState
-        title={t('listings.mine.emptyTitle')}
-        body={t('listings.mine.emptyBody')}
-        primaryAction={{ label: t('listings.mine.listGame'), onPress: () => router.push('/add') }}
-        testID="my-listings-empty"
-      />
-    );
-  }
-  return (
-    <View className="gap-3" testID="my-listings">
-      {state.listings.map((listing) => (
-        <ListingItem
-          key={listing.id}
-          listing={listing}
-          open={openId === listing.id}
-          onToggle={() => setOpenId((id) => (id === listing.id ? null : listing.id))}
-        />
-      ))}
-    </View>
-  );
-}
-
-function ListingItem({
-  listing,
-  open,
-  onToggle,
-}: {
-  listing: Listing;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const { t } = useTranslation();
   const language = currentLanguage();
-  const availability = [
-    listing.isForTrade ? t('listings.form.forTrade') : null,
+  const [open, setOpen] = useState(managing);
+  const trade = listing.isForTrade ? t('listings.form.forTrade') : null;
+  const price =
     listing.isForSale && listing.askingPriceAgorot !== undefined
       ? formatPrice(listing.askingPriceAgorot, language)
-      : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-
+      : null;
+  const terms =
+    trade && price ? t('library.either', { a: trade, b: price }) : (trade ?? price ?? '');
+  const closed = !isLive(listing);
   const photo = useThumbUrl(listing.photoPaths[0]);
 
   return (
     <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        onPress={onToggle}
-        className="flex-row items-center gap-3 p-3 active:bg-surface-raised"
-      >
-        <View className="h-20 w-14 overflow-hidden rounded-button bg-surface-raised">
+      <View className="flex-row items-center gap-3 p-3">
+        <View className="h-[88px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
           {photo || listing.coverImageId ? (
             <Image
-              source={photo ?? coverUrl(listing.coverImageId ?? '', 'cover_small')}
+              source={photo ?? coverUrl(listing.coverImageId ?? '', 'cover_big')}
               style={{ width: '100%', height: '100%' }}
               contentFit="cover"
             />
           ) : null}
         </View>
-        <View className="flex-1 gap-1">
-          <Text className="font-medium" numberOfLines={2}>
-            {listing.gameTitle}
-          </Text>
-          <View className="flex-row flex-wrap items-center gap-1.5">
-            <ConsoleName label={PLATFORMS[listing.platform].label} />
-            <Badge
-              tone={STATUS_TONE[listing.status]}
-              label={t(`listings.status.${listing.status}`)}
-            />
-            {listing.hasPhotos ? <Badge tone="accent" label={t('listings.photos.badge')} /> : null}
+        <View className="flex-1 gap-2">
+          <View className="gap-0.5">
+            <Text className="font-medium" numberOfLines={2}>
+              {listing.gameTitle}
+            </Text>
+            <View className="flex-row flex-wrap items-center gap-1.5">
+              <ConsoleName label={PLATFORMS[listing.platform].label} />
+              {listing.status === 'active' ? null : (
+                <Badge
+                  tone={STATUS_TONE[listing.status]}
+                  label={t(`listings.status.${listing.status}`)}
+                />
+              )}
+            </View>
+            {closed ? null : <Text tone="accent">{t('library.listed', { terms })}</Text>}
           </View>
-          <Text variant="caption" tone="muted">
-            {availability}
-          </Text>
+          {closed ? null : (
+            <View className="flex-row gap-2">
+              <Button
+                variant="secondary"
+                label={t('library.toListing')}
+                onPress={() =>
+                  router.push({ pathname: '/listings/[id]', params: { id: listing.id } })
+                }
+                className="flex-1"
+                testID={`to-listing-${listing.id}`}
+              />
+              <Button
+                variant="secondary"
+                label={t('library.manage')}
+                onPress={() => setOpen(!open)}
+                testID={`manage-${listing.id}`}
+              />
+            </View>
+          )}
         </View>
-      </Pressable>
-      {open ? <ListingActions listing={listing} /> : null}
+      </View>
+      {open && !closed ? <ListingActions listing={listing} /> : null}
     </Card>
   );
 }
@@ -177,6 +147,13 @@ function ListingActions({ listing }: { listing: Listing }) {
           : {}),
       });
       setConfirming(null);
+      // Taken down, not gone: the user still has the game.
+      if (action === 'remove') {
+        const { userId, igdbGameId, platform, gameTitle, coverImageId } = listing;
+        addOwned(userId, { igdbGameId, platform, gameTitle, coverImageId }).catch(() =>
+          toast.show(t('library.saveFailed'), 'error'),
+        );
+      }
     } catch {
       toast.show(t('listings.mine.changeFailed'), 'error');
     } finally {
@@ -215,16 +192,6 @@ function ListingActions({ listing }: { listing: Listing }) {
           label={t('listings.mine.cancel')}
           onPress={() => setConfirming(null)}
         />
-      </View>
-    );
-  }
-
-  if (!open && listing.status !== 'reserved') {
-    return (
-      <View className="border-t border-border p-3">
-        <Text variant="caption" tone="muted">
-          {t('listings.mine.closed')}
-        </Text>
       </View>
     );
   }

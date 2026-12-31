@@ -53,7 +53,7 @@ Needs the dev build with the native modules (#63) for location.
 
 ## Profile tab and Settings (#10)
 - [ ] Guest: Profile shows "Join WeLoot" and a Settings button; Settings has language, browsing location, support, legal and version, but no account section.
-- [ ] Signed in: Profile shows the username, "Member since <month year>", "No ratings yet" and 0 completed swaps; My listings, Want list and Alerts open placeholder pages.
+- [ ] Signed in: Profile shows the username, "Member since <month year>", "No ratings yet" and 0 completed swaps; Wanted, My library and Alerts open.
 - [ ] Settings → Language: tap the other language → the app restarts mirrored (RTL ↔ LTR) and stays that way after reopening.
 - [ ] Settings → Account shows the sign-in method (Google/Facebook/Discord/phone). A social account shows Phone "Verify" → the verify sheet → afterwards "Verified ✓".
 - [ ] Settings → Saved addresses: lists addresses; tap one to edit; "Add an address" works.
@@ -115,12 +115,12 @@ Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
 - [ ] Download a stored photo from the Storage emulator and check its metadata: no GPS/EXIF, long edge ≤ 1600 px.
 - [ ] Refuse gallery permission → a message explains it.
 
-## My listings (#17)
-- [ ] Profile → My listings: every listing with its status badge (Active, Paused, Swapped, Sold, Removed), price/trade and "Real photos" when it has photos. No listings → "List a game".
-- [ ] Tap a listing: Photos, Pause, Swapped (trade listings), Sold (sale listings), Remove.
+## Listed games in My library (#17)
+- [ ] The stash → My library: each listed game with "Listed: Trade or ₪…" (or Paused / Reserved). "Listing" opens its page; that page's "Manage this listing" comes back with it open.
+- [ ] Manage: Photos, Share, Pause, Swapped (trade listings), Sold (sale listings), Take it down.
 - [ ] Pause → badge Paused and the listing is hidden from others (Emulator UI status); Resume brings it back.
-- [ ] Swapped → "Who with?" → "Someone outside WeLoot" → badge Swapped; no actions left on it.
-- [ ] Remove asks first, then shows Removed.
+- [ ] Swapped → "Who with?" → "Someone outside WeLoot" → it moves to "Closed listings" at the end, and the game leaves the library.
+- [ ] Take it down asks first; then the game is in the library as "Only you see it".
 
 ## Adaptive listing grid (#57)
 Dev build: Home → "Listing grid preview (dev)" (150 sample tiles; development only). Real feeds use it from #18/#22.
@@ -140,7 +140,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Filters: console, trade/sale, condition (several), price from/to (only listings for sale), distance (5–100 km or anywhere). The Filters button shows how many are set; Clear filters resets them.
 - [ ] Without a browsing location the distance filter asks you to choose one, and tiles show no distance.
 - [ ] Distances on tiles look right from the browsing location; nearer listings come first, with real-photo ones first among similar distances.
-- [ ] Pause a listing in My listings → it disappears from search within ~10 s; resume → it comes back. Closing (Swapped/Sold) or removing does the same.
+- [ ] Pause a listing in My library → it disappears from search within ~10 s; resume → it comes back. Closing (Swapped/Sold) or removing does the same.
 - [ ] A new listing shows up in search within ~10 s of publishing; adding photos moves it up.
 - [ ] Nothing matches → "No listings match" with Search all of Israel / Clear filters / Choose your location.
 - [ ] Scroll a long result list: more results load at the end, with no duplicates.
@@ -158,16 +158,18 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Quick Match (#181)
 - [ ] Home → Quick Match: the first time it explains itself and asks for consoles; the info button shows that again.
-- [ ] Swipe right → in Wanted; swipe left → gone for good; "Have it" → in My stash. Undo takes the last one back.
+- [ ] Swipe right → in Wanted; swipe left → gone for good; "Have it" → in My library. Undo takes the last one back.
 - [ ] In Hebrew, right is still "want" and the buttons are in the same places.
 - [ ] After ten games: possible swaps open the listing; without any, it says so.
-- [ ] My stash → Add a game: search, choose; a game for several consoles asks which one. It shows first; one that's already there says so. An empty stash offers the same button.
-- [ ] My stash: "Offer it" opens the listing form filled in; "Remove" asks first.
+- [ ] My library → Add a game: search, choose; a game for several consoles asks which one. One that's already there says so. An empty library offers the same button.
+- [ ] Add one that's in Wanted → "You got <game>!" asks whether to take it off Wanted; "Keep it there" leaves it.
+- [ ] My library: "Offer it" opens the listing form filled in; once listed the game shows once, as "Listed: …". "Remove" asks first.
 
 ## Wanted, the want list (#20)
 - [ ] Search results: a Wanted poster on each tile; tap → a chest opens in its place, the cover drops in, it shuts gold with sparks and becomes a filled poster; tap again → asks before removing.
 - [ ] As a guest, the poster opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
-- [ ] Home's chest → My games, on My stash; the Wanted tab is next to it, and Back leaves the page at once from either.
+- [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
+- [ ] Wanted → Add a game: one console or "Any console"; one that's there says so.
 - [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; "3 copies near you, from ₪80" → those copies, "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → Find games.
 - [ ] The same game on another console is a separate item; adding the same one twice keeps one.
 - [ ] Delete account → the want list is gone too (Firestore console: `wantlist/{uid}`).
@@ -180,7 +182,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Game page → Show on map: its cover and others around; each opens its page.
 - [ ] Home: two copies of a game on one console are one card with "×2"; it opens both.
 - [ ] After a swap both people see "Rate the swap" at the top of the inbox and on Home; it goes once rated.
-- [ ] + with games in the stash: they come first, and a tap opens the form.
+- [ ] + with games in the library: they come first, and a tap opens the form.
 
 ## Pull down (#208)
 - [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "New near you" and the bargains are other games.
@@ -268,8 +270,8 @@ Two accounts after an accepted offer.
 - [ ] A taps Swapped → A's game closes at once; B sees "Did you swap … with A?" Yes / No. A sees "Waiting for B to confirm".
 - [ ] B taps Yes → "Swap completed!"; B's game closes too; both profiles show one more completed trade.
 - [ ] Instead, B taps No → "reported as not happening"; a report appears in Firestore `reports`; no trade counted.
-- [ ] My listings → Swapped → "Who with?" lists the deal partner first ("your deal"), then people you chatted with about it in the last 30 days, then "Someone outside WeLoot". Choosing a person does the same as Swapped in the chat.
-- [ ] Agreed in chat without an accepted offer: My listings → Swapped → pick the chat partner → they get "Did you swap…?".
+- [ ] My library → Manage → Swapped → "Who with?" lists the deal partner first ("your deal"), then people you chatted with about it in the last 30 days, then "Someone outside WeLoot". Choosing a person does the same as Swapped in the chat.
+- [ ] Agreed in chat without an accepted offer: My library → Manage → Swapped → pick the chat partner → they get "Did you swap…?".
 - [ ] After 2 days with the deal still agreed: "Did the swap happen?" in the chat. Waiting for a confirmation: reminders after 1 and 3 days, and after 7 days "wasn't confirmed… doesn't count".
 
 ## Inbox (#26)
@@ -303,7 +305,7 @@ Needs a new dev build only if messaging wasn't in the last one (it is, since #63
 
 ## Sharing (#50)
 Needs a new dev build (link config changed) and Hosting deployed (`npx firebase deploy --only hosting,functions -P dev`).
-- [ ] Game page → Share → the share sheet with "<game> (<console>) is up for grabs on WeLoot: https://…/l/<id>"; your own listing says "I'm offering…". My listings → Share too.
+- [ ] Game page → Share → the share sheet with "<game> (<console>) is up for grabs on WeLoot: https://…/l/<id>"; your own listing says "I'm offering…". My library → Manage → Share too.
 - [ ] Want list → Share my want list → "Looking for: …".
 - [ ] Open the link on a phone with the app: it goes straight to the game page (after OWNER-TODO §10; before that, the landing page's "Open in WeLoot").
 - [ ] Open it in a desktop browser: cover, title, console, condition, "Listed by <username> · <area>", in Hebrew for a Hebrew browser; no notes, phone, address or photos.

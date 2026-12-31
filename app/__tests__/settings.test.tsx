@@ -155,16 +155,16 @@ describe('Profile tab', () => {
     expect(screen.getByText('No ratings yet')).toBeTruthy();
   });
 
-  it('opens My listings, Want list, Alerts and Settings', async () => {
+  it('opens Wanted, My library, Alerts and Settings', async () => {
     mockAuthState = signedIn();
     await render(withSafeArea(<ProfileTab />));
-    await fireEvent.press(screen.getByTestId('my-listings'));
     await fireEvent.press(screen.getByTestId('my-wantlist'));
+    await fireEvent.press(screen.getByTestId('my-library'));
     await fireEvent.press(screen.getByTestId('my-alerts'));
     await fireEvent.press(screen.getByTestId('open-settings'));
     expect(mockPush.mock.calls).toEqual([
-      ['/me/listings'],
       [{ pathname: '/me/[section]', params: { section: 'wantlist' } }],
+      [{ pathname: '/me/[section]', params: { section: 'library' } }],
       [{ pathname: '/me/[section]', params: { section: 'alerts' } }],
       ['/settings'],
     ]);

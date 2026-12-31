@@ -1,0 +1,287 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import type { ReactElement } from 'react';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { ToastProvider } from '@/components';
+import { LibraryScreen } from '@/features/library/LibraryScreen';
+
+const mockPush = jest.fn();
+const mockManage = jest.fn();
+let mockState: Record<string, unknown> = { status: 'loading' };
+
+const mockSetDoc = jest.fn();
+const mockDeleteDoc = jest.fn();
+let mockGames: { id: string; data: object }[] = [];
+let mockWish: object | undefined;
+jest.mock('@react-native-firebase/firestore', () => ({
+  getFirestore: () => null,
+  collection: (_db: unknown, ...segments: string[]) => segments.join('/'),
+  doc: (...parts: (string | null)[]) => parts.filter(Boolean).join('/'),
+  query: (ref: string) => ref,
+  orderBy: () => null,
+  serverTimestamp: () => 'SERVER_TIME',
+  onSnapshot: (_ref: string, onNext: (s: unknown) => void) => {
+    onNext({ docs: mockGames.map((d) => ({ id: d.id, data: () => d.data })) });
+    return () => undefined;
+  },
+  setDoc: (...args: unknown[]) => mockSetDoc(...args),
+  deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
+}));
+jest.mock('@react-native-firebase/analytics', () => ({
+  getAnalytics: () => ({}),
+  logEvent: jest.fn(),
+}));
+jest.mock('@/features/auth/authGate', () => ({
+  useRequireAuth: () => (_reason: string, action: () => void) => action(),
+}));
+jest.mock('@/features/wantlist/useWantToggle', () => ({
+  useWantToggle: () => ({ wishFor: () => mockWish }),
+}));
+let mockPicked: object;
+jest.mock('@/features/catalog/GameSearch', () => ({
+  GameSearch: ({ onSelect }: { onSelect: (game: object) => void }) => {
+    const { Text } = jest.requireActual('react-native') as typeof import('react-native');
+    return (
+      <Text testID="pick" onPress={() => onSelect(mockPicked)}>
+        pick
+      </Text>
+    );
+  },
+}));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+let mockConversations: unknown[] = [];
+jest.mock('@/features/offers/offersApi', () => ({ useMyConversations: () => mockConversations }));
+jest.mock('@/features/profile/usePublicProfile', () => ({
+  usePublicProfile: (uid: string) => ({ status: 'ready', profile: { username: `user_${uid}` } }),
+}));
+jest.mock('@/features/listings/myListings', () => ({
+  useMyListings: () => mockState,
+  manageListing: (...args: unknown[]) => mockManage(...args),
+}));
+
+const SAFE_AREA = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 0, left: 0, right: 0, bottom: 0 },
+};
+const wrap = (ui: ReactElement) => (
+  <SafeAreaProvider initialMetrics={SAFE_AREA}>
+    <ToastProvider>{ui}</ToastProvider>
+  </SafeAreaProvider>
+);
+
+const listing = (overrides: Record<string, unknown> = {}) => ({
+  id: 'l1',
+  userId: 'u1',
+  igdbGameId: 119133,
+  platform: 'ps5',
+  gameTitle: 'Elden Ring',
+  condition: 'good',
+  hasCase: true,
+  notes: '',
+  isForTrade: true,
+  isForSale: true,
+  askingPriceAgorot: 15000,
+  photoPaths: [],
+  hasPhotos: false,
+  status: 'active',
+  ...overrides,
+});
+
+beforeEach(() => {
+  mockConversations = [];
+  mockGames = [];
+  mockWish = undefined;
+  jest.clearAllMocks();
+  mockManage.mockResolvedValue('paused');
+  mockSetDoc.mockResolvedValue(undefined);
+  mockDeleteDoc.mockResolvedValue(undefined);
+  mockState = { status: 'ready', listings: [listing()] };
+});
+
+const show = () => render(wrap(<LibraryScreen uid="u1" />));
+async function open() {
+  await show();
+  await fireEvent.press(screen.getByTestId('manage-l1'));
+}
+const owned = (igdbGameId: number, platform: string, gameTitle: string) => ({
+  id: `${igdbGameId}_${platform}`,
+  data: { igdbGameId, platform, gameTitle, createdAt: { toMillis: () => 1 } },
+});
+
+describe('a listed game', () => {
+  it('says what a game is listed for, opens its page, and offers what can be done with it', async () => {
+    await show();
+    expect(screen.getByText(/Listed: Trade or ₪150/)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('to-listing-l1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });
+    expect(screen.queryByTestId('listing-actions')).toBeNull();
+    await fireEvent.press(screen.getByTestId('manage-l1'));
+    for (const id of ['photos', 'pause', 'swapped', 'sold', 'remove'])
+      expect(screen.getByTestId(`action-${id}`)).toBeTruthy();
+    expect(screen.queryByTestId('action-resume')).toBeNull();
+  });
+
+  it('opens the listing the user came to manage', async () => {
+    await render(wrap(<LibraryScreen uid="u1" managing="l1" />));
+    expect(screen.getByTestId('listing-actions')).toBeTruthy();
+  });
+
+  it('pauses and resumes', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('action-pause'));
+    expect(mockManage).toHaveBeenCalledWith({ listingId: 'l1', action: 'pause' });
+    mockState = { status: 'ready', listings: [listing({ status: 'paused' })] };
+    await open();
+    await fireEvent.press(screen.getByTestId('action-resume'));
+    expect(mockManage).toHaveBeenCalledWith({ listingId: 'l1', action: 'resume' });
+  });
+
+  it('closes as Swapped after "Who with?"', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('action-swapped'));
+    expect(screen.getByText('Who with?')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('confirm-action'));
+    expect(mockManage).toHaveBeenCalledWith({
+      listingId: 'l1',
+      action: 'closeTraded',
+      closedWith: { kind: 'outside' },
+    });
+  });
+
+  it('offers the deal counterpart and recent chats under "Who with?", and closes with them', async () => {
+    const at = (ms: number) => ({ toMillis: () => ms });
+    mockConversations = [
+      {
+        id: 'l1_chatter',
+        listingId: 'l1',
+        participants: ['u1', 'chatter'],
+        updatedAt: at(Date.now()),
+      },
+      {
+        id: 'l9_dealer',
+        listingId: 'l9',
+        participants: ['dealer', 'u1'],
+        updatedAt: at(Date.now() - 60 * 24 * 3600 * 1000),
+        deal: { status: 'agreed', itemsOwner: ['l9'], itemsOther: ['l1'] },
+      },
+      // Too old, and about something else.
+      { id: 'l1_old', listingId: 'l1', participants: ['u1', 'old'], updatedAt: at(0) },
+      { id: 'l7_x', listingId: 'l7', participants: ['u1', 'x'], updatedAt: at(Date.now()) },
+    ];
+    await open();
+    await fireEvent.press(screen.getByTestId('action-swapped'));
+    const choices = screen.getByTestId('who-with');
+    expect(choices.children).toHaveLength(2);
+    expect(screen.getByText('With user_dealer (your deal)')).toBeTruthy();
+    expect(screen.getByText('With user_chatter')).toBeTruthy();
+    expect(screen.queryByText('With user_old')).toBeNull();
+    await fireEvent.press(screen.getByTestId('who-dealer'));
+    expect(mockManage).toHaveBeenCalledWith({
+      listingId: 'l1',
+      action: 'closeTraded',
+      closedWith: { kind: 'deal', userId: 'dealer', conversationId: 'l9_dealer' },
+    });
+  });
+
+  it('asks before it is taken down, and keeps the game in the library', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('action-remove'));
+    expect(mockManage).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('confirm-action'));
+    expect(mockManage).toHaveBeenCalledWith({ listingId: 'l1', action: 'remove' });
+    await waitFor(() =>
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        'library/u1/games/119133_ps5',
+        expect.objectContaining({ gameTitle: 'Elden Ring' }),
+      ),
+    );
+  });
+
+  it('offers only what the listing was for', async () => {
+    mockState = {
+      status: 'ready',
+      listings: [listing({ isForSale: false, askingPriceAgorot: undefined })],
+    };
+    await open();
+    expect(screen.queryByTestId('action-sold')).toBeNull();
+  });
+
+  it('shows once when it is in the library too; closed ones only when asked for', async () => {
+    mockGames = [owned(119133, 'ps5', 'Elden Ring'), owned(5, 'ps5', 'Returnal')];
+    mockState = {
+      status: 'ready',
+      listings: [listing(), listing({ id: 'l2', gameTitle: 'Sold one', status: 'sold' })],
+    };
+    await show();
+    expect(screen.getAllByText('Elden Ring')).toHaveLength(1);
+    expect(screen.getByTestId('owned-5_ps5')).toBeTruthy();
+    expect(screen.queryByText('Sold one')).toBeNull();
+    await fireEvent.press(screen.getByTestId('closed-listings'));
+    expect(screen.getByText('Sold one')).toBeTruthy();
+    expect(screen.queryByTestId('manage-l2')).toBeNull();
+  });
+});
+
+describe('adding to the library', () => {
+  beforeEach(() => {
+    mockState = { status: 'ready', listings: [] };
+  });
+
+  it('asks for the console only when there are several, from an empty library too', async () => {
+    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'], coverImageId: 'co7' };
+    await show();
+    await fireEvent.press(screen.getByText('Add a game'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(mockSetDoc).toHaveBeenCalledWith('library/u1/games/7_switch', {
+      igdbGameId: 7,
+      platform: 'switch',
+      gameTitle: 'Zelda',
+      coverImageId: 'co7',
+      createdAt: 'SERVER_TIME',
+    });
+
+    mockSetDoc.mockClear();
+    mockPicked = { objectID: '8', title: 'Elden Ring', platforms: ['ps5', 'ps4'] };
+    await fireEvent.press(screen.getByText('Add a game'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(mockSetDoc).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('owned-on-ps4'));
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      'library/u1/games/8_ps4',
+      expect.objectContaining({ platform: 'ps4' }),
+    );
+  });
+
+  it('asks whether a wanted game that arrived leaves Wanted', async () => {
+    mockWish = { id: '7_any', gameTitle: 'Zelda' };
+    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'] };
+    await show();
+    await fireEvent.press(screen.getByText('Add a game'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(await screen.findByText(/You got .*Zelda/)).toBeTruthy();
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('got-remove-want'));
+    expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/u1/items/7_any');
+  });
+
+  it('leaves a game that is already there as it is', async () => {
+    mockGames = [owned(7, 'switch', 'Zelda')];
+    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'] };
+    await show();
+    await fireEvent.press(screen.getByTestId('owned-add'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(mockSetDoc).not.toHaveBeenCalled();
+    expect(screen.getByText('Already in your library: Zelda')).toBeTruthy();
+  });
+});
+
+describe('My library', () => {
+  it('asks before removing a game', async () => {
+    mockGames = [owned(5, 'ps5', 'Returnal')];
+    await show();
+    await fireEvent.press(screen.getByTestId('owned-remove-5_ps5'));
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('owned-remove-confirm'));
+    await waitFor(() => expect(mockDeleteDoc).toHaveBeenCalledWith('library/u1/games/5_ps5'));
+  });
+});
