@@ -20,17 +20,7 @@ import {
   type PlatformKey,
 } from '@weloot/shared';
 
-import {
-  Button,
-  ChestLoader,
-  Chip,
-  cn,
-  ErrorState,
-  GameIcon,
-  Input,
-  Skeleton,
-  Text,
-} from '@/components';
+import { Button, Chip, cn, ErrorState, GameIcon, Input, Skeleton, Text } from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
 import { onConsoles } from '@/features/listings/grid/worksOn';
@@ -39,6 +29,7 @@ import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useDeal } from '@/features/refresh/useDeal';
 import { usePull } from '@/features/refresh/usePull';
+import { ChestLoader } from '@/features/wantlist/ChestLoader';
 import { useChest } from '@/features/wantlist/useChest';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage } from '@/i18n';
