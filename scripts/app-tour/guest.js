@@ -111,7 +111,8 @@ module.exports = async function guest() {
     await sleep(12_000); // The map's own tiles load.
   });
   await step('games at a place', async () => {
-    await tap(/^map-point-/);
+    // Google's map draws its own markers, so they aren't elements: Tel Aviv's is here on this phone.
+    adb('shell', 'input', 'tap', '532', '1508');
     await find('map-selection');
   });
   await step('back to the list', async () => {

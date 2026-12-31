@@ -2,6 +2,8 @@
 // and rate. The listings close with the swap, so nothing is left behind.
 const { listGame, sendOffer, signIn, signOut, start } = require('./actions');
 const {
+  adb,
+  elements,
   find,
   hideKeyboard,
   isOpen,
@@ -27,9 +29,20 @@ async function openChat() {
   await tap(/^inbox-row-/);
   await find('chat-messages');
 }
+/** The swap that just finished: the first chat under "Completed". */
+async function openFinished() {
+  await launch();
+  await tap('tab-inbox');
+  await find(/^inbox-row-/);
+  await sleep(5000);
+  const heading = await find(/^inbox-group-completed$/);
+  const row = elements().find((e) => /^inbox-row-/.test(e.id) && e.y > heading.y);
+  adb('shell', 'input', 'tap', String(row.x), String(row.y));
+  await find('chat-messages');
+}
 async function rate(who) {
   await step(`${who} rates`, async () => {
-    await openChat();
+    await openFinished();
     await tap('rate-star-5');
     hideKeyboard();
     await tap('rate-send');
