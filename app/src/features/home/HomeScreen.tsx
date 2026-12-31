@@ -5,7 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { dealt, PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
 
-import { Button, Card, Chip, Dot, Skeleton, Text, SwapIcon } from '@/components';
+import { Button, Card, Chip, Text } from '@/components';
 import {
   markOpened,
   markSeen,
@@ -15,14 +15,11 @@ import {
 import { useRequireAuth } from '@/features/auth/authGate';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { fitsConsole, onConsoles } from '@/features/listings/grid/worksOn';
-import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import { useMyListings } from '@/features/listings/myListings';
 import { listingToTile } from '@/features/listings/tileData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { swapKey, useOpenSwaps } from '@/features/matches/openSwaps';
-import { SwapSide } from '@/features/matches/SwapSide';
 import { useNews } from '@/features/news/news';
-import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
 import { useWantButton } from '@/features/wantlist/useWantButton';
@@ -42,7 +39,7 @@ import { useHeld, useStill } from './still';
 export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
 
 /**
- * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: the best swap, games for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each game shows
+ * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: games for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each game shows
  * once (more copies of it are counted on its card, #204), at most five parts, and the console chosen on top applies to all of them.
  */
 export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
@@ -67,23 +64,27 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   const focused = useIsFocused();
   const alerts = useAlertTiles(uid, focused);
   const { deal, next } = useDeal();
-  const best = perfect?.find((tile) => fits(tile) && tile.mine) ?? null;
+  /** The best perfect match leads the row; the whole swap is in Matches (owner, 2026-12-31). */
+  const best = perfect?.find(fits);
   const forYou =
     perfect && wanted && alerts.tiles
-      ? unique([...alerts.tiles, ...dealt([...perfect, ...wanted], deal, (tile) => tile.id)])
-          .filter((tile) => fits(tile) && tile.id !== best?.id)
+      ? unique([
+          ...(best ? [best] : []),
+          ...alerts.tiles,
+          ...dealt([...perfect, ...wanted], deal, (tile) => tile.id),
+        ])
+          .filter(fits)
           .slice(0, SHELF_SIZE)
       : null;
   const isNew = useHomeNews(uid, focused, {
-    // Once all three are known: the best swap is one of the games.
-    tiles: forYou ? [...(best ? [best] : []), ...forYou] : null,
+    tiles: forYou,
     found: alerts.unseen,
     perfect,
   });
   useSwapNews(uid, livePerfect);
   const { around, reload, known, copiesOf } = useHomeListings(
     platform,
-    new Set([...(best ? [best.id] : []), ...(forYou ?? []).map((tile) => tile.id)]),
+    new Set((forYou ?? []).map((tile) => tile.id)),
     deal,
   );
   useImperativeHandle(ref, () => ({
@@ -132,13 +133,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
       <Consoles />
       {uid ? (
         <>
-          {perfect === null ? (
-            <Skeleton className="mx-4 h-[300px] rounded-card" />
-          ) : best ? (
-            <BestSwap tile={best} isNew={isNew(best.id)} onOpen={() => open(best)} />
-          ) : platform === null ? (
-            <NextStep uid={uid} />
-          ) : null}
+          {platform === null ? <NextStep uid={uid} /> : null}
           <Shelf
             {...shelf}
             title={t('home.forYou')}
@@ -312,71 +307,7 @@ function useAlertTiles(uid: string | undefined, focused: boolean) {
   };
 }
 
-/** The best perfect match, as the swap it is: my game for theirs. */
-function BestSwap({
-  tile,
-  isNew,
-  onOpen,
-}: {
-  tile: MatchTile;
-  isNew: boolean;
-  onOpen: () => void;
-}) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const requireAuth = useRequireAuth();
-  const { distance } = useListingLabels(tile);
-  const owner = usePublicProfile(tile.ownerId);
-  const name = owner.status === 'ready' ? owner.profile.username : t('chat.someone');
-  if (!tile.mine) return null;
-  return (
-    <View className="gap-2.5 px-4" testID="home-best-swap">
-      <View className="flex-row items-center gap-2">
-        <Text variant="heading">{t('home.swap.title')}</Text>
-        {isNew ? <Dot testID="new-best-swap" /> : null}
-      </View>
-      <Card className="gap-2.5 p-3.5">
-        <Pressable
-          accessibilityRole="button"
-          onPress={onOpen}
-          className="flex-row items-start gap-2 active:opacity-80"
-          testID="home-best-swap-open"
-        >
-          <SwapSide
-            title={t('home.swap.yours')}
-            game={tile.mine.gameTitle}
-            coverImageId={tile.mine.coverImageId}
-          />
-          <View className="self-center">
-            <SwapIcon size={42} />
-          </View>
-          <SwapSide
-            title={t('home.swap.theirs', { name: isolate(name) })}
-            game={tile.gameTitle}
-            coverImageId={tile.coverImageId}
-          />
-        </Pressable>
-        <Text variant="caption" tone="secondary" className="text-center">
-          {[t('home.swap.why'), tile.areaName && isolate(tile.areaName), distance]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
-        <Button
-          size="lg"
-          label={t('home.swap.cta')}
-          onPress={() =>
-            requireAuth('offer', () =>
-              router.push({ pathname: '/offer/[listingId]', params: { listingId: tile.id } }),
-            )
-          }
-          testID="home-best-swap-offer"
-        />
-      </Card>
-    </View>
-  );
-}
-
-/** No swap yet: what's missing for one, a game to give or a game to want. */
+/** What's missing for a swap: a game to give or a game to want. */
 function NextStep({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();

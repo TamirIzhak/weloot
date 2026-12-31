@@ -213,10 +213,10 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Map: covers, no numbers; the chest's lid opens and shuts until the map is there. One game → its page; Back → the same place on the map. Several → listed below. Android's Back closes the map, not the app.
 - [ ] Game page → Show on map: its cover and others around; each opens its page.
 - [ ] Home: two copies of a game on one console are one card with "×2"; it opens both.
-- [ ] After a swap both people see "Rate the swap" at the top of the inbox and on Home; it goes once rated.
+- [ ] After a swap both people see "Rate the swap" at the top of the inbox; it goes once rated.
 - [ ] + with games in the library: they come first, and a tap opens the form.
 
-- [ ] Receive an offer: nothing on Home; the dot on Inbox stays until you answer.
+## Pull down (#208)
 
 - [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "New near you" and the bargains are other games.
 - [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump. Rows still scroll sideways.
@@ -227,7 +227,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 ## Red dots (#210, two phones)
 
 - [ ] First start after the update: no dots, except on Quick Match until it's opened once.
-- [ ] On another tab, get a new perfect match → a dot on Home, then on the best swap or its card; it goes when the game is opened.
+- [ ] On another tab, get a new perfect match → a dot on Home, then on its card; it goes when the game is opened.
 - [ ] A wanted game gets listed nearby → the same.
 - [ ] The other person says "We swapped", and the message was read → a dot on Inbox and on the row; both stay after reading it, and go once B answered.
 - [ ] Get rated → a dot on Profile, then on the rating; it's gone after leaving the profile, also after restarting the app.
@@ -250,10 +250,10 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] The search box stays at the top while scrolling; tapping it opens Search with the keyboard up.
 - [ ] Choose a console: every part shows only its games, also after closing and reopening the app. A console with nothing offers "Show all consoles".
 - [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
-- [ ] With a mutual match: "The best swap for you" shows your game and theirs; the button opens the offer with both filled in. Other matches are under "For you". No listing shows twice, and never your own.
-- [ ] Receive an offer: a gold line appears and opens the chat; it goes once you answer.
+- [ ] With a mutual match: its game is first under "For you" with the perfect match's sign; the whole swap is in Matches. No listing shows twice, and never your own.
+- [ ] Receive an offer: nothing on Home; the dot on Inbox stays until you answer.
 - [ ] Profile → the picture: pick a character; a photo from the gallery and one from the camera, each cropped. The new picture shows on the profile, a listing, the inbox and a chat on another phone. Back to a character: the photo is gone.
-- [ ] Home: add and remove several games with the badge, also on a game's page and back: nothing moves or reloads. Another tab and back, or a pull: the best swap and "For you" are up to date.
+- [ ] Home: add and remove several games with the badge, also on a game's page and back: nothing moves or reloads. Another tab and back, or a pull: "For you" is up to date.
 - [ ] Home's rows: the badge stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
 - [ ] Phone's "Remove animations" on: neither the chest nor the names move.
