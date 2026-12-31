@@ -307,6 +307,39 @@
       "wantlist": "Wanted",
       "alerts": "Alerts",
       "library": "My library"
+    },
+    "picture": {
+      "camera": "Camera",
+      "gallery": "Gallery",
+      "title": "Your picture",
+      "public": "Everyone can see it. Location data is removed from photos.",
+      "failed": "Couldn’t save the picture. Try again.",
+      "characters": {
+        "dragon": "Dragon",
+        "fox": "Fox",
+        "gamer": "Gamer with headphones",
+        "ghost": "Ghost",
+        "redhead": "Red-haired girl",
+        "knight": "Knight",
+        "octopus": "Octopus",
+        "pirate": "Pirate",
+        "owl": "Owl",
+        "elf": "Elf",
+        "mimic": "Living chest",
+        "panda": "Panda",
+        "ninja": "Ninja",
+        "unicorn": "Unicorn",
+        "robot": "Robot",
+        "cat": "Cat",
+        "wizard": "Wizard",
+        "slime": "One-eyed slime",
+        "astronaut": "Astronaut",
+        "axolotl": "Axolotl",
+        "viking": "Viking",
+        "frog": "Frog",
+        "skeleton": "Skeleton",
+        "ghoul": "Zombie"
+      }
     }
   },
   "location": {

@@ -24,6 +24,7 @@ import {
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { askedFor } from '@/features/offers/askedFor';
 import { useActiveListingsOf, useConversationFor } from '@/features/offers/offersApi';
@@ -500,9 +501,7 @@ function OwnerCard({ uid }: { uid: string }) {
       : t('listings.detail.noRatings');
   return (
     <Card className="flex-row items-center gap-3 p-4" testID="owner-card">
-      <View className="h-11 w-11 items-center justify-center rounded-chip bg-surface-raised">
-        <Ionicons name="person-outline" size={22} color={colors['text-secondary']} />
-      </View>
+      <Avatar uid={uid} profile={profile} size={48} />
       <View className="flex-1 gap-0.5">
         <Text className="font-medium">{isolate(profile.username)}</Text>
         <Text variant="caption" tone="secondary">

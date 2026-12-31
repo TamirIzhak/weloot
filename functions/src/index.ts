@@ -110,6 +110,10 @@ export const deleteAccount = onCall(appCheck, (request) =>
       removeListingsOf(adminDb()),
       deletePhotosOf(adminDb(), (prefix) => adminBucket().deleteFiles({ prefix })),
       deleteChatPhotosOf(adminDb(), (prefix) => adminBucket().deleteFiles({ prefix })),
+      (uid) =>
+        adminBucket()
+          .deleteFiles({ prefix: `avatars/${uid}/` })
+          .then(() => undefined),
       deleteFeedbackOf(adminDb(), (prefix) => adminBucket().deleteFiles({ prefix })),
     ],
   }),

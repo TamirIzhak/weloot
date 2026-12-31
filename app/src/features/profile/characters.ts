@@ -1,0 +1,28 @@
+import type { AvatarKey } from '@weloot/shared';
+
+export const CHARACTERS: Record<AvatarKey, number> = {
+  dragon: require('../../../assets/images/avatars/dragon.png') as number,
+  fox: require('../../../assets/images/avatars/fox.png') as number,
+  gamer: require('../../../assets/images/avatars/gamer.png') as number,
+  ghost: require('../../../assets/images/avatars/ghost.png') as number,
+  redhead: require('../../../assets/images/avatars/redhead.png') as number,
+  knight: require('../../../assets/images/avatars/knight.png') as number,
+  octopus: require('../../../assets/images/avatars/octopus.png') as number,
+  pirate: require('../../../assets/images/avatars/pirate.png') as number,
+  owl: require('../../../assets/images/avatars/owl.png') as number,
+  elf: require('../../../assets/images/avatars/elf.png') as number,
+  mimic: require('../../../assets/images/avatars/mimic.png') as number,
+  panda: require('../../../assets/images/avatars/panda.png') as number,
+  ninja: require('../../../assets/images/avatars/ninja.png') as number,
+  unicorn: require('../../../assets/images/avatars/unicorn.png') as number,
+  robot: require('../../../assets/images/avatars/robot.png') as number,
+  cat: require('../../../assets/images/avatars/cat.png') as number,
+  wizard: require('../../../assets/images/avatars/wizard.png') as number,
+  slime: require('../../../assets/images/avatars/slime.png') as number,
+  astronaut: require('../../../assets/images/avatars/astronaut.png') as number,
+  axolotl: require('../../../assets/images/avatars/axolotl.png') as number,
+  viking: require('../../../assets/images/avatars/viking.png') as number,
+  frog: require('../../../assets/images/avatars/frog.png') as number,
+  skeleton: require('../../../assets/images/avatars/skeleton.png') as number,
+  ghoul: require('../../../assets/images/avatars/ghoul.png') as number,
+};

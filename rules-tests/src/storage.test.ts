@@ -170,3 +170,29 @@ describe('feedback screenshots', () => {
     await assertFails(uploadBytes(ref(storageOf('alice'), PATH), big, JPEG));
   });
 });
+
+describe('profile photos (#232)', () => {
+  it('lets people put up, replace and delete their own, for everyone to see', async () => {
+    const mine = ref(storageOf('alice'), 'avatars/alice/0.jpg');
+    await assertSucceeds(uploadBytes(mine, photo(), JPEG));
+    await assertSucceeds(uploadBytes(mine, photo(2048), JPEG));
+    await assertSucceeds(getBytes(ref(storageOf(), 'avatars/alice/0.jpg')));
+    await assertSucceeds(deleteObject(mine));
+  });
+
+  it('denies other people, other names, other types and big files', async () => {
+    await seedPhoto('avatars/alice/0.jpg');
+    await assertFails(uploadBytes(ref(storageOf('bob'), 'avatars/alice/0.jpg'), photo(), JPEG));
+    await assertFails(deleteObject(ref(storageOf('bob'), 'avatars/alice/0.jpg')));
+    await assertFails(uploadBytes(ref(storageOf(), 'avatars/alice/1.jpg'), photo(), JPEG));
+    await assertFails(uploadBytes(ref(storageOf('alice'), 'avatars/alice/2.jpg'), photo(), JPEG));
+    await assertFails(
+      uploadBytes(ref(storageOf('alice'), 'avatars/alice/1.jpg'), photo(), {
+        contentType: 'image/svg+xml',
+      }),
+    );
+    await assertFails(
+      uploadBytes(ref(storageOf('alice'), 'avatars/alice/1.jpg'), photo(1024 * 1024 + 1), JPEG),
+    );
+  });
+});

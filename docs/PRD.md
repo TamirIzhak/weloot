@@ -335,6 +335,7 @@ _As a collector, the app tells me when a game I want shows up._
 ### W9 — Ratings, Reporting & Safety (required for App Store/Play approval of user-generated content)
 
 - After a completed deal each party rates the other (1–5 + optional comment). `users.ratingAvg` / `ratingCount` / `completedTrades` updated by a function. Profiles show these plus account age as **trust signals**.
+- **Profile picture** (owner, 2026-12-31, #232): 24 ready-made characters, our own drawings; everyone has one from the start and changes it with one tap. Or their own photo from the camera or the gallery, cropped to a circle, without location data. Shown beside the name on the profile, listings, the inbox, chats and the block list. A photo is public: people report it by reporting the user, and deleting its file in Storage (`avatars/{uid}/`) brings the character back. It goes with the account. No automatic check of photos yet: it could cost money, so ask the owner first.
 - **Report** a user, listing or message (reason + details); **block** a user (blocked users can't see each other's listings or message each other). Reports land in `reports` for manual review in the console; support contact via WhatsApp/email link.
 - Delete account (Settings): required by both stores. Deletes/anonymizes personal data, cancels open offers and deals.
 

@@ -93,6 +93,8 @@ export function firestoreAccountStore(db: Firestore): AccountStore {
       await ref.update({
         username: DELETED_USERNAME,
         usernameLower: '',
+        avatar: FieldValue.delete(),
+        photoPath: FieldValue.delete(),
         updatedAt: FieldValue.serverTimestamp(),
         deletedAt: snapshot.get('deletedAt') ?? FieldValue.serverTimestamp(),
       });

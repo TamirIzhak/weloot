@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { AVATARS } from './avatars';
 import {
   ALERT_SOURCES,
   CONDITIONS,
@@ -79,6 +80,10 @@ export const userProfileSchema = z.object({
   ratingAvg: z.number().min(0).max(5),
   ratingCount: z.number().int().min(0),
   completedTrades: z.number().int().min(0),
+  /** The character they chose (#232); one this version doesn't know counts as none. */
+  avatar: z.enum(AVATARS).optional().catch(undefined).optional(),
+  /** Their own photo, shown instead of the character. */
+  photoPath: z.string().optional(),
   deletedAt: timestampSchema.optional(),
   ...timestamps,
 });

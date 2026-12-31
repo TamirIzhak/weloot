@@ -42,6 +42,7 @@ import {
   type Offer,
 } from '@/features/offers/offersApi';
 import { useUserSettings } from '@/features/profile/settingsApi';
+import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { setBlocked } from '@/features/safety/blockApi';
 import { actionFor } from '@/features/inbox/groups';
@@ -295,6 +296,18 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       <Stack.Screen
         options={{
           title: theirName,
+          headerTitle: () => (
+            <View className="flex-row items-center gap-2.5">
+              <Avatar
+                uid={them}
+                profile={profile.status === 'ready' ? profile.profile : undefined}
+                size={36}
+              />
+              <Text variant="heading" numberOfLines={1} className="shrink">
+                {theirName}
+              </Text>
+            </View>
+          ),
           headerRight: () => (
             <Pressable
               accessibilityRole="button"

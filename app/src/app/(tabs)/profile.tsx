@@ -1,6 +1,7 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +11,7 @@ import { Button, Card, Dot, Text } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { useNews } from '@/features/news/news';
+import { Avatar } from '@/features/profile/Avatar';
 import { SettingsRow, SettingsSection } from '@/features/profile/SettingsRow';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
@@ -142,6 +144,7 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
 /** Username and trust signals (PRD W9): rating, completed swaps and account age. Real numbers only (PRD §1.2). */
 function ProfileHeader({ profile, uid }: { profile: UserProfile; uid: string }) {
   const seen = useNews((s) => s.noticed[uid]?.ratings);
+  const router = useRouter();
   const newRating = seen !== undefined && profile.ratingCount > seen;
   const { t } = useTranslation();
   const language = currentLanguage();
@@ -152,11 +155,18 @@ function ProfileHeader({ profile, uid }: { profile: UserProfile; uid: string }) 
 
   return (
     <Card className="items-center gap-3 p-5" testID="profile-header">
-      <View className="h-16 w-16 items-center justify-center rounded-full bg-primary">
-        <Text variant="title" className="text-on-primary">
-          {profile.username.slice(0, 1).toUpperCase()}
-        </Text>
-      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('profile.picture.title')}
+        onPress={() => router.push('/me/picture')}
+        className="active:opacity-80"
+        testID="profile-picture"
+      >
+        <Avatar uid={uid} profile={profile} size={96} />
+        <View className="absolute -end-1 bottom-0 h-9 w-9 items-center justify-center rounded-full border-[3px] border-surface bg-primary">
+          <Ionicons name="pencil" size={16} color={colors['on-primary']} />
+        </View>
+      </Pressable>
       <View className="items-center gap-1">
         <Text variant="heading">{profile.username}</Text>
         <Text variant="caption" tone="muted">

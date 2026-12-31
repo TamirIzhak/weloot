@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { Button, Card, EmptyState, Text, useToast } from '@/components';
 import { useUserSettings } from '@/features/profile/settingsApi';
+import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { colors } from '@/theme/tokens';
 
@@ -42,6 +43,11 @@ function BlockedRow({ userId }: { userId: string }) {
   const name = profile.status === 'ready' ? profile.profile.username : t('chat.someone');
   return (
     <Card className="flex-row items-center gap-3 p-3" testID={`blocked-${userId}`}>
+      <Avatar
+        uid={userId}
+        profile={profile.status === 'ready' ? profile.profile : undefined}
+        size={40}
+      />
       <Text className="flex-1 font-medium">{name}</Text>
       <Button
         variant="secondary"

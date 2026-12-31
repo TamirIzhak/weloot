@@ -26,6 +26,8 @@ async function seed(uid: string, username: string) {
     ratingAvg: 4.5,
     ratingCount: 2,
     completedTrades: 3,
+    avatar: 'fox',
+    photoPath: `avatars/${uid}/0.jpg`,
     createdAt: now,
     updatedAt: now,
   });
@@ -76,6 +78,8 @@ describe('deleteAccount on Firestore', () => {
       completedTrades: 3,
     });
     expect(profile?.deletedAt).toBeDefined();
+    expect(profile).not.toHaveProperty('avatar');
+    expect(profile).not.toHaveProperty('photoPath');
     expect(JSON.stringify(profile)).not.toMatch(/Gamer_1|dana|Dizengoff/i);
     expect(auth.deleteUser).toHaveBeenCalledWith('u1');
   });
