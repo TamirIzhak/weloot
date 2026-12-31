@@ -161,6 +161,10 @@ export function AddGamesScreen({
               const entries = entriesOf(Number(game.objectID), console);
               const listed = entries.length > 0 && entries.every((e) => e.listed);
               const on = entries.length > 0;
+              // One that's hidden for now has a listing too, but nobody else sees it.
+              const seen = live.some(
+                (l) => l.igdbGameId === Number(game.objectID) && l.status !== 'paused',
+              );
               return (
                 <Pressable
                   accessibilityRole="button"
@@ -181,7 +185,15 @@ export function AddGamesScreen({
                     variant="subheading"
                     className={cn('text-[20px]', on && !listed ? 'text-on-primary' : 'text-accent')}
                   >
-                    {t(listed ? 'addGames.listed' : on ? 'addGames.added' : 'addGames.add')}
+                    {t(
+                      listed
+                        ? seen
+                          ? 'addGames.listed'
+                          : 'addGames.inLibrary'
+                        : on
+                          ? 'addGames.added'
+                          : 'addGames.add',
+                    )}
                   </Text>
                 </Pressable>
               );

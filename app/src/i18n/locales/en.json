@@ -1168,7 +1168,8 @@
     "done": "Done",
     "doneCount": "Done · {{n}} added",
     "addGame": "Add {{title}}",
-    "takeBackGame": "Take back {{title}}"
+    "takeBackGame": "Take back {{title}}",
+    "inLibrary": "In library"
   },
   "publish": {
     "title": "How to list it?",

@@ -158,6 +158,11 @@ describe('adding games', () => {
     await show();
     expect(screen.getByTestId('add-7').props.accessibilityState).toMatchObject({ disabled: true });
     expect(screen.getByText('Listed')).toBeTruthy();
+    // Hidden for now: not said to be listed.
+    mockMine = [{ id: 'l1', igdbGameId: 7, platform: 'switch', status: 'paused' }];
+    await screen.unmount();
+    await show();
+    expect(screen.getByText('In library')).toBeTruthy();
   });
 
   describe('a game that is on Wanted', () => {

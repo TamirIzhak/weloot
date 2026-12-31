@@ -1168,7 +1168,8 @@
     "done": "סיום",
     "doneCount": "סיום · {{n}} נוספו",
     "addGame": "הוספה: {{title}}",
-    "takeBackGame": "ביטול הוספה: {{title}}"
+    "takeBackGame": "ביטול הוספה: {{title}}",
+    "inLibrary": "בספרייה"
   },
   "publish": {
     "title": "איך לפרסם?",
