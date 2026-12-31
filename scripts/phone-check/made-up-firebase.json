@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "1",
+    "project_id": "demo-weloot",
+    "storage_bucket": "demo-weloot.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1:android:1",
+        "android_client_info": { "package_name": "com.weloot.app.dev" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "made-up" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

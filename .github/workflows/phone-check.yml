@@ -27,7 +27,7 @@ jobs:
       APP_VARIANT: development
       EXPO_PUBLIC_FACEBOOK_APP_ID: '1244394947913648'
       EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN: made-up
-      GOOGLE_SERVICES_JSON: ${{ github.workspace }}/scripts/phone-check/google-services.json
+      GOOGLE_SERVICES_JSON: ${{ github.workspace }}/scripts/phone-check/made-up-firebase.json
     steps:
       - uses: actions/checkout@v4
         with:

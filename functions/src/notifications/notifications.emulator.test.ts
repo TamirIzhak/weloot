@@ -77,6 +77,7 @@ describe('notifyForMessage', () => {
           body: 'Hi there',
           data: { type: 'conversation', conversationId: CONV },
           collapseKey: CONV,
+          count: 1,
         },
       },
     ]);
