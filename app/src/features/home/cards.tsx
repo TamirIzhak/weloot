@@ -328,7 +328,6 @@ export function GoldLine({
           {body}
         </Text>
       </View>
-      <Ionicons name="eye-outline" size={26} color={colors['on-primary']} />
     </Pressable>
   );
 }
