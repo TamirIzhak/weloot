@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Text as RNText } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -23,6 +23,9 @@ const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
+
+const mockReload = jest.fn(() => Promise.reject(new Error('not in development')));
+jest.mock('expo-updates', () => ({ reloadAsync: () => mockReload() }));
 
 describe('Text', () => {
   it('marks titles and headings as headers for screen readers', async () => {
@@ -215,7 +218,9 @@ describe('AppErrorBoundary', () => {
     expect(screen.getByText('Something went wrong')).toBeTruthy();
     expect(screen.queryByText('boom')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(retry).toHaveBeenCalled();
+    // Starting afresh first; only drawing again when it can't.
+    expect(mockReload).toHaveBeenCalled();
+    await waitFor(() => expect(retry).toHaveBeenCalled());
     spy.mockRestore();
   });
 });

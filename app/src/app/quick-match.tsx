@@ -16,7 +16,9 @@ export default function QuickMatchPage() {
   const { setup } = useLocalSearchParams<{ setup?: string }>();
   const [explaining, setExplaining] = useState(setup === '1');
   const noticeQuickMatch = useNews((s) => s.noticeQuickMatch);
-  useEffect(noticeQuickMatch, [noticeQuickMatch]);
+  useEffect(() => {
+    noticeQuickMatch();
+  }, [noticeQuickMatch]);
   if (auth.status !== 'signedIn') return <Redirect href="/" />;
   return (
     <View className="flex-1 bg-bg">

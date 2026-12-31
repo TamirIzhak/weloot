@@ -196,9 +196,7 @@
   },
   "placeholders": {
     "search": "Search games near you. Coming soon.",
-    "profile": "Your games, stash and settings. Coming soon.",
-    "gameTitle": "Game",
-    "game": "Game details. Coming soon."
+    "profile": "Your games, stash and settings. Coming soon."
   },
   "auth": {
     "signOut": "Sign out",
