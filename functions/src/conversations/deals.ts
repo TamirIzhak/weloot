@@ -15,11 +15,13 @@ import {
   DealActionError,
   dealMachine,
   initialDeal,
+  libraryKey,
   listingMachine,
   TransitionError,
   type ConversationError,
   type DealStatus,
   type ListingStatus,
+  type PlatformKey,
   type SystemEvent,
 } from '@weloot/shared';
 
@@ -140,11 +142,39 @@ function closeListing(
   });
 }
 
+/** A game that changed hands enters its new owner's library (#240): only they see it, until they offer it. */
+function receive(tx: Transaction, listing: DocumentSnapshot, read: ReadDeal, now: Timestamp) {
+  const { userId, igdbGameId, platform, gameTitle, coverImageId } = (listing.data() ?? {}) as {
+    userId?: string;
+    igdbGameId: number;
+    platform: PlatformKey;
+    gameTitle: string;
+    coverImageId?: string;
+  };
+  const receiver = read.conversation.participants.find((p) => p !== userId);
+  if (!userId || !receiver) return;
+  tx.set(
+    read.ref.firestore
+      .collection('library')
+      .doc(receiver)
+      .collection('games')
+      .doc(libraryKey(igdbGameId, platform)),
+    {
+      igdbGameId,
+      platform,
+      gameTitle,
+      ...(coverImageId ? { coverImageId } : {}),
+      fromDeal: read.ref.id,
+      createdAt: now,
+    },
+  );
+}
+
 /**
  * Records `uid`'s confirmation that the swap happened (PRD W6). Closes the caller's games still reserved in the
  * deal (except `alreadyClosed`, which the caller closes itself). With no open deal (e.g. they agreed in chat), an
  * owner's "Swapped" creates one that already counts as their confirmation. The second confirmation completes the
- * deal: trade counts +1 for both, and any game still reserved in it closes.
+ * deal: trade counts +1 for both, any game still reserved in it closes, and each side's new games enter their library.
  */
 export function writeConfirmation(
   tx: Transaction,
@@ -208,6 +238,8 @@ export function writeConfirmation(
     update['deal.completedAt'] = now;
     // The inbox asks for a rating until each side is in here.
     update['deal.ratedBy'] = [];
+    update['deal.inLibrary'] = true;
+    for (const listing of read.listings.values()) receive(tx, listing, read, now);
     for (const participant of conversation.participants) {
       tx.set(
         read.ref.firestore.collection('users').doc(participant),

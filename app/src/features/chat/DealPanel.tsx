@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -26,6 +27,7 @@ export function DealPanel({
 }) {
   const { t } = useTranslation();
   const toast = useToast();
+  const router = useRouter();
   const language = currentLanguage();
   const [busy, setBusy] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -150,6 +152,22 @@ export function DealPanel({
               testID="deal-no"
             />
           </View>
+        </View>
+      ) : null}
+
+      {deal.status === 'completed' && deal.inLibrary && theirIds.length > 0 ? (
+        <View className="gap-2 rounded-card bg-surface-raised p-3" testID="deal-in-library">
+          <Text className="font-medium">
+            {t('chat.deal.inLibrary', { games: title(theirIds) || t('chat.deal.theGames') })}
+          </Text>
+          <Button
+            variant="secondary"
+            label={t('chat.deal.toLibrary')}
+            onPress={() =>
+              router.push({ pathname: '/me/[section]', params: { section: 'library' } })
+            }
+            testID="deal-to-library"
+          />
         </View>
       ) : null}
 

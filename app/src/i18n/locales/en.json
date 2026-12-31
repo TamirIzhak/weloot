@@ -962,7 +962,9 @@
       "waitingFor": "Waiting for {{name}} to confirm. Trades count once you both confirm.",
       "errors": {
         "changed": "The deal changed meanwhile. Check the chat."
-      }
+      },
+      "inLibrary": "Now in your library: {{games}}. Only you see it.",
+      "toLibrary": "My library"
     },
     "errors": {
       "offerExpired": "This offer expired. Send a new one instead.",

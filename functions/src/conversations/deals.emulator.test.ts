@@ -82,6 +82,8 @@ const swapped = (uid: string, listingId: string, withUid: string, action = 'clos
   );
 const conv = async () => (await db.doc(`conversations/${CONV}`).get()).data();
 const status = async (id: string) => (await db.doc(`listings/${id}`).get()).get('status');
+const library = async (uid: string) =>
+  (await db.collection(`library/${uid}/games`).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 const trades = async (uid: string) => (await db.doc(`users/${uid}`).get()).get('completedTrades');
 const events = async () =>
   (await db.collection(`conversations/${CONV}/messages`).orderBy('createdAt').get()).docs.map((d) =>
@@ -89,7 +91,7 @@ const events = async () =>
   );
 
 async function clear() {
-  for (const name of ['conversations', 'listings', 'users', 'reports']) {
+  for (const name of ['conversations', 'listings', 'users', 'reports', 'library']) {
     await db.recursiveDelete(db.collection(name));
   }
 }
@@ -139,6 +141,35 @@ describe('confirming a swap', () => {
     await swapped('owner', 'ownerGame', 'buyer');
     expect((await conv())?.deal).toMatchObject({ status: 'completed' });
     expect(await trades('buyer')).toBe(1);
+  });
+
+  it('puts what each side received in their library, once both confirmed', async () => {
+    await agreedDeal();
+    await db.doc('listings/buyerGame').update({ igdbGameId: 2, coverImageId: 'co2' });
+    await act('owner', 'confirm');
+    expect([await library('owner'), await library('buyer')]).toEqual([[], []]);
+    await act('buyer', 'confirm');
+    expect(await library('owner')).toEqual([
+      {
+        id: '2_ps5',
+        igdbGameId: 2,
+        platform: 'ps5',
+        gameTitle: 'Game of buyer',
+        coverImageId: 'co2',
+        fromDeal: CONV,
+        createdAt: expect.any(Timestamp),
+      },
+    ]);
+    expect(await library('buyer')).toMatchObject([{ id: '1_ps5', gameTitle: 'Game of owner' }]);
+    expect((await conv())?.deal.inLibrary).toBe(true);
+  });
+
+  it('gives a buyer the game they paid for, and the seller nothing', async () => {
+    await agreedDeal({ itemsOther: [], cashAgorot: 9000, cashPayerId: 'buyer' });
+    await act('owner', 'confirm');
+    await act('buyer', 'confirm');
+    expect(await library('buyer')).toHaveLength(1);
+    expect(await library('owner')).toEqual([]);
   });
 
   it('closes a game sold for cash as Sold', async () => {

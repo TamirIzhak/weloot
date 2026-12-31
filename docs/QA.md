@@ -169,6 +169,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 ## Wanted, the want list (#20)
 - [ ] Search results: a Wanted poster on each tile; tap → a chest opens in its place, the cover drops in, it shuts gold with sparks and becomes a filled poster; tap again → asks before removing.
 - [ ] As a guest, the poster opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
+- [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
 - [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
 - [ ] Wanted → Add a game: one console or "Any console"; one that's there says so.
 - [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; "3 copies near you, from ₪80" → those copies, "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → Find games.
