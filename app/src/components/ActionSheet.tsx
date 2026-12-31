@@ -18,7 +18,13 @@ export type SheetAction = {
   testID: string;
 };
 
-export type Sheet = { title: string; body?: string; actions: SheetAction[] };
+export type Sheet = {
+  title: string;
+  body?: string;
+  actions: SheetAction[];
+  /** What closing it means, when not just "Cancel". */
+  cancel?: string;
+};
 
 /** A menu that rises from the bottom, in the app's own look (instead of the phone's gray dialogs). */
 export function ActionSheet({ sheet, onClose }: { sheet: Sheet | null; onClose: () => void }) {
@@ -74,7 +80,7 @@ export function ActionSheet({ sheet, onClose }: { sheet: Sheet | null; onClose: 
             </View>
             <Button
               variant="secondary"
-              label={t('common.cancel')}
+              label={sheet.cancel ?? t('common.cancel')}
               onPress={onClose}
               testID="sheet-cancel"
             />

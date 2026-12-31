@@ -304,13 +304,10 @@
     "noRatings": "No ratings yet",
     "trades": "Swaps completed",
     "games": {
-      "title": "Your games",
-      "listings": "My listings",
       "wantlist": "Wanted",
       "alerts": "Alerts",
-      "library": "My stash",
-      "consoles": "My consoles",
-      "mine": "My games"
+      "library": "My library",
+      "consoles": "My consoles"
     }
   },
   "location": {
@@ -447,7 +444,8 @@
       "error": "Search isn’t working right now. Try again.",
       "notConfigured": "Game search isn’t set up yet (Algolia keys missing).",
       "anyPlatform": "Search all consoles"
-    }
+    },
+    "whichConsole": "{{title}}: for which console?"
   },
   "listings": {
     "map": {
@@ -494,7 +492,7 @@
         "allow": "Allow camera",
         "openSettings": "Open settings"
       },
-      "fromLibrary": "From your stash",
+      "fromLibrary": "From your library",
       "popular": "Often listed on WeLoot"
     },
     "condition": {
@@ -574,22 +572,17 @@
       "removed": "Removed"
     },
     "mine": {
-      "emptyTitle": "No listings yet",
-      "emptyBody": "List a game you’ve finished and start swapping.",
-      "listGame": "List a game",
-      "loadFailed": "Couldn’t load your listings.",
       "photos": "Photos",
       "pause": "Pause",
       "resume": "Resume",
       "swapped": "Swapped",
       "sold": "Sold",
-      "remove": "Remove",
+      "remove": "Take it down",
       "cancel": "Cancel",
       "whoWith": "Who with?",
       "whoWithHint": "Swaps with WeLoot users will be listed here once chats arrive.",
       "outside": "Someone outside WeLoot",
-      "removeConfirm": "Remove this listing? It can’t be undone; you can list the game again.",
-      "closed": "This listing is closed. To offer the game again, list it again.",
+      "removeConfirm": "Take this listing down? The game stays in your library, and only you will see it.",
       "changeFailed": "Couldn’t update the listing. Try again.",
       "withDeal": "With {{name}} (your deal)",
       "withChat": "With {{name}}"
@@ -622,7 +615,7 @@
       "aboutLess": "Read less",
       "trustLine": "Completed trades: {{trades}} · Member since {{since}}",
       "yours": "This is your listing.",
-      "manage": "Manage my listings",
+      "manage": "Manage this listing",
       "report": "Report listing",
       "coverLabel": "Cover of {{title}}",
       "photoLabel": "Photo {{n}} of {{total}}",
@@ -808,7 +801,9 @@
       "swap": "for swap",
       "noneNear": "None near you now. We’ll tell you when there is.",
       "none": "None right now. We’ll tell you when there is."
-    }
+    },
+    "which": "Which game are you looking for?",
+    "already": "Already in Wanted: {{title}}"
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",
@@ -1043,7 +1038,7 @@
       "title": "Find games to swap",
       "body": "Tell us what you want and what you have. We’ll look for people near you to swap with.",
       "want": "Goes on your Wanted list. We’ll tell you when someone near you offers it.",
-      "have": "Goes in your stash. Only you see it until you offer it.",
+      "have": "Goes in your library. Only you see it until you offer it.",
       "skip": "You won’t see it again.",
       "which": "Which consoles do you have?",
       "once": "We only ask once. You can change it in your profile.",
@@ -1069,7 +1064,7 @@
       "wantNone": "We’ll tell you when someone near you offers it.",
       "offered": "{{people}} people near you offer it.",
       "offeredOne": "Someone near you offers it.",
-      "have": "{{title}} is in your stash.",
+      "have": "{{title}} is in your library.",
       "haveNone": "Only you can see it.",
       "wanted": "{{people}} people near you want it.",
       "wantedOne": "Someone near you wants it.",
@@ -1079,7 +1074,7 @@
       "looking": "Looking for swaps…",
       "found": "{{swaps}} possible swaps!",
       "foundOne": "One possible swap!",
-      "foundBody": "They want a game you have, and have a game you want. They can’t see your stash.",
+      "foundBody": "They want a game you have, and have a game you want. They can’t see your library.",
       "none": "No swaps yet",
       "noneBody": "The more games you answer, the better the chance.",
       "noGames": "We know what you want. Now tell us which games you have, so there’s something to swap.",
@@ -1098,18 +1093,29 @@
     "saveFailed": "Couldn’t save that. Try again."
   },
   "library": {
-    "private": "Only you can see these, until you offer one for swap.",
+    "private": "Only you see it",
     "offer": "Offer it",
     "remove": "Remove",
-    "removeAsk": "Remove {{title}} from your stash?",
-    "removeHint": "If you’re offering it for swap, that listing stays.",
-    "emptyTitle": "Your stash is empty",
+    "removeAsk": "Remove {{title}} from your library?",
+    "removeHint": "You can add it again any time.",
+    "emptyTitle": "Your library is empty",
     "emptyBody": "Keep the games you have here, and offer one whenever you like. Only you see them until then.",
-    "loadFailed": "Couldn’t load your stash. Check your connection.",
-    "saveFailed": "Couldn’t update your stash. Try again.",
+    "loadFailed": "Couldn’t load your library. Check your connection.",
+    "saveFailed": "Couldn’t update your library. Try again.",
     "add": "Add a game",
     "which": "Which game do you have?",
-    "whichConsole": "{{title}}: for which console?",
-    "already": "Already in your stash: {{title}}"
+    "already": "Already in your library: {{title}}",
+    "listed": "Listed: {{terms}}",
+    "either": "{{a}} or {{b}}",
+    "toListing": "Listing",
+    "manage": "Manage",
+    "closed": "Closed listings ({{n}})",
+    "got": "You got {{title}}!",
+    "gotBody": "It’s in your library. Take it off Wanted?",
+    "gotRemove": "Take it off Wanted",
+    "gotKeep": "Keep it there"
+  },
+  "stash": {
+    "title": "The stash"
   }
 }

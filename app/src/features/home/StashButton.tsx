@@ -20,7 +20,7 @@ const SIZE = 52;
 /** After the small chest on the game's card has closed on it. */
 const WAIT_MS = 450;
 
-/** The chest in Home's corner: opens the stash, with Wanted in the tab next to it. Its lid swings open and slams shut when a game is added. */
+/** The chest in Home's corner: opens the stash, on Wanted. Its lid swings open and slams shut when a game is added. */
 export function StashButton({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -49,8 +49,8 @@ export function StashButton({ uid }: { uid: string }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('profile.games.library')}
-      onPress={() => router.push({ pathname: '/me/[section]', params: { section: 'library' } })}
+      accessibilityLabel={t('stash.title')}
+      onPress={() => router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } })}
       hitSlop={6}
       style={{ width: SIZE, height: SIZE }}
       className="active:opacity-80"

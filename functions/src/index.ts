@@ -34,6 +34,7 @@ import { deleteFeedbackOf, handleSendFeedback } from './feedback/feedback';
 import { healthPayload } from './health';
 import { rateLimit, type LimitedAction } from './limits/rateLimit';
 import { deletePhotosOf, syncListingPhotos, type PhotoDeps } from './listings/listingPhotos';
+import { leaveLibrary } from './listings/leaveLibrary';
 import { handleManageListing } from './listings/manageListing';
 import {
   fcmSender,
@@ -316,6 +317,9 @@ export const invalidateOffersOnListing = onDocumentWritten(
     );
   },
 );
+export const leaveLibraryOnListing = onDocumentWritten('listings/{listingId}', async (event) => {
+  await leaveLibrary(adminDb(), event.data?.before.data(), event.data?.after.data());
+});
 
 // Push notifications (PRD §10, #27): devices register themselves; chat events notify whoever they concern.
 export const registerPushToken = onCall(appCheck, (request) =>

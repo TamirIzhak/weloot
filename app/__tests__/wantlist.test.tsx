@@ -62,6 +62,17 @@ jest.mock('@/features/search/useListingSearch', () => ({
   SORTED_RESULTS: 1000,
   useListingSearch: (params: unknown) => mockSearch(params),
 }));
+let mockPicked: object;
+jest.mock('@/features/catalog/GameSearch', () => ({
+  GameSearch: ({ onSelect }: { onSelect: (game: object) => void }) => {
+    const { Text } = jest.requireActual('react-native') as typeof import('react-native');
+    return (
+      <Text testID="pick" onPress={() => onSelect(mockPicked)}>
+        pick
+      </Text>
+    );
+  },
+}));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const at = (ms: number) => ({ toMillis: () => ms });
@@ -247,6 +258,23 @@ describe('WantlistScreen', () => {
     expect(screen.getByTestId('want-copies-119388_any')).toHaveTextContent(/1 copy, for swap/);
     await fireEvent.press(screen.getByTestId('want-copies-119388_any'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'z' } });
+  });
+
+  it('adds a game for one console or any, and says so when it is there already', async () => {
+    mockPicked = { objectID: '1942', title: 'The Witcher 3', platforms: ['ps4', 'switch'] };
+    await renderScreen(<WantlistScreen uid="me" />);
+    await fireEvent.press(screen.getByTestId('want-add'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    await fireEvent.press(screen.getByTestId('want-new-on-any'));
+    expect(mockSetDoc).toHaveBeenCalledWith('wantlist/me/items/1942_any', expect.anything());
+
+    mockSetDoc.mockClear();
+    mockPicked = { objectID: '119133', title: 'Elden Ring', platforms: ['ps5'] };
+    await fireEvent.press(screen.getByTestId('want-add'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(screen.getByText('Already in Wanted: Elden Ring')).toBeTruthy();
+    expect(mockSetDoc).not.toHaveBeenCalled();
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
   });
 
   it('says nothing about copies until it knows', async () => {
