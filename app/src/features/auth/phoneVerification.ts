@@ -14,7 +14,7 @@ import { create } from 'zustand';
 export const RESEND_COOLDOWN_SECONDS = 30;
 
 /**
- * `signIn`: the phone signs the user in (a guest choosing "Continue with phone").
+ * `signIn`: the phone signs the user in (a guest choosing "Phone number").
  * `link`: a signed-in user (Google, Facebook, Discord) verifies their phone once; the number is linked to the
  * same account (PRD W1).
  */

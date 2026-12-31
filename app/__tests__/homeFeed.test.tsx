@@ -564,33 +564,6 @@ describe('Home feed', () => {
     expect(Object.keys(read?.closed ?? {})).toEqual(['want']);
   });
 
-  it('says what waits for the user, only when something does', async () => {
-    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
-    const chat = (id: string, extra: Partial<Conversation>) =>
-      ({ id, participants: ['me', id], listingTitle: 'My Game', ...extra }) as Conversation;
-    mockConversations = [chat('dana', {})];
-    const quiet = await renderHome();
-    await settle();
-    expect(screen.queryByTestId('home-waiting')).toBeNull();
-    await quiet.unmount();
-
-    mockConversations = [chat('dana', {}), chat('noa', { pendingOfferTo: 'me' })];
-    const one = await renderHome();
-    await settle();
-    await fireEvent.press(screen.getByTestId('home-waiting'));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: '/conversations/[id]',
-      params: { id: 'noa' },
-    });
-    await one.unmount();
-
-    mockConversations = [...mockConversations, chat('gil', { pendingOfferTo: 'me' })];
-    await renderHome();
-    await settle();
-    await fireEvent.press(screen.getByTestId('home-waiting'));
-    expect(mockPush).toHaveBeenLastCalledWith('/inbox');
-  });
-
   it('shows real "wanted near you" counts from the server for the browsing location', async () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
     useBrowsingLocation.setState({

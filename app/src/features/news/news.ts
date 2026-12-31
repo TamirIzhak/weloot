@@ -10,7 +10,7 @@ type Noticed = {
   swaps?: string[];
   /** How many ratings they had. */
   ratings?: number;
-  /** Offers, swaps and questions that waited for them, as `<conversation>:<action>`. */
+  /** Games from a swap they were asked about, as `<conversation>:<action>`. */
   waiting?: string[];
 };
 /** Older ones are long gone from the screen. */

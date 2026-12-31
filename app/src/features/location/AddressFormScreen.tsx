@@ -30,7 +30,7 @@ type Preset = 'home' | 'work' | 'other';
 type Found = { lat: number; lng: number; cityId: string; areaName: string };
 
 /**
- * Add or edit a saved address (PRD W2, like Wolt): "Use my current location" or type an address, pick a label, and
+ * Add or edit a saved address (PRD W2, like Wolt): "My location" or type an address, pick a label, and
  * see the area others will see (never the address itself). Opened as a modal from the location pickers.
  */
 export function AddressFormScreen({ id }: { id?: string }) {

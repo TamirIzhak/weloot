@@ -13,7 +13,6 @@ import {
   type NewForYouItem,
 } from '@/features/alerts/alertsApi';
 import { useRequireAuth } from '@/features/auth/authGate';
-import { actionFor, waitingFor } from '@/features/inbox/groups';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { fitsConsole, onConsoles } from '@/features/listings/grid/worksOn';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
@@ -23,7 +22,6 @@ import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { swapKey, useOpenSwaps } from '@/features/matches/openSwaps';
 import { SwapSide } from '@/features/matches/SwapSide';
 import { useNews } from '@/features/news/news';
-import { useMyConversations } from '@/features/offers/offersApi';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
@@ -32,7 +30,7 @@ import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
-import { GoldLine, Shelf } from './cards';
+import { Shelf } from './cards';
 import { Closable } from './Closable';
 import { SHELF_SIZE, useHomeListings, useMatchFeed, type FeedKind, type MatchTile } from './feeds';
 import { useHomeConsole } from './homeConsole';
@@ -44,8 +42,7 @@ import { useHeld, useStill } from './still';
 export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
 
 /**
- * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: what waits for the user, the best swap, games
- * for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each game shows
+ * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: the best swap, games for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each game shows
  * once (more copies of it are counted on its card, #204), at most five parts, and the console chosen on top applies to all of them.
  */
 export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
@@ -135,7 +132,6 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
       <Consoles />
       {uid ? (
         <>
-          <WaitingForYou me={uid} />
           {perfect === null ? (
             <Skeleton className="mx-4 h-[300px] rounded-card" />
           ) : best ? (
@@ -314,35 +310,6 @@ function useAlertTiles(uid: string | undefined, focused: boolean) {
       if (uid && item) markOpened(uid, item);
     },
   };
-}
-
-/** Offers to answer, swaps to confirm and swaps to rate; hidden when there are none. */
-function WaitingForYou({ me }: { me: string }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const waiting = waitingFor(useMyConversations(me) ?? [], me);
-  const first = waiting[0];
-  const profile = usePublicProfile(first?.participants.find((p) => p !== me));
-  if (!first) return null;
-  const name = profile.status === 'ready' ? profile.profile.username : t('chat.someone');
-  const more = waiting.length - 1;
-  return (
-    <GoldLine
-      title={t(`inbox.line.${actionFor(first, me) ?? 'needsAction'}`)}
-      body={
-        more > 0
-          ? t('home.waiting.more', { more: formatNumber(more, currentLanguage()) })
-          : `${isolate(name)} · ${isolate(first.listingTitle ?? t('inbox.aGame'))}`
-      }
-      coverImageId={first.listingCoverImageId}
-      onPress={() =>
-        more > 0
-          ? router.push('/inbox')
-          : router.push({ pathname: '/conversations/[id]', params: { id: first.id } })
-      }
-      testID="home-waiting"
-    />
-  );
 }
 
 /** The best perfect match, as the swap it is: my game for theirs. */
