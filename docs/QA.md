@@ -26,7 +26,7 @@ Get sign-in codes from the Auth emulator: `curl http://127.0.0.1:9099/emulator/v
 Needs `docs/OWNER-TODO.md` items 1–3 and a dev build made after them. Until then, development builds show each unset method as "not set up yet".
 - [ ] The sign-in sheet opens on the methods: Google, Facebook, Discord, phone. "Continue with phone" leads to the number; "Other ways to sign in" goes back.
 - [ ] **Google:** pick an account → a first sign-in shows profile setup with name and email filled in; the original action continues afterwards.
-- [ ] **Facebook:** the browser opens, approve → back in the app (no "Unmatched route" screen) → profile setup prefilled.
+- [ ] **Facebook:** the Facebook app opens (without it, the browser), approve → back in the app (no "Unmatched route" screen) → profile setup prefilled.
 - [ ] **Discord:** the browser opens Discord, approve → back in the app → profile setup prefilled with the Discord name (and email when it's verified on Discord).
 - [ ] Backing out of any provider screen leaves the sheet as it was, with no error.
 - [ ] The same email already used with another method shows "This email already has an account with another sign-in method".

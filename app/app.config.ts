@@ -39,6 +39,11 @@ const PERMISSIONS = {
     'WeLoot uses your location to show games near you and to fill in your address when you post.',
 };
 const { name, appId } = VARIANTS[variant];
+// Facebook's own SDK (#276). The token identifies the app, like its ID: it ends up in the installed app.
+const facebook = {
+  appID: process.env.EXPO_PUBLIC_FACEBOOK_APP_ID,
+  clientToken: process.env.EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN,
+};
 const shareDomain = process.env.EXPO_PUBLIC_SHARE_DOMAIN || VARIANTS[variant].shareDomain;
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
@@ -46,7 +51,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name,
   slug: 'weloot',
   owner: 'tamiri',
-  version: '0.7.0',
+  version: '0.8.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'weloot',
@@ -81,6 +86,12 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     blockedPermissions: [
       'android.permission.RECORD_AUDIO',
       'android.permission.ACCESS_BACKGROUND_LOCATION',
+      // Facebook's SDK is here to sign in only: no advertising ID.
+      'com.google.android.gms.permission.AD_ID',
+      'android.permission.ACCESS_ADSERVICES_AD_ID',
+      'android.permission.ACCESS_ADSERVICES_ATTRIBUTION',
+      'android.permission.ACCESS_ADSERVICES_CUSTOM_AUDIENCE',
+      'android.permission.ACCESS_ADSERVICES_TOPICS',
     ],
   },
   web: {
@@ -111,6 +122,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     './plugins/withNoAutofillHighlight',
     // Sign in with Google (#64). Android reads the OAuth client from google-services.json.
     '@react-native-google-signin/google-signin',
+    // The chest beside a notification (#276).
+    './plugins/withNotificationIcon',
+    // Sign in with Facebook. Nothing is sent to Facebook until someone signs in with it.
+    ...(facebook.appID && facebook.clientToken
+      ? [
+          [
+            'react-native-fbsdk-next',
+            {
+              ...facebook,
+              displayName: name,
+              scheme: `fb${facebook.appID}`,
+              isAutoInitEnabled: false,
+              autoLogAppEventsEnabled: false,
+              advertiserIDCollectionEnabled: false,
+            },
+          ] as [string, object],
+        ]
+      : []),
     // Barcode scanning (#14) and listing photos (#15); no audio anywhere.
     [
       'expo-camera',

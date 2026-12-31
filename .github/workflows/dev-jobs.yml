@@ -8,7 +8,8 @@ on:
       job:
         description: What to do
         type: choice
-        options: [check, load-games, photo-access, app-build, test-data, clear-test-data]
+        options:
+          [check, load-games, photo-access, app-build, signing-key, test-data, clear-test-data]
         default: check
 
 permissions:
@@ -31,6 +32,11 @@ jobs:
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: node scripts/dev-jobs/app-build.js
+      - name: Show the key hash Facebook asks for
+        if: inputs.job == 'signing-key'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: node scripts/dev-jobs/signing-key.js
       - uses: actions/setup-node@v4
         if: endsWith(inputs.job, 'test-data')
         with:

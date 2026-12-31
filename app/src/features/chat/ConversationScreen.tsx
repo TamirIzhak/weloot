@@ -50,6 +50,7 @@ import { useNews, waitingKey } from '@/features/news/news';
 import { currentLanguage, formatDate, formatTime, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import { clearNotifications } from '../../../modules/tray';
 import { useMessages, useOffers, type Message } from './chatApi';
 import { FileToSend, MessageFile } from './ChatFile';
 import { pickFile, uploadChatFile, type PickedFile } from './pickChatFile';
@@ -109,6 +110,9 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
     if (unread > 0)
       markConversationRead({ conversationId: conversation.id }).catch(() => undefined);
   }, [conversation.id, unread]);
+
+  // Read here, so its notification goes too: also one that came while the app was closed.
+  useEffect(() => clearNotifications(conversation.id), [conversation.id, unread]);
 
   // Whatever waits for me here, I've seen it.
   const action = actionFor(conversation, me);

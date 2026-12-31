@@ -39,11 +39,18 @@ jobs:
           DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
           # The dev app's ID is public: it shows in the address of Facebook's own sign-in page.
           FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '1244394947913648' }}
+          FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_MAPS_ANDROID_KEY: ${{ vars.GOOGLE_MAPS_ANDROID_KEY }}
           TERMS_URL: ${{ vars.TERMS_URL }}
           PRIVACY_URL: ${{ vars.PRIVACY_URL }}
         run: bash ../scripts/sync-app-env.sh
+      # Facebook's part of the app doesn't start without it, and each month has only 15 free builds.
+      - name: Check that Facebook's client token is set
+        env:
+          FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
+        run: |
+          [ -n "$FACEBOOK_CLIENT_TOKEN" ] || { echo "::error::FACEBOOK_CLIENT_TOKEN is not set (docs/OWNER-TODO.md)"; exit 1; }
       - name: Start the build on Expo
         working-directory: app
         env:

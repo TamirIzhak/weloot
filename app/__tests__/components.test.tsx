@@ -17,6 +17,7 @@ import {
   ToastProvider,
   useToast,
 } from '@/components';
+import { thrown } from '@/components/Toast';
 import { textClasses } from '@/components/Text';
 
 const SAFE_AREA = {
@@ -171,6 +172,17 @@ describe('EmptyState and ErrorState', () => {
   it('hides the retry button without a handler', async () => {
     await render(<ErrorState title="Couldn't load" retryLabel="Try again" />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+});
+
+describe('swiping a message away', () => {
+  it('goes to either side, when pushed far or flicked, and comes back otherwise', () => {
+    expect(thrown(90, 0)).toBe(true);
+    expect(thrown(-90, 0)).toBe(true);
+    expect(thrown(-20, -900)).toBe(true);
+    expect(thrown(20, 0)).toBe(false);
+    // Pulled back at the end: they changed their mind.
+    expect(thrown(20, -900)).toBe(false);
   });
 });
 

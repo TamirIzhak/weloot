@@ -1,6 +1,6 @@
 // Draws the app's own icons (app/src/components/GameIcon.tsx) into app/assets/images/icons: white lines on nothing,
 // tinted in the app. Needs Playwright: `node scripts/draw-icons.js`. No console makers' logos (trademarks).
-const { mkdirSync } = require('node:fs');
+const { mkdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
@@ -43,6 +43,9 @@ const ROUND = {
 const SHARP_LINE = 'stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"';
 const ROUND_LINE = 'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
 
+const NOTIFICATION = path.join(OUT, '../notification');
+const NOTIFICATION_SIZES = { mdpi: 24, hdpi: 36, xhdpi: 48, xxhdpi: 72, xxxhdpi: 96 };
+
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
@@ -52,6 +55,16 @@ async function main() {
       `<body style="margin:0"><svg width="128" height="128" viewBox="0 0 24 24" fill="none" stroke="#fff" ${name in ROUND ? ROUND_LINE : SHARP_LINE}><path d="${d}"/></svg>`,
     );
     await page.screenshot({ path: path.join(OUT, `${name}.png`), omitBackground: true });
+  }
+  // The chest beside a notification (app/plugins/withNotificationIcon.js), in Android's sizes for 24 points.
+  mkdirSync(NOTIFICATION, { recursive: true });
+  const chest = readFileSync(path.join(OUT, '../chest-outline.png'), 'base64');
+  for (const [size, pixels] of Object.entries(NOTIFICATION_SIZES)) {
+    await page.setViewportSize({ width: pixels, height: pixels });
+    await page.setContent(
+      `<body style="margin:0"><img style="display:block;width:100%" src="data:image/png;base64,${chest}">`,
+    );
+    await page.screenshot({ path: path.join(NOTIFICATION, `${size}.png`), omitBackground: true });
   }
   await browser.close();
 }
