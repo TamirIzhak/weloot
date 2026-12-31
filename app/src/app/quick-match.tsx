@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -9,12 +9,11 @@ import { useNews } from '@/features/news/news';
 import { QuickMatchScreen } from '@/features/quickMatch/QuickMatchScreen';
 import { colors } from '@/theme/tokens';
 
-/** Quick Match (#181). `setup` opens it on the consoles ("My consoles" in the profile). */
+/** Quick Match (#181). The info button explains it and changes the consoles. */
 export default function QuickMatchPage() {
   const { t } = useTranslation();
   const auth = useAuth();
-  const { setup } = useLocalSearchParams<{ setup?: string }>();
-  const [explaining, setExplaining] = useState(setup === '1');
+  const [explaining, setExplaining] = useState(false);
   const noticeQuickMatch = useNews((s) => s.noticeQuickMatch);
   useEffect(() => {
     noticeQuickMatch();

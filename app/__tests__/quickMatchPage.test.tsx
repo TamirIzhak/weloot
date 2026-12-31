@@ -6,7 +6,6 @@ import { useNews } from '@/features/news/news';
 jest.mock('expo-router', () => ({
   Redirect: () => null,
   Stack: { Screen: () => null },
-  useLocalSearchParams: () => ({}),
 }));
 jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({ status: 'signedIn', user: { uid: 'me' } }),

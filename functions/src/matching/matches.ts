@@ -35,7 +35,6 @@ async function wantsOf(tx: Transaction, db: Firestore, uid: string): Promise<Mat
       {
         igdbGameId: parsed.data.igdbGameId,
         platform: parsed.data.platform,
-        exactConsole: parsed.data.exactConsole,
       },
     ];
   });

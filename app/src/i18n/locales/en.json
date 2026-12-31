@@ -306,8 +306,7 @@
     "games": {
       "wantlist": "Wanted",
       "alerts": "Alerts",
-      "library": "My library",
-      "consoles": "My consoles"
+      "library": "My library"
     }
   },
   "location": {
@@ -790,7 +789,6 @@
       "saveFailed": "Couldn’t update Wanted. Try again.",
       "full": "Your Wanted list is full ({{max}} games). Remove one to add another."
     },
-    "exact": "Only the {{console}} version",
     "want": "Want it",
     "wanted": "Wanted",
     "copies": {
@@ -1044,7 +1042,7 @@
       "have": "Goes in your library. Only you see it until you offer it.",
       "skip": "You won’t see it again.",
       "which": "Which consoles do you have?",
-      "once": "We only ask once. You can change it in your profile.",
+      "once": "We only ask once. You can change it later with the ⓘ button.",
       "how": "How we choose the games",
       "howBody": "First, games people near you offer or want. Then games like yours, and well-known ones. Only games that work on your consoles.",
       "start": "Start",

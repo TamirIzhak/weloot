@@ -27,12 +27,9 @@ describe('wantsListing', () => {
     expect(wantsListing({ igdbGameId: ZELDA }, listing('l', ELDEN))).toBe(false);
   });
 
-  it('takes an older console’s copy that plays on the wanted one, unless only that version will do', () => {
+  it('takes an older console’s copy that plays on the wanted one', () => {
     const ps4 = listing('l', ELDEN, { platform: 'ps4' });
     expect(wantsListing({ igdbGameId: ELDEN, platform: 'ps5' }, ps4)).toBe(true);
-    expect(wantsListing({ igdbGameId: ELDEN, platform: 'ps5', exactConsole: true }, ps4)).toBe(
-      false,
-    );
     expect(
       wantsListing(
         { igdbGameId: ELDEN, platform: 'ps5' },

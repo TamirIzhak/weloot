@@ -9,8 +9,6 @@ import { distanceKm } from './geo';
 export type MatchWant = {
   igdbGameId: number;
   platform?: PlatformKey | undefined;
-  /** Not an older console's copy, even if it plays on this one. */
-  exactConsole?: boolean | undefined;
 };
 
 /** An active listing as matching sees it. */
@@ -51,8 +49,7 @@ export function wantsListing(
 ): boolean {
   return (
     want.igdbGameId === listing.igdbGameId &&
-    (isExact(want, listing) ||
-      (!want.exactConsole && want.platform !== undefined && playsOn(listing, want.platform)))
+    (isExact(want, listing) || (want.platform !== undefined && playsOn(listing, want.platform)))
   );
 }
 
