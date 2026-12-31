@@ -1084,11 +1084,11 @@
     "noPlace": "Choose your area to see who nearby offers and wants games.",
     "choosePlace": "Choose area",
     "said": {
-      "want": "{{title}} is on your Wanted list.",
+      "want": "Added to Wanted.",
       "wantNone": "We’ll tell you when someone near you offers it.",
       "offered": "{{people}} people near you offer it.",
       "offeredOne": "Someone near you offers it.",
-      "have": "{{title}} is in your library.",
+      "have": "Added to your library.",
       "haveNone": "Only you can see it.",
       "wanted": "{{people}} people near you want it.",
       "wantedOne": "Someone near you wants it.",
