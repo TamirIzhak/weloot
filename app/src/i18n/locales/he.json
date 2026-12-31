@@ -565,7 +565,10 @@
         "price": "מחיר"
       },
       "alsoXboxOne": "על הקופסה כתוב גם Xbox One",
-      "alsoXboxOneHint": "אז הוא עובד בשתיהן."
+      "alsoXboxOneHint": "אז הוא עובד בשתיהן.",
+      "editTitle": "עריכת המודעה",
+      "save": "שמירה",
+      "saved": "השינויים נשמרו"
     },
     "done": {
       "title": "המשחק שלך פורסם!",
@@ -611,6 +614,7 @@
       "removed": "הוסרה"
     },
     "mine": {
+      "edit": "עריכה",
       "photos": "תמונות",
       "swapped": "הוחלף",
       "sold": "נמכר",

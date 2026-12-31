@@ -35,6 +35,7 @@ import { healthPayload } from './health';
 import { rateLimit, type LimitedAction } from './limits/rateLimit';
 import { deletePhotosOf, syncListingPhotos, type PhotoDeps } from './listings/listingPhotos';
 import { leaveLibrary } from './listings/leaveLibrary';
+import { handleEditListing } from './listings/editListing';
 import { handleManageListing } from './listings/manageListing';
 import {
   fcmSender,
@@ -399,6 +400,11 @@ export const onListingPhotoUploaded = onObjectFinalized(async (event) => {
 export const onListingPhotoDeleted = onObjectDeleted(async (event) => {
   await syncListingPhotos(photoDeps(), event.data.name);
 });
+
+// The owner corrects a published listing (#278).
+export const editListing = onCall(appCheck, (request) =>
+  handleEditListing(request.auth, request.data, { db: adminDb() }),
+);
 
 // Owner actions on a listing (PRD W6, #17): pause, resume, remove, Swapped/Sold.
 export const manageListing = onCall(appCheck, (request) =>

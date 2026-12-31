@@ -5,6 +5,7 @@ import { getFunctions, httpsCallable } from '@react-native-firebase/functions';
 
 import {
   FIREBASE_REGION,
+  type EditListingInput,
   type PublishListingInput,
   type PublishListingResult,
 } from '@weloot/shared';
@@ -30,6 +31,14 @@ export async function publishListing(input: PublishListingInput): Promise<string
     // Analytics must never block publishing.
   }
   return data.listingId;
+}
+
+/** Corrects a published listing of the user's (#278). */
+export async function editListing(input: EditListingInput): Promise<void> {
+  await httpsCallable<EditListingInput, { ok: true }>(
+    getFunctions(getApp(), FIREBASE_REGION),
+    'editListing',
+  )(input);
 }
 
 /** `details.reason` of a failed publish, to pick the message. */

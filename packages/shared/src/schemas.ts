@@ -224,58 +224,67 @@ export const swapWishSchema = z.object({
 });
 export type SwapWish = z.infer<typeof swapWishSchema>;
 
-/** Fields the owner submits when publishing (validated client- and server-side, PRD W2). */
-export const listingInputSchema = z
-  .object({
-    igdbGameId: z.number().int().positive(),
-    platform,
-    /** The box of an Xbox Series disc also says Xbox One. */
-    alsoXboxOne: z.boolean().optional(),
-    condition: z.enum(CONDITIONS),
-    hasCase: z.boolean(),
-    notes: z.string().max(300).default(''),
-    isForTrade: z.boolean(),
-    isForSale: z.boolean(),
-    askingPriceAgorot: z.number().optional(),
-    photoPaths: z.array(z.string().min(1)).max(6).default([]),
-    /** What the owner wants for it (#173). The server fills in the titles. */
-    swapFor: z
-      .array(swapWishSchema.omit({ gameTitle: true }))
-      .max(MAX_SWAP_FOR)
-      .default([]),
-    /** Other offers are welcome too. Always so when no game is asked for. */
-    openToOffers: z.boolean().default(true),
-  })
-  .superRefine((listing, ctx) => {
-    if (!listing.isForTrade && !listing.isForSale) {
+const listingFieldsSchema = z.object({
+  igdbGameId: z.number().int().positive(),
+  platform,
+  /** The box of an Xbox Series disc also says Xbox One. */
+  alsoXboxOne: z.boolean().optional(),
+  condition: z.enum(CONDITIONS),
+  hasCase: z.boolean(),
+  notes: z.string().max(300).default(''),
+  isForTrade: z.boolean(),
+  isForSale: z.boolean(),
+  askingPriceAgorot: z.number().optional(),
+  photoPaths: z.array(z.string().min(1)).max(6).default([]),
+  /** What the owner wants for it (#173). The server fills in the titles. */
+  swapFor: z
+    .array(swapWishSchema.omit({ gameTitle: true }))
+    .max(MAX_SWAP_FOR)
+    .default([]),
+  /** Other offers are welcome too. Always so when no game is asked for. */
+  openToOffers: z.boolean().default(true),
+});
+
+/** For trade, for sale or both; a price only, and always, with a sale. */
+function checkTerms(
+  listing: Pick<
+    z.infer<typeof listingFieldsSchema>,
+    'isForTrade' | 'isForSale' | 'askingPriceAgorot'
+  >,
+  ctx: z.RefinementCtx,
+) {
+  if (!listing.isForTrade && !listing.isForSale) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'A listing must be for trade, for sale, or both',
+      path: ['isForTrade'],
+    });
+  }
+  if (listing.isForSale) {
+    if (
+      !isWholeShekelAmount(
+        listing.askingPriceAgorot,
+        ASKING_PRICE_MIN_AGOROT,
+        ASKING_PRICE_MAX_AGOROT,
+      )
+    ) {
       ctx.addIssue({
         code: 'custom',
-        message: 'A listing must be for trade, for sale, or both',
-        path: ['isForTrade'],
-      });
-    }
-    if (listing.isForSale) {
-      if (
-        !isWholeShekelAmount(
-          listing.askingPriceAgorot,
-          ASKING_PRICE_MIN_AGOROT,
-          ASKING_PRICE_MAX_AGOROT,
-        )
-      ) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Asking price must be whole shekels between ₪10 and ₪1,000',
-          path: ['askingPriceAgorot'],
-        });
-      }
-    } else if (listing.askingPriceAgorot !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Only for-sale listings have a price',
+        message: 'Asking price must be whole shekels between ₪10 and ₪1,000',
         path: ['askingPriceAgorot'],
       });
     }
-  });
+  } else if (listing.askingPriceAgorot !== undefined) {
+    ctx.addIssue({
+      code: 'custom',
+      message: 'Only for-sale listings have a price',
+      path: ['askingPriceAgorot'],
+    });
+  }
+}
+
+/** Fields the owner submits when publishing (validated client- and server-side, PRD W2). */
+export const listingInputSchema = listingFieldsSchema.superRefine(checkTerms);
 export type ListingInput = z.infer<typeof listingInputSchema>;
 
 /**
@@ -318,6 +327,19 @@ export const manageListingInputSchema = z
     },
   );
 export type ManageListingInput = z.infer<typeof manageListingInputSchema>;
+
+/** What the owner can correct in a published listing (#278). Another game or console is another listing. */
+export const editListingInputSchema = z.object({
+  listingId: id,
+  changes: listingFieldsSchema
+    .omit({ igdbGameId: true, platform: true, alsoXboxOne: true, photoPaths: true })
+    .superRefine(checkTerms),
+});
+export type EditListingInput = z.input<typeof editListingInputSchema>;
+
+/** Stable `details.reason` values of `editListing`. */
+export type EditListingError =
+  'invalidInput' | 'notFound' | 'notOwner' | 'notOpen' | 'unknownGame' | 'wrongPlatform';
 
 /** Stable `details.reason` values of `manageListing`. */
 export type ManageListingError =

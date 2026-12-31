@@ -31,7 +31,8 @@ function hasCode(error: unknown, code: number | string): boolean {
   return typeof error === 'object' && error !== null && (error as { code?: unknown }).code === code;
 }
 
-async function wishesOf(
+/** The games wanted in return, once each, with their catalog titles (nothing the client says is shown). */
+export async function wishesOf(
   db: Firestore,
   wishes: readonly Omit<SwapWish, 'gameTitle'>[],
 ): Promise<SwapWish[]> {

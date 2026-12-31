@@ -15,7 +15,7 @@ import {
   type SwapWish,
 } from '@weloot/shared';
 
-import { Button, Card, Chip, ConsoleName, Input, Text } from '@/components';
+import { Button, Card, Chip, ConsoleName, Input, Text, useToast } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { LocationPicker } from '@/features/location/LocationPicker';
 import { isolate } from '@/i18n';
@@ -24,21 +24,34 @@ import { colors } from '@/theme/tokens';
 import { stashWishes } from './stashWishes';
 import { SwapForPicker } from './SwapForPicker';
 import { useAddDraft } from './addDraft';
-import { newListingId, publishErrorReason, publishListing } from './listingsApi';
+import { editListing, newListingId, publishErrorReason, publishListing } from './listingsApi';
 import { PUBLISH_ERROR_KEYS } from './publishErrors';
+import type { Listing } from './useListing';
 
 /**
  * Add flow, steps 2–3 (PRD W2): where you swap from (a saved address; only its area is published), condition,
  * case, trade and/or sale with a price, and notes. Publishing goes through the server; the request ID makes a
- * double tap create one listing.
+ * double tap create one listing. With `editing`, the same questions correct a published listing (#278).
  */
-export function ListingForm({ uid }: { uid: string }) {
+export function ListingForm({ uid, editing }: { uid: string; editing?: Listing }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const game = useAddDraft((s) => s.game);
-  const platform = useAddDraft((s) => s.platform);
+  const toast = useToast();
+  const draftGame = useAddDraft((s) => s.game);
+  const draftPlatform = useAddDraft((s) => s.platform);
+  const game = editing
+    ? {
+        igdbGameId: editing.igdbGameId,
+        title: editing.gameTitle,
+        coverImageId: editing.coverImageId,
+        platforms: [editing.platform],
+      }
+    : draftGame;
+  const platform = editing?.platform ?? draftPlatform;
   /** From the short sheet, when it led here. */
-  const [filled] = useState(() => useAddDraft.getState().filled);
+  const [filled] = useState(() =>
+    editing ? { ...editing, price: priceOf(editing) } : useAddDraft.getState().filled,
+  );
   const [requestId] = useState(newListingId);
   const [locationId, setLocationId] = useState<string | undefined>();
   const [condition, setCondition] = useState<Condition | null>(filled?.condition ?? null);
@@ -48,11 +61,11 @@ export function ListingForm({ uid }: { uid: string }) {
   const [isForTrade, setIsForTrade] = useState(filled?.isForTrade ?? true);
   const [isForSale, setIsForSale] = useState(filled?.isForSale ?? false);
   const [price, setPrice] = useState(filled?.price ?? '');
-  const [swapFor, setSwapFor] = useState<SwapWish[]>([]);
-  const [openToOffers, setOpenToOffers] = useState(true);
+  const [swapFor, setSwapFor] = useState<SwapWish[]>(editing?.swapFor ?? []);
+  const [openToOffers, setOpenToOffers] = useState(editing?.openToOffers ?? true);
   // Listing a game in the middle of an offer: what to get for it is already being agreed.
-  const [quick] = useState(() => useAddDraft.getState().quick);
-  const [notes, setNotes] = useState('');
+  const [quick] = useState(() => !editing && useAddDraft.getState().quick);
+  const [notes, setNotes] = useState(editing?.notes ?? '');
   const [publishing, setPublishing] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
@@ -65,24 +78,46 @@ export function ListingForm({ uid }: { uid: string }) {
     (/^\d+$/.test(price) &&
       isWholeShekelAmount(priceAgorot, ASKING_PRICE_MIN_AGOROT, ASKING_PRICE_MAX_AGOROT));
   const canPublish =
-    locationId !== undefined &&
+    (editing !== undefined || locationId !== undefined) &&
     condition !== null &&
     (isForTrade || isForSale) &&
     priceValid &&
     !publishing;
 
   const missing = [
-    locationId === undefined ? t('listings.form.missing.location') : null,
+    !editing && locationId === undefined ? t('listings.form.missing.location') : null,
     condition === null ? t('listings.form.missing.condition') : null,
     !isForTrade && !isForSale ? t('listings.form.missing.availability') : null,
     !priceValid ? t('listings.form.missing.price') : null,
   ].filter((item): item is string => item !== null);
 
   const publish = async () => {
-    if (!canPublish || !condition || !locationId) return;
+    if (!canPublish || !condition) return;
+    const terms = {
+      condition,
+      hasCase,
+      notes: notes.trim(),
+      isForTrade,
+      isForSale,
+      ...(isForSale ? { askingPriceAgorot: priceAgorot } : {}),
+      ...(isForTrade && swapFor.length > 0 ? { swapFor: swapFor.map(asked), openToOffers } : {}),
+    };
     setPublishing(true);
     setError(undefined);
     try {
+      if (editing) {
+        await editListing({ listingId: editing.id, changes: terms });
+        if (isForTrade) stashWishes(uid, swapFor);
+        const undo = () => {
+          editListing({ listingId: editing.id, changes: termsOf(editing) }).catch(() =>
+            toast.show(t('listings.mine.changeFailed'), 'error', { retry: undo }),
+          );
+        };
+        toast.show(t('listings.form.saved'), 'success', { title: editing.gameTitle, undo });
+        router.back();
+        return;
+      }
+      if (!locationId) return;
       const listingId = await publishListing({
         requestId,
         locationId,
@@ -90,21 +125,7 @@ export function ListingForm({ uid }: { uid: string }) {
           igdbGameId: game.igdbGameId,
           platform,
           ...(askXboxOne && alsoXboxOne ? { alsoXboxOne: true } : {}),
-          condition,
-          hasCase,
-          notes: notes.trim(),
-          isForTrade,
-          isForSale,
-          ...(isForSale ? { askingPriceAgorot: priceAgorot } : {}),
-          ...(isForTrade && swapFor.length > 0
-            ? {
-                swapFor: swapFor.map(({ igdbGameId, platform: on }) => ({
-                  igdbGameId,
-                  ...(on ? { platform: on } : {}),
-                })),
-                openToOffers,
-              }
-            : {}),
+          ...terms,
         },
       });
       if (isForTrade) stashWishes(uid, swapFor);
@@ -117,7 +138,12 @@ export function ListingForm({ uid }: { uid: string }) {
       router.replace({ pathname: '/add/done', params: { listingId } });
     } catch (e) {
       const reason = publishErrorReason(e);
-      setError(t(PUBLISH_ERROR_KEYS[reason ?? ''] ?? 'listings.errors.publishFailed'));
+      setError(
+        t(
+          PUBLISH_ERROR_KEYS[reason ?? ''] ??
+            (editing ? 'listings.mine.changeFailed' : 'listings.errors.publishFailed'),
+        ),
+      );
       setPublishing(false);
     }
   };
@@ -142,14 +168,16 @@ export function ListingForm({ uid }: { uid: string }) {
         </View>
       </Card>
 
-      <Section title={t('listings.form.location')} hint={t('listings.form.locationHint')}>
-        <LocationPicker
-          uid={uid}
-          selectedId={locationId}
-          onSelect={(item) => setLocationId(item.id)}
-          autoSelectFirst={(id) => setLocationId((current) => current ?? id)}
-        />
-      </Section>
+      {editing ? null : (
+        <Section title={t('listings.form.location')} hint={t('listings.form.locationHint')}>
+          <LocationPicker
+            uid={uid}
+            selectedId={locationId}
+            onSelect={(item) => setLocationId(item.id)}
+            autoSelectFirst={(id) => setLocationId((current) => current ?? id)}
+          />
+        </Section>
+      )}
 
       <Section title={t('listings.form.condition')}>
         <View className="flex-row flex-wrap gap-2">
@@ -264,7 +292,7 @@ export function ListingForm({ uid }: { uid: string }) {
       <Button
         size="lg"
         fullWidth
-        label={t('listings.form.publish')}
+        label={t(editing ? 'listings.form.save' : 'listings.form.publish')}
         loading={publishing}
         disabled={!canPublish}
         onPress={() => void publish()}
@@ -273,6 +301,29 @@ export function ListingForm({ uid }: { uid: string }) {
     </View>
   );
 }
+
+/** A game wanted in return, as the server takes it: it looks the title up itself. */
+const asked = ({ igdbGameId, platform }: SwapWish) => ({
+  igdbGameId,
+  ...(platform ? { platform } : {}),
+});
+
+const priceOf = ({ askingPriceAgorot }: Listing) =>
+  askingPriceAgorot === undefined ? '' : String(askingPriceAgorot / 100);
+
+/** What the listing said before, for "Undo". */
+const termsOf = (listing: Listing) => ({
+  condition: listing.condition,
+  hasCase: listing.hasCase,
+  notes: listing.notes,
+  isForTrade: listing.isForTrade,
+  isForSale: listing.isForSale,
+  ...(listing.askingPriceAgorot === undefined
+    ? {}
+    : { askingPriceAgorot: listing.askingPriceAgorot }),
+  swapFor: listing.swapFor.map(asked),
+  openToOffers: listing.openToOffers,
+});
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (

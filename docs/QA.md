@@ -118,6 +118,7 @@ Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
 
 ## Listed games in My library (#17)
 - [ ] The stash → My library: each listed game has its switch on, with "Listed: Trade or ₪…"; one in a deal says Reserved and has no switch. "Listing" opens its page; that page's "Manage this listing" comes back with it open.
+- [ ] Manage: Edit opens the listing's own answers (not the game, console or address); Save goes back with "Changes saved" and Undo. Not offered while it's in a deal.
 - [ ] Manage: Photos, Share (while listed), Swapped (trade listings), Sold (sale listings), Take it down.
 - [ ] Switch off → "Only you see it" at once, and the listing is hidden from others (Emulator UI status); on brings it back as it was. Offline: it goes back and says so.
 - [ ] Swapped → "Who with?" → "Someone outside WeLoot" → it moves to "Closed listings" at the end, and the game leaves the library.

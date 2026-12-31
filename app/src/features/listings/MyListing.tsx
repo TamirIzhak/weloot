@@ -230,6 +230,16 @@ function ListingActions({ listing }: { listing: Listing }) {
       {open ? (
         <Button
           variant="secondary"
+          label={t('listings.mine.edit')}
+          onPress={() =>
+            router.push({ pathname: '/listings/[id]/edit', params: { id: listing.id } })
+          }
+          testID="action-edit"
+        />
+      ) : null}
+      {open ? (
+        <Button
+          variant="secondary"
           label={t('listings.mine.photos')}
           onPress={() =>
             router.push({ pathname: '/listings/[id]/photos', params: { id: listing.id } })

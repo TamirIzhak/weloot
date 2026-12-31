@@ -565,7 +565,10 @@
         "price": "a price"
       },
       "alsoXboxOne": "The box also says Xbox One",
-      "alsoXboxOneHint": "Then it works on both."
+      "alsoXboxOneHint": "Then it works on both.",
+      "editTitle": "Edit listing",
+      "save": "Save",
+      "saved": "Changes saved"
     },
     "done": {
       "title": "Your game is listed!",
@@ -611,6 +614,7 @@
       "removed": "Removed"
     },
     "mine": {
+      "edit": "Edit",
       "photos": "Photos",
       "swapped": "Swapped",
       "sold": "Sold",
