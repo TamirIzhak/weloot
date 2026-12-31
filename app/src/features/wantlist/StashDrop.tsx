@@ -8,51 +8,19 @@ import Animated, {
   useDerivedValue,
   useSharedValue,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
 
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { feel } from '@/features/feel/feel';
-import { colors } from '@/theme/tokens';
 
 import { CHEST_OPENING_MS, lidOpen, SHUTS, slam } from './chestMotion';
+import { ChestSparks } from './ChestSparks';
 import { GoldChest } from './GoldChest';
 
 const SIZE = 92;
-const SPARKS = [0, 1, 2, 3, 4, 5, 6];
-
-function Spark({ progress, index }: { progress: SharedValue<number>; index: number }) {
-  const angle = Math.PI * (1 + (index + 0.5) / SPARKS.length);
-  const reach = 46 + (index % 3) * 14;
-  const style = useAnimatedStyle(() => {
-    const p = interpolate(progress.get(), [SHUTS, 1], [0, 1], 'clamp');
-    return {
-      opacity: p === 0 ? 0 : interpolate(p, [0, 0.6, 1], [1, 1, 0]),
-      transform: [
-        { translateX: Math.cos(angle) * reach * p },
-        { translateY: Math.sin(angle) * reach * p + 16 * p * p },
-      ],
-    };
-  });
-  return (
-    <Animated.View
-      style={[
-        {
-          position: 'absolute',
-          left: SIZE / 2 - 3,
-          top: SIZE * 0.45,
-          width: 6,
-          height: 6,
-          backgroundColor: colors.primary,
-        },
-        style,
-      ]}
-    />
-  );
-}
 
 /**
- * A game goes into the stash (#242), on the message that says so: the gold chest swings open, the cover drops in, and
+ * A game goes into the stash (#242), on the message that says so, where the tab bar's chest (BarChest) isn't on screen: the gold chest swings open, the cover drops in, and
  * the lid slams shut on it, with sparks. Plays once.
  */
 export function StashDrop({ coverImageId }: { coverImageId: string | undefined }) {
@@ -94,9 +62,7 @@ export function StashDrop({ coverImageId }: { coverImageId: string | undefined }
           ) : null}
         </GoldChest>
       </Animated.View>
-      {SPARKS.map((i) => (
-        <Spark key={i} progress={progress} index={i} />
-      ))}
+      <ChestSparks progress={progress} size={SIZE} />
     </View>
   );
 }

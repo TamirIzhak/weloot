@@ -1,14 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAuthGate } from '@/features/auth/authGate';
 import { useNews } from '@/features/news/news';
+import { dropInChest, tappedAt } from '@/features/wantlist/chestDrop';
 import { StashBar, TabBar } from '@/navigation/TabBar';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 
 const mockPush = jest.fn();
 const mockDismissTo = jest.fn();
+let mockPath = '/';
 const SIGNED_IN = {
   status: 'signedIn',
   user: { uid: 'u1' },
@@ -19,6 +21,7 @@ let mockAuthState: Record<string, unknown> = SIGNED_IN;
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, dismissTo: mockDismissTo }),
+  usePathname: () => mockPath,
 }));
 jest.mock('@/features/auth/AuthProvider', () => ({
   ...jest.requireActual<object>('@/features/auth/AuthProvider'),
@@ -160,6 +163,27 @@ describe('TabBar', () => {
     await fireEvent.press(screen.getByRole('tab', { name: 'The stash' }));
     expect(navigateToTab).not.toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith(STASH);
+  });
+
+  it('takes in a game that is added, but not one from before or under another page', async () => {
+    const cover = () => screen.queryByTestId('bar-chest-cover', { includeHiddenElements: true });
+    const { unmount } = await renderTabBar(0);
+    expect(cover()).toBeNull();
+    let took = false;
+    await act(async () => {
+      tappedAt({ x: 40, y: 200 });
+      took = dropInChest('co1');
+    });
+    expect(took).toBe(true);
+    expect(cover()).toBeTruthy();
+    await unmount();
+    expect(dropInChest('co1')).toBe(false);
+
+    mockPath = '/listings/l1';
+    await renderTabBar(0);
+    expect(cover()).toBeNull();
+    expect(dropInChest('co1')).toBe(false);
+    mockPath = '/';
   });
 
   it('is on the stash too, where a tab leads back to it', async () => {

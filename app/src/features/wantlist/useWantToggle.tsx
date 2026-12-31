@@ -10,6 +10,8 @@ import { useRequireAuth } from '@/features/auth/authGate';
 import { useStill } from '@/features/home/still';
 import { registerForPush } from '@/features/notifications/push';
 
+import { dropInChest } from './chestDrop';
+import { CHEST_OPENING_MS, SHUTS } from './chestMotion';
 import { StashDrop } from './StashDrop';
 import { addWant, removeWant, setMarks, useWantlist, type NewWant, type Want } from './wantlistApi';
 
@@ -60,6 +62,25 @@ export function useWantToggle() {
   /** Taking this mark off takes the game off Wanted: no other offer of it is marked. */
   const isLastMark = (offer: Offer) => (offer.copies ?? 1) > 1 || marksOf(offer).length < 2;
 
+  /**
+   * The game falls into the tab bar's chest and then the message comes up, out of its way. On a page without the bar,
+   * the message brings a chest along.
+   */
+  const tell = (
+    text: string,
+    coverImageId: string | undefined,
+    options: { title: string; undo: () => void },
+  ) => {
+    if (calm) toast.show(text, 'success', options);
+    else if (dropInChest(coverImageId))
+      setTimeout(() => toast.show(text, 'success', options), CHEST_OPENING_MS * SHUTS);
+    else
+      toast.show(text, 'success', {
+        ...options,
+        picture: <StashDrop coverImageId={coverImageId} />,
+      });
+  };
+
   /** Marks an offer, with its game on Wanted; or takes the mark off, and the game with the last one. */
   const toggleOffer = (offer: Offer) => {
     const wish = wishFor(offer.igdbGameId, offer.platform);
@@ -75,9 +96,8 @@ export function useWantToggle() {
       marked ? marks.filter((id) => id !== offer.id) : [...marks, offer.id],
       () => {
         if (marked) return;
-        toast.show(t('wantlist.marked'), 'success', {
+        tell(t('wantlist.marked'), offer.coverImageId, {
           title: offer.gameTitle,
-          picture: calm ? undefined : <StashDrop coverImageId={offer.coverImageId} />,
           undo: () => mark(uid, wish.id, marks),
         });
       },
@@ -115,9 +135,8 @@ export function useWantToggle() {
     change(
       () => addWant(user, want, listingId ? [listingId] : []),
       () => {
-        toast.show(t('wantlist.added'), 'success', {
+        tell(t('wantlist.added'), want.coverImageId, {
           title: want.gameTitle,
-          picture: calm ? undefined : <StashDrop coverImageId={want.coverImageId} />,
           undo: () => change(() => removeWant(user, wantKey(want.igdbGameId, want.platform))),
         });
         // A push when the game shows up nearby is the point of the list: ask with the first one.

@@ -1,9 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { BottomTabBarProps } from 'expo-router/tabs';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { useEffect, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,6 +13,8 @@ import { useRequireAuth } from '@/features/auth/authGate';
 import { useInboxBadge } from '@/features/inbox/useInboxBadge';
 import { useNews } from '@/features/news/news';
 import { currentLanguage, formatNumber } from '@/i18n';
+import { BarChest } from '@/features/wantlist/BarChest';
+import { useChestDrop } from '@/features/wantlist/chestDrop';
 import { colors } from '@/theme/tokens';
 
 import { TAB_BAR_HEIGHT, useTabBarVisibility } from './TabBarVisibility';
@@ -32,9 +34,12 @@ export const TABS = [
   icon: IconName;
 }[];
 
-const CHEST = require('../../assets/images/chest.png') as number;
+const PATHS = { index: '/', search: '/search', inbox: '/inbox', profile: '/profile' } as const;
 
 type TabName = (typeof TABS)[number]['name'];
+
+/** How far the chest stands out of the bar: hidden, it's gone too. */
+const RAISED = 40;
 
 const ANIMATION_MS = 200;
 
@@ -87,22 +92,14 @@ function Tabs({ open, onTab }: { open: TabName | undefined; onTab: (name: TabNam
               accessibilityState={{ selected: focused }}
               onPress={onPress}
               testID="tab-stash"
-              className="-mt-8 flex-1 items-center active:opacity-80"
+              className="z-10 -mt-11 flex-1 items-center active:opacity-80"
             >
-              <View
-                className={cn(
-                  'h-[62px] w-[62px] items-center justify-center rounded-[20px] border-[3px] bg-surface-raised',
-                  focused ? 'border-primary' : 'border-border',
-                )}
-                style={{ elevation: 6 }}
-              >
-                <Image source={CHEST} style={{ width: 46, height: 46 }} accessible={false} />
-              </View>
+              <BarChest />
               <Text
                 variant="subheading"
                 numberOfLines={1}
                 className={cn(
-                  'text-[17px] leading-[19px]',
+                  '-mt-2.5 text-[17px] leading-[19px]',
                   focused ? 'text-accent' : 'text-text-secondary',
                 )}
               >
@@ -184,6 +181,17 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     show();
   }, [state.index, show]);
 
+  // A game can fall into the chest while no other page is over the bar; the bar comes back for it.
+  const onTop = (Object.values(PATHS) as string[]).includes(usePathname());
+  useEffect(() => {
+    useChestDrop.setState({ ready: onTop });
+    return () => useChestDrop.setState({ ready: false });
+  }, [onTop]);
+  const drop = useChestDrop((s) => s.drop);
+  useEffect(() => {
+    if (drop) show();
+  }, [drop, show]);
+
   const requireAuth = useRequireAuth();
   const router = useRouter();
   const open = state.routes[state.index]?.name as TabName | undefined;
@@ -206,7 +214,9 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   };
 
   const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: withTiming(hidden.get() * fullHeight, { duration: ANIMATION_MS }) }],
+    transform: [
+      { translateY: withTiming(hidden.get() * (fullHeight + RAISED), { duration: ANIMATION_MS }) },
+    ],
   }));
 
   return (
@@ -220,8 +230,6 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     </Animated.View>
   );
 }
-
-const PATHS = { index: '/', search: '/search', inbox: '/inbox', profile: '/profile' } as const;
 
 /** The same bar on the stash, which is a page over the tabs: a tab leads back to it. */
 export function StashBar() {
