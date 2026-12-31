@@ -161,6 +161,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Swipe right → in Wanted; swipe left → gone for good; "Have it" → in My stash. Undo takes the last one back.
 - [ ] In Hebrew, right is still "want" and the buttons are in the same places.
 - [ ] After ten games: possible swaps open the listing; without any, it says so.
+- [ ] My stash → Add a game: search, choose; a game for several consoles asks which one. It shows first; one that's already there says so. An empty stash offers the same button.
 - [ ] My stash: "Offer it" opens the listing form filled in; "Remove" asks first.
 
 ## Wanted, the want list (#20)

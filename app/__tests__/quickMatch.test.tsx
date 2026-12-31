@@ -65,6 +65,17 @@ jest.mock('@/features/location/browsingLocation', () => ({
 jest.mock('@/features/home/homeData', () => ({
   useListingsByIds: () => ({ status: 'ready', value: [] }),
 }));
+let mockPicked: object;
+jest.mock('@/features/catalog/GameSearch', () => ({
+  GameSearch: ({ onSelect }: { onSelect: (game: object) => void }) => {
+    const { Text } = jest.requireActual('react-native') as typeof import('react-native');
+    return (
+      <Text testID="pick" onPress={() => onSelect(mockPicked)}>
+        pick
+      </Text>
+    );
+  },
+}));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const card = (id: number, more: Partial<QuickMatchCard> = {}): QuickMatchCard => ({
@@ -222,6 +233,53 @@ describe('Quick Match', () => {
   it('says so when there is nothing left to answer', async () => {
     await open([]);
     await waitFor(() => expect(screen.getByTestId('quick-match-empty')).toBeTruthy());
+  });
+});
+
+describe('adding to the stash', () => {
+  it('asks for the console only when there are several, from an empty stash too', async () => {
+    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'], coverImageId: 'co7' };
+    await show(<LibraryScreen uid="me" />);
+    await fireEvent.press(screen.getByText('Add a game'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(mockSetDoc).toHaveBeenCalledWith('library/me/games/7_switch', {
+      igdbGameId: 7,
+      platform: 'switch',
+      gameTitle: 'Zelda',
+      coverImageId: 'co7',
+      createdAt: 'SERVER_TIME',
+    });
+
+    mockSetDoc.mockClear();
+    mockPicked = { objectID: '8', title: 'Elden Ring', platforms: ['ps5', 'ps4'] };
+    await fireEvent.press(screen.getByText('Add a game'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(mockSetDoc).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('owned-on-ps4'));
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      'library/me/games/8_ps4',
+      expect.objectContaining({ platform: 'ps4' }),
+    );
+  });
+
+  it('leaves a game that is already there as it is', async () => {
+    mockCols['library/me/games'] = [
+      {
+        id: '7_switch',
+        data: {
+          igdbGameId: 7,
+          platform: 'switch',
+          gameTitle: 'Zelda',
+          createdAt: { toMillis: () => 1 },
+        },
+      },
+    ];
+    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'] };
+    await show(<LibraryScreen uid="me" />);
+    await fireEvent.press(screen.getByTestId('owned-add'));
+    await fireEvent.press(screen.getByTestId('pick'));
+    expect(mockSetDoc).not.toHaveBeenCalled();
+    expect(screen.getByText('Already in your stash: Zelda')).toBeTruthy();
   });
 });
 
