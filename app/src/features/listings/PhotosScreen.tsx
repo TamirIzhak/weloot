@@ -124,7 +124,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
         {stored.length > 0 ? <Badge tone="accent" label={t('listings.photos.badge')} /> : null}
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
+      <View className="flex-row flex-wrap justify-between gap-y-3">
         {Array.from({ length: MAX_PHOTOS }, (_, slot) => {
           const path = photoPath(listingId, slot);
           const pending = pendingAt(slot);
@@ -132,7 +132,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
             return (
               <View
                 key={slot}
-                className="h-28 w-28 overflow-hidden rounded-card bg-surface"
+                className="aspect-square w-[31%] overflow-hidden rounded-card bg-surface"
                 testID={`photo-uploading-${slot}`}
               >
                 <Image
@@ -176,7 +176,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
             return (
               <View
                 key={slot}
-                className="h-28 w-28 overflow-hidden rounded-card bg-surface"
+                className="aspect-square w-[31%] overflow-hidden rounded-card bg-surface"
                 testID={`photo-${slot}`}
               >
                 <RemotePhoto path={path} />
@@ -200,7 +200,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
               accessibilityLabel={t('listings.photos.add')}
               disabled={remaining <= 0}
               onPress={() => setChoosing(true)}
-              className="h-28 w-28 items-center justify-center rounded-card border border-dashed border-border active:bg-surface"
+              className="aspect-square w-[31%] items-center justify-center rounded-card border border-dashed border-border active:bg-surface"
               testID={`photo-add-${slot}`}
             >
               <Ionicons name="add" size={32} color={colors.primary} />
