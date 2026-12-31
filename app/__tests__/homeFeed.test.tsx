@@ -202,7 +202,7 @@ describe('Home feed', () => {
     await settle();
     expect(screen.getByText('New')).toBeTruthy();
     expect(screen.getByText('Fresh Game')).toBeTruthy();
-    expect(screen.queryByTestId('home-best-swap')).toBeNull();
+    expect(screen.queryByTestId('home-for-you')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-join-cta'));
     expect(mockRequireAuth).toHaveBeenCalledWith('profile', expect.any(Function));
   });
@@ -258,21 +258,21 @@ describe('Home feed', () => {
       mockMatches = [match('bob', ['p1'], true, 5)];
     });
 
-    it('leads to a new perfect match: a dot on the tab, then on the swap until it is opened', async () => {
+    it('leads to a new perfect match: a dot on the tab, then on its game until it is opened', async () => {
       useNews.setState({ noticed: { me: { matches: [] } } });
       mockFocused = false;
       const view = await renderHome();
       await settle();
       expect(useNews.getState().home).toBe(true);
-      expect(screen.queryByTestId('new-best-swap')).toBeNull();
+      expect(screen.queryByTestId('new-p1')).toBeNull();
       await view.unmount();
       mockFocused = true;
       await renderHome();
       await settle();
       expect(useNews.getState().home).toBe(false);
-      expect(screen.getByTestId('new-best-swap')).toBeTruthy();
-      await fireEvent.press(screen.getByTestId('home-best-swap-open'));
-      expect(screen.queryByTestId('new-best-swap')).toBeNull();
+      expect(screen.getByTestId('new-p1')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('listing-tile-p1'));
+      expect(screen.queryByTestId('new-p1')).toBeNull();
       expect(useNews.getState().noticed.me?.matches).toEqual(['bob']);
     });
 
@@ -467,50 +467,40 @@ describe('Home feed', () => {
     const home = createRef<HomeHandle>();
     await renderHome(<HomeScreen ref={home} />);
     await settle();
-    expect(screen.getByTestId('home-best-swap')).toBeTruthy();
+    expect(screen.getByText('Perfect Game')).toBeTruthy();
     const matchesBecome = async (list: typeof mockMatches) => {
       await act(async () => mockMatchListeners.forEach((send) => send(list)));
       await settle();
     };
 
-    // A game was taken off Wanted: the match behind the best swap goes, and another comes.
+    // A game was taken off Wanted: the perfect match goes, and another comes.
     await act(async () => useStill.getState().hold());
     await matchesBecome([match('carol', ['w1'], false, 10)]);
-    expect(screen.getByTestId('home-best-swap')).toBeTruthy();
+    expect(screen.getByText('Perfect Game')).toBeTruthy();
     expect(screen.queryByText('Wanted Game')).toBeNull();
     await act(async () => home.current?.deal());
-    expect(screen.queryByTestId('home-best-swap')).toBeNull();
+    expect(screen.queryByText('Perfect Game')).toBeNull();
     expect(screen.getByText('Wanted Game')).toBeTruthy();
 
     await act(async () => useStill.getState().hold());
     await matchesBecome([match('bob', ['p1'], true, 90)]);
-    expect(screen.queryByTestId('home-best-swap')).toBeNull();
+    expect(screen.queryByText('Perfect Game')).toBeNull();
     await act(async () => useStill.getState().openTab('search'));
-    expect(screen.getByTestId('home-best-swap')).toBeTruthy();
+    expect(screen.getByText('Perfect Game')).toBeTruthy();
     // On another tab there's nothing to hold still.
     await act(async () => useStill.getState().hold());
     expect(useStill.getState().still).toBe(false);
   });
 
-  it('shows the best swap as my game for theirs, and other matches once below', async () => {
+  it('puts the best perfect match first in "For you", each game once', async () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
     mockMatches = [match('bob', ['p1'], true, 120), match('carol', ['w1', 'w2'], false, 20)];
     await renderHome();
     await settle();
-    const swap = within(screen.getByTestId('home-best-swap'));
-    expect(swap.getByText('My Game')).toBeTruthy();
-    expect(swap.getByText('Perfect Game')).toBeTruthy();
-    expect(swap.getByText(/^From .*bob/)).toBeTruthy();
+    expect(tiles('home-for-you')).toEqual(['p1', 'w1']);
     expect(screen.getAllByText('Perfect Game')).toHaveLength(1);
-    expect(tiles('home-for-you')).toEqual(['w1']);
     expect(screen.queryByText('Paused Game')).toBeNull();
 
-    mockRequireAuth.mockImplementation((_reason: string, action: () => void) => action());
-    await fireEvent.press(screen.getByTestId('home-best-swap-offer'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/offer/[listingId]',
-      params: { listingId: 'p1' },
-    });
     await fireEvent.press(screen.getByTestId('home-for-you-all'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/feed/[kind]',
@@ -524,7 +514,6 @@ describe('Home feed', () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
     const first = await renderHome();
     await settle();
-    expect(screen.queryByTestId('home-best-swap')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-next-step-go'));
     expect(mockPush).toHaveBeenLastCalledWith('/add');
     await first.unmount();

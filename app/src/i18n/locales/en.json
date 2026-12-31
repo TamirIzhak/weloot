@@ -86,15 +86,12 @@
     "consoles": "Console",
     "allConsoles": "All",
     "swap": {
-      "title": "The best swap for you",
       "yours": "Yours",
       "theirs": "From {{name}}",
-      "why": "You each want the other’s game",
-      "cta": "Offer",
       "addTitle": "What have you finished?",
       "addBody": "List a game you’re done with, and we’ll find people to swap it with.",
       "wantTitle": "What do you want to play next?",
-      "wantBody": "Add games to Wanted. When someone who has one wants yours, the swap shows up here."
+      "wantBody": "Add games to Wanted. When someone who has one wants yours, the swap shows up in Matches."
     },
     "forYou": "For you",
     "genres": "By genre",
