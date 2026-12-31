@@ -90,16 +90,6 @@ module.exports = async function swap() {
     await tap('chat-send');
     await find(/^message-/);
   });
-  await step('Two sends a photo', async () => {
-    hideKeyboard();
-    await tap('chat-attach');
-    await tap('chat-photos-library');
-    await choosePictures(1);
-    await find('chat-photos-to-send', 30);
-    await tap('chat-send');
-    await find('chat-photo', 60);
-    if (await isOpen('chat-photos-to-send', 1)) throw new Error('the photo was not sent');
-  });
   await signOut();
 
   await signIn(1);
@@ -112,6 +102,17 @@ module.exports = async function swap() {
   await step('One accepts', async () => {
     await tap(/^offer-accept-/);
     await find('deal-header');
+  });
+  // In a chat that exists: a new account may start only five a day, which several runs use up.
+  await step('One sends a photo', async () => {
+    hideKeyboard();
+    await tap('chat-attach');
+    await tap('chat-photos-library');
+    await choosePictures(1);
+    await find('chat-photos-to-send', 30);
+    await tap('chat-send');
+    await find('chat-photo', 60);
+    if (await isOpen('chat-photos-to-send', 1)) throw new Error('the photo was not sent');
   });
   await step('One says swapped', async () => {
     await tap('deal-swapped');
