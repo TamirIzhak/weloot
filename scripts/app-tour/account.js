@@ -34,12 +34,12 @@ module.exports = async function account() {
   await step('my listings shows the photo', async () => {
     await launch();
     await tap('tab-profile');
-    await tap('my-listings');
+    await tap('my-library');
     await find(/^my-listing-/);
     await sleep(3000);
   });
   await step('remove a photo later', async () => {
-    await tap(/^my-listing-/);
+    await tap(/^manage-/);
     await press('action-photos');
     await tap('photo-remove-0', 30);
     await sleep(2000);
@@ -60,6 +60,7 @@ module.exports = async function account() {
     await launch();
     await tap('home-stash');
     await find('games-tab-library');
+    await find('want-add');
     await tap('games-tab-wantlist');
     await find(/^want-(copies|none)-/);
   });
@@ -194,11 +195,11 @@ module.exports = async function account() {
   await step('my listings', async () => {
     back();
     await tap('tab-profile');
-    await tap('my-listings');
+    await tap('my-library');
     await find(/^my-listing-/);
   });
   await step('listing removed', async () => {
-    await tap(/^my-listing-/);
+    await tap(/^manage-/);
     await press('action-remove');
     await press('confirm-action');
   });
