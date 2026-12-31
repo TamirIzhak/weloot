@@ -39,17 +39,6 @@ jest.mock('@/features/auth/authGate', () => ({
 jest.mock('@/features/wantlist/useWantToggle', () => ({
   useWantToggle: () => ({ wishFor: () => mockWish }),
 }));
-let mockPicked: object;
-jest.mock('@/features/catalog/GameSearch', () => ({
-  GameSearch: ({ onSelect }: { onSelect: (game: object) => void }) => {
-    const { Text } = jest.requireActual('react-native') as typeof import('react-native');
-    return (
-      <Text testID="pick" onPress={() => onSelect(mockPicked)}>
-        pick
-      </Text>
-    );
-  },
-}));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 let mockConversations: unknown[] = [];
 jest.mock('@/features/offers/offersApi', () => ({ useMyConversations: () => mockConversations }));
@@ -147,6 +136,19 @@ describe('a listed game', () => {
     expect(screen.getByText('Couldn’t update the listing. Try again.')).toBeTruthy();
   });
 
+  it('says it is hidden, or listed again and for what, and can go back', async () => {
+    await show();
+    await fireEvent(screen.getByTestId('listed-l1'), 'valueChange', false);
+    expect(await screen.findByText('Hidden. Only you can see it')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(mockManage).toHaveBeenLastCalledWith({ listingId: 'l1', action: 'resume' });
+    mockState = { status: 'ready', listings: [listing({ status: 'paused' })] };
+    await screen.unmount();
+    await show();
+    await fireEvent(screen.getByTestId('listed-l1'), 'valueChange', true);
+    expect(await screen.findByText(/Listed again: Trade or ₪150/)).toBeTruthy();
+  });
+
   it('has no switch while a deal holds it', async () => {
     mockState = { status: 'ready', listings: [listing({ status: 'reserved' })] };
     await show();
@@ -240,46 +242,9 @@ describe('a listed game', () => {
   });
 });
 
-describe('adding to the library', () => {
+describe('a game from a swap', () => {
   beforeEach(() => {
     mockState = { status: 'ready', listings: [] };
-  });
-
-  it('asks for the console only when there are several, from an empty library too', async () => {
-    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'], coverImageId: 'co7' };
-    await show();
-    await fireEvent.press(screen.getByText('Add a game'));
-    await fireEvent.press(screen.getByTestId('pick'));
-    expect(mockSetDoc).toHaveBeenCalledWith('library/u1/games/7_switch', {
-      igdbGameId: 7,
-      platform: 'switch',
-      gameTitle: 'Zelda',
-      coverImageId: 'co7',
-      createdAt: 'SERVER_TIME',
-    });
-
-    mockSetDoc.mockClear();
-    mockPicked = { objectID: '8', title: 'Elden Ring', platforms: ['ps5', 'ps4'] };
-    await fireEvent.press(screen.getByText('Add a game'));
-    await fireEvent.press(screen.getByTestId('pick'));
-    expect(mockSetDoc).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('owned-on-ps4'));
-    expect(mockSetDoc).toHaveBeenCalledWith(
-      'library/u1/games/8_ps4',
-      expect.objectContaining({ platform: 'ps4' }),
-    );
-  });
-
-  it('asks whether a wanted game that arrived leaves Wanted', async () => {
-    mockWish = { id: '7_any', gameTitle: 'Zelda' };
-    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'] };
-    await show();
-    await fireEvent.press(screen.getByText('Add a game'));
-    await fireEvent.press(screen.getByTestId('pick'));
-    expect(await screen.findByText(/You got .*Zelda/)).toBeTruthy();
-    expect(mockDeleteDoc).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('got-remove-want'));
-    expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/u1/items/7_any');
   });
 
   it('asks once about a wanted game that came from a swap', async () => {
@@ -296,32 +261,26 @@ describe('adding to the library', () => {
     expect(screen.queryByText(/You got .*Zelda/)).toBeNull();
   });
 
-  it('leaves a game that is already there as it is', async () => {
-    mockGames = [owned(7, 'switch', 'Zelda')];
-    mockPicked = { objectID: '7', title: 'Zelda', platforms: ['switch'] };
-    await show();
-    await fireEvent.press(screen.getByTestId('owned-add'));
-    await fireEvent.press(screen.getByTestId('pick'));
-    expect(mockSetDoc).not.toHaveBeenCalled();
-    expect(screen.getByText('Already in your library')).toBeTruthy();
-  });
-});
+  describe('My library', () => {
+    it('asks how to list from the switch of a game that was never listed', async () => {
+      mockGames = [owned(5, 'ps5', 'Returnal')];
+      await show();
+      expect(screen.getByTestId('list-5_ps5').props.value).toBe(false);
+      await fireEvent(screen.getByTestId('list-5_ps5'), 'valueChange', true);
+      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/add/publish'));
+    });
 
-describe('My library', () => {
-  it('opens the listing form from the switch of a game that was never listed', async () => {
-    mockGames = [owned(5, 'ps5', 'Returnal')];
-    await show();
-    expect(screen.getByTestId('list-5_ps5').props.value).toBe(false);
-    await fireEvent(screen.getByTestId('list-5_ps5'), 'valueChange', true);
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/add/details'));
-  });
-
-  it('asks before removing a game', async () => {
-    mockGames = [owned(5, 'ps5', 'Returnal')];
-    await show();
-    await fireEvent.press(screen.getByTestId('owned-remove-5_ps5'));
-    expect(mockDeleteDoc).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByTestId('owned-remove-confirm'));
-    await waitFor(() => expect(mockDeleteDoc).toHaveBeenCalledWith('library/u1/games/5_ps5'));
+    it('removes a game at once, with a way back', async () => {
+      mockGames = [owned(5, 'ps5', 'Returnal')];
+      await show();
+      await fireEvent.press(screen.getByTestId('owned-remove-5_ps5'));
+      expect(mockDeleteDoc).toHaveBeenCalledWith('library/u1/games/5_ps5');
+      expect(await screen.findByText('Removed from your library')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        'library/u1/games/5_ps5',
+        expect.objectContaining({ gameTitle: 'Returnal' }),
+      );
+    });
   });
 });

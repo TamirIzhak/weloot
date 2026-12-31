@@ -53,7 +53,7 @@ export function useLibrary(uid: string): LibraryState {
   return state?.uid === uid ? state.value : { status: 'loading' };
 }
 
-type NewOwned = {
+export type NewOwned = {
   igdbGameId: number;
   platform: PlatformKey;
   gameTitle: string;
@@ -74,14 +74,16 @@ export function removeOwned(uid: string, id: string): Promise<void> {
   return deleteDoc(doc(games(uid), id));
 }
 
-/** Opens the listing form for a game the user has, already filled in. */
+/** Asks how to list a game the user has. In the middle of an offer (Quick Add), the whole form, which goes back there. */
 export function useOfferOwned() {
   const router = useRouter();
   const requireAuth = useRequireAuth();
   return (game: NewOwned) =>
     requireAuth('add', () => {
       const go = (platforms: PlatformKey[]) => {
-        useAddDraft.getState().reset();
+        const { quick } = useAddDraft.getState();
+        if (quick) useAddDraft.getState().startQuick();
+        else useAddDraft.getState().reset();
         useAddDraft.getState().setIdentified(
           {
             igdbGameId: game.igdbGameId,
@@ -92,7 +94,7 @@ export function useOfferOwned() {
           game.platform,
           null,
         );
-        router.push('/add/details');
+        router.push(quick ? '/add/details' : '/add/publish');
       };
       // Its other consoles only matter to one question on the form: it opens without them too.
       getDoc(doc(getFirestore(), 'games', String(game.igdbGameId))).then(

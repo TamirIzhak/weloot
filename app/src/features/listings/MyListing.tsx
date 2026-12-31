@@ -61,13 +61,20 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
   const changed = listing.updatedAt?.toMillis();
   const [asked, setAsked] = useState<{ on: boolean; changed: number | undefined } | null>(null);
   const waiting = asked !== null && asked.changed === changed;
-  const list = (on: boolean) => {
+  const change = (on: boolean, done?: () => void) => {
     setAsked({ on, changed });
-    manageListing({ listingId: listing.id, action: on ? 'resume' : 'pause' }).catch(() => {
+    manageListing({ listingId: listing.id, action: on ? 'resume' : 'pause' }).then(done, () => {
       setAsked(null);
-      toast.show(t('listings.mine.changeFailed'), 'error');
+      toast.show(t('listings.mine.changeFailed'), 'error', { retry: () => change(on, done) });
     });
   };
+  const list = (on: boolean) =>
+    change(on, () =>
+      toast.show(on ? t('library.listedAgain', { terms }) : t('library.hidden'), 'success', {
+        title: listing.gameTitle,
+        undo: () => change(!on),
+      }),
+    );
 
   return (
     <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>

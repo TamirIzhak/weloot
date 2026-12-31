@@ -84,7 +84,7 @@ describe('WantButton', () => {
     return <WantButton wanted={wanted} title="Zelda" onPress={() => setWanted(!wanted)} />;
   }
 
-  it('fills when a game goes in, stays a poster, and asks before it removes', async () => {
+  it('fills when a game goes in, stays a poster, and comes off with a tap', async () => {
     await render(<Sign initially={false} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Add Zelda to Wanted' }));
     expect(screen.getByTestId('want-stamp')).toBeTruthy();
@@ -93,8 +93,6 @@ describe('WantButton', () => {
     });
     expect(screen.queryByTestId('want-stamp')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Zelda from Wanted' }));
-    expect(screen.getByRole('button', { name: 'Remove Zelda from Wanted' })).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('want-remove-confirm'));
     expect(screen.getByRole('button', { name: 'Add Zelda to Wanted' })).toBeTruthy();
   });
 });

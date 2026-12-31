@@ -247,7 +247,8 @@
       "inbox": "Sign in to see your offers and chats",
       "profile": "Join WeLoot",
       "message": "Sign in to send messages",
-      "report": "Sign in to report it"
+      "report": "Sign in to report it",
+      "stash": "Sign in to save your games"
     },
     "methods": {
       "title": "Welcome to WeLoot",
@@ -808,16 +809,11 @@
     }
   },
   "wantlist": {
-    "removeAsk": "Remove {{title}} from Wanted?",
-    "removeHint": "We’ll stop looking for it for you. You can add it again any time.",
-    "removeYes": "Remove",
     "add": "Add {{title}} to Wanted",
     "remove": "Remove {{title}} from Wanted",
     "added": "Added to Wanted. We’ll look for swaps",
     "anyConsole": "Any console",
-    "count": "{{count}} of {{max}} games",
     "emptyTitle": "What are you looking for?",
-    "emptyBody": "Tap the Wanted poster on a game in search or on a game page. We’ll tell you when someone nearby has it.",
     "findGames": "Find games",
     "loadFailed": "Couldn’t load your wanted games. Check your connection.",
     "errors": {
@@ -836,8 +832,6 @@
       "noneNear": "None near you now. We’ll tell you when there is.",
       "none": "None right now. We’ll tell you when there is."
     },
-    "which": "Which game are you looking for?",
-    "already": "Already in Wanted",
     "marked": "Offer marked",
     "gameWanted": "This game is already in your Wanted list.",
     "removed": "Removed from Wanted"
@@ -1136,15 +1130,10 @@
     "offer": "List it",
     "list": "List {{title}}",
     "remove": "Remove",
-    "removeAsk": "Remove {{title}} from your library?",
-    "removeHint": "You can add it again any time.",
     "emptyTitle": "Your library is empty",
-    "emptyBody": "Keep the games you have here, and list one whenever you like. Only you see them until then.",
     "loadFailed": "Couldn’t load your library. Check your connection.",
     "saveFailed": "Couldn’t update your library. Try again.",
     "add": "Add a game",
-    "which": "Which game do you have?",
-    "already": "Already in your library",
     "listed": "Listed: {{terms}}",
     "either": "{{a}} or {{b}}",
     "toListing": "Listing",
@@ -1155,9 +1144,38 @@
     "gotRemove": "Take it off Wanted",
     "gotKeep": "Keep it there",
     "added": "Added to your library. Only you can see it",
-    "removed": "Removed from your library"
+    "removed": "Removed from your library",
+    "published": "Listed. Now everyone can see it",
+    "listedAgain": "Listed again: {{terms}}",
+    "hidden": "Hidden. Only you can see it",
+    "offWanted": "In your library. Removed from Wanted",
+    "stillWanted": "It’s on your Wanted list too. Remove it from there?",
+    "stillWantedYes": "Yes, remove",
+    "stillWantedNo": "Keep it",
+    "stillWantedMistake": "Tapped by mistake, don’t add"
   },
   "stash": {
-    "title": "The stash"
+    "title": "The stash",
+    "count": "{{list}} · {{n}}"
+  },
+  "addGames": {
+    "title": "Add games",
+    "library": "I have it",
+    "wantlist": "I want it",
+    "add": "Add",
+    "added": "✓ Added",
+    "listed": "Listed",
+    "done": "Done",
+    "doneCount": "Done · {{n}} added",
+    "addGame": "Add {{title}}",
+    "takeBackGame": "Take back {{title}}"
+  },
+  "publish": {
+    "title": "How to list it?",
+    "swap": "Swap",
+    "price": "Price",
+    "both": "Both",
+    "notNow": "Not now",
+    "more": "More details"
   }
 }

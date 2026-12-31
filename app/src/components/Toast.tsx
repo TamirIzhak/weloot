@@ -30,7 +30,10 @@ type ToastOptions = {
   undo?: () => void;
   /** Failures only: tries the same thing again. Without it, the button only closes the message. */
   retry?: () => void;
+  /** About something the user didn't touch: stays until it's answered, and nothing happens without an answer. */
+  ask?: { question: string; yes: Answer; no: Answer; mistake: Answer };
 };
+type Answer = { label: string; onPress?: () => void };
 type ToastMessage = ToastOptions & { id: number; text: string; tone: ToastTone };
 
 /** Long enough to read it and reach "Undo". */
@@ -59,7 +62,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     if (timer.current) clearTimeout(timer.current);
     nextId.current += 1;
     setToast({ ...options, id: nextId.current, text, tone });
-    timer.current = tone === 'error' ? null : setTimeout(() => setToast(null), TOAST_MS);
+    timer.current =
+      tone === 'error' || options?.ask ? null : setTimeout(() => setToast(null), TOAST_MS);
   }, []);
   const act = (action: (() => void) | undefined) => {
     if (timer.current) clearTimeout(timer.current);
@@ -99,7 +103,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {toast.picture}
               </View>
             ) : null}
-            <ToastCard toast={toast} onAct={act} />
+            {toast.ask ? (
+              <AskCard toast={toast} ask={toast.ask} onAct={act} />
+            ) : (
+              <ToastCard toast={toast} onAct={act} />
+            )}
           </Animated.View>
         ) : null}
       </View>
@@ -158,6 +166,61 @@ function ToastCard({
           </Text>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+function AskCard({
+  toast: { title, text },
+  ask: { question, yes, no, mistake },
+  onAct,
+}: {
+  toast: ToastMessage;
+  ask: NonNullable<ToastOptions['ask']>;
+  onAct: (action: (() => void) | undefined) => void;
+}) {
+  return (
+    <View className="gap-3 rounded-2xl bg-notice p-4" testID="toast-ask">
+      <View accessibilityLiveRegion="polite" accessibilityRole="alert">
+        {title ? <Text className="font-semibold text-on-notice">{title}</Text> : null}
+        <Text variant="label" className="text-on-notice">
+          {text}
+        </Text>
+      </View>
+      <Text variant="subheading" className="text-[23px] text-on-notice">
+        {question}
+      </Text>
+      <View className="flex-row gap-2">
+        {[yes, no].map((answer) => (
+          <Pressable
+            key={answer.label}
+            accessibilityRole="button"
+            onPress={() => onAct(answer.onPress)}
+            className={cn(
+              'min-h-[46px] flex-1 items-center justify-center rounded-xl border-2 border-header active:opacity-80',
+              answer === yes && 'bg-header',
+            )}
+            testID={answer === yes ? 'toast-yes' : 'toast-no'}
+          >
+            <Text
+              variant="subheading"
+              className={cn('text-[20px]', answer === yes ? 'text-text-primary' : 'text-header')}
+            >
+              {answer.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => onAct(mistake.onPress)}
+        className="-mb-2 -mt-1 min-h-[44px] items-center justify-center active:opacity-80"
+        testID="toast-mistake"
+      >
+        <Text variant="label" className="text-on-notice underline">
+          {mistake.label}
+        </Text>
+      </Pressable>
     </View>
   );
 }

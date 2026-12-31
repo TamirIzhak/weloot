@@ -101,7 +101,7 @@ function Owned({ game, first, onPress }: { game: OwnedGame; first: boolean; onPr
 }
 
 /** What people near here list most, or well-known games while there's little to go by. */
-function Popular({ onSearch }: { onSearch: (title: string) => void }) {
+export function Popular({ onSearch }: { onSearch: (title: string) => void }) {
   const { t } = useTranslation();
   const from = useBrowsingLocation((s) => s.location);
   const popular = usePopularGames(from ? { lat: from.lat, lng: from.lng, radiusKm: null } : null);

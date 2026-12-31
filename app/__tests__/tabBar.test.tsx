@@ -4,10 +4,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useAuthGate } from '@/features/auth/authGate';
 import { useNews } from '@/features/news/news';
-import { TabBar } from '@/navigation/TabBar';
+import { StashBar, TabBar } from '@/navigation/TabBar';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 
 const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
 const SIGNED_IN = {
   status: 'signedIn',
   user: { uid: 'u1' },
@@ -16,7 +17,9 @@ const SIGNED_IN = {
 };
 let mockAuthState: Record<string, unknown> = SIGNED_IN;
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, dismissTo: mockDismissTo }),
+}));
 jest.mock('@/features/auth/AuthProvider', () => ({
   ...jest.requireActual<object>('@/features/auth/AuthProvider'),
   useAuth: () => mockAuthState,
@@ -47,7 +50,7 @@ const SAFE_AREA = {
   insets: { top: 0, left: 0, right: 0, bottom: 34 },
 };
 
-const ROUTES = ['index', 'search', 'add', 'inbox', 'profile'].map((name) => ({
+const ROUTES = ['index', 'search', 'inbox', 'profile'].map((name) => ({
   key: `${name}-key`,
   name,
 }));
@@ -72,10 +75,12 @@ async function renderTabBar(index = 0, defaultPrevented = false) {
   return { ...result, emit, navigateToTab };
 }
 
+const STASH = { pathname: '/me/[section]', params: { section: 'wantlist' } };
+
 describe('TabBar', () => {
   it('renders the five tabs with translated labels', async () => {
     await renderTabBar();
-    for (const name of ['Home', 'Search', 'Add a game', 'Inbox', 'Profile']) {
+    for (const name of ['Home', 'Search', 'The stash', 'Inbox', 'Profile']) {
       expect(screen.getByRole('tab', { name })).toBeTruthy();
     }
   });
@@ -121,7 +126,7 @@ describe('TabBar', () => {
     await renderTabBar(0);
     expect(screen.getByTestId('tab-new-profile')).toBeTruthy();
     await screen.unmount();
-    await renderTabBar(4);
+    await renderTabBar(3);
     expect(screen.queryByTestId('tab-new-profile')).toBeNull();
     await screen.unmount();
     await renderTabBar(0);
@@ -129,7 +134,7 @@ describe('TabBar', () => {
   });
 
   it('marks the focused tab as selected', async () => {
-    await renderTabBar(3);
+    await renderTabBar(2);
     expect(screen.getByRole('tab', { name: 'Inbox' }).props.accessibilityState).toMatchObject({
       selected: true,
     });
@@ -149,19 +154,26 @@ describe('TabBar', () => {
     expect(navigateToTab).toHaveBeenCalledWith('search-key');
   });
 
-  it('opens the add flow from the center button', async () => {
-    const { navigateToTab } = await renderTabBar(0);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Add a game' }));
-    expect(navigateToTab).toHaveBeenCalledWith('add-key');
-  });
-
-  it('asks a signed-in user without a verified phone to verify it before adding a game', async () => {
+  it('opens the stash from the chest in the middle, with no phone asked for', async () => {
     mockAuthState = { ...SIGNED_IN, phoneVerified: false };
     const { navigateToTab } = await renderTabBar(0);
-    await fireEvent.press(screen.getByRole('tab', { name: 'Add a game' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'The stash' }));
     expect(navigateToTab).not.toHaveBeenCalled();
-    expect(mockPush).toHaveBeenCalledWith('/sign-in');
-    expect(useAuthGate.getState().reason).toBe('add');
+    expect(mockPush).toHaveBeenCalledWith(STASH);
+  });
+
+  it('is on the stash too, where a tab leads back to it', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={SAFE_AREA}>
+        <StashBar />
+      </SafeAreaProvider>,
+    );
+    const chest = screen.getByRole('tab', { name: 'The stash' });
+    expect(chest.props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(chest);
+    expect(mockDismissTo).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Search' }));
+    expect(mockDismissTo).toHaveBeenCalledWith('/search');
   });
 
   it('does not navigate when pressing the focused tab or when the press is prevented', async () => {
@@ -189,17 +201,22 @@ describe('TabBar', () => {
       expect(mockPush).not.toHaveBeenCalled();
     });
 
-    it.each([
-      ['Add a game', 'add'],
-      ['Inbox', 'inbox'],
-    ])('opens the sign-in sheet for %s, then continues to the tab', async (name, reason) => {
+    it('opens the sign-in sheet for Inbox, then continues to the tab', async () => {
       const { navigateToTab } = await renderTabBar(0);
-      await fireEvent.press(screen.getByRole('tab', { name }));
+      await fireEvent.press(screen.getByRole('tab', { name: 'Inbox' }));
       expect(navigateToTab).not.toHaveBeenCalled();
       expect(mockPush).toHaveBeenCalledWith('/sign-in');
-      expect(useAuthGate.getState().reason).toBe(reason);
+      expect(useAuthGate.getState().reason).toBe('inbox');
       useAuthGate.getState().take()?.();
-      expect(navigateToTab).toHaveBeenCalledWith(`${reason}-key`);
+      expect(navigateToTab).toHaveBeenCalledWith('inbox-key');
+    });
+
+    it('asks to sign in for the stash, then opens it', async () => {
+      await renderTabBar(0);
+      await fireEvent.press(screen.getByRole('tab', { name: 'The stash' }));
+      expect(mockPush).toHaveBeenCalledWith('/sign-in');
+      useAuthGate.getState().take()?.();
+      expect(mockPush).toHaveBeenCalledWith(STASH);
     });
   });
 });

@@ -7,7 +7,6 @@ export function useWantButton() {
   const button = (offer: Offer) => (
     <WantButton
       wanted={want.isMarked(offer)}
-      ask={want.isLastMark(offer)}
       title={offer.gameTitle}
       onPress={() => want.toggleOffer(offer)}
       testID={`want-${offer.id}`}

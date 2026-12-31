@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { GameRecord, PlatformKey } from '@weloot/shared';
+import type { Condition, GameRecord, PlatformKey } from '@weloot/shared';
 
 /** The game being listed, as picked in the Identify step (PRD W2 step 1). */
 export type DraftGame = {
@@ -19,7 +19,18 @@ export function draftGameFrom(record: GameRecord): DraftGame {
   };
 }
 
+/** What was already answered on the short sheet. */
+type Filled = {
+  isForTrade: boolean;
+  isForSale: boolean;
+  price: string;
+  condition: Condition | null;
+  hasCase: boolean;
+};
+
 type AddDraftStore = {
+  filled: Filled | null;
+  fill: (filled: Filled) => void;
   game: DraftGame | null;
   platform: PlatformKey | null;
   /** The scanned barcode, when the game was identified by scanning. */
@@ -40,16 +51,26 @@ type AddDraftStore = {
 
 /** The listing being added, step by step (Identify → Location → Details → Photos). In memory only. */
 export const useAddDraft = create<AddDraftStore>((set, get) => ({
+  filled: null,
+  fill: (filled) => set({ filled }),
   game: null,
   platform: null,
   ean: null,
-  setIdentified: (game, platform, ean) => set({ game, platform, ean }),
-  reset: () => set({ game: null, platform: null, ean: null, quick: false }),
+  setIdentified: (game, platform, ean) => set({ game, platform, ean, filled: null }),
+  reset: () => set({ game: null, platform: null, ean: null, filled: null, quick: false }),
   quick: false,
-  startQuick: () => set({ game: null, platform: null, ean: null, quick: true, quickResult: null }),
+  startQuick: () =>
+    set({ game: null, platform: null, ean: null, filled: null, quick: true, quickResult: null }),
   quickResult: null,
   finishQuick: (listingId) =>
-    set({ game: null, platform: null, ean: null, quick: false, quickResult: listingId }),
+    set({
+      game: null,
+      platform: null,
+      ean: null,
+      filled: null,
+      quick: false,
+      quickResult: listingId,
+    }),
   takeQuickResult: () => {
     const result = get().quickResult;
     if (result) set({ quickResult: null });

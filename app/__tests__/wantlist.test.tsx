@@ -63,17 +63,6 @@ jest.mock('@/features/search/useListingSearch', () => ({
   SORTED_RESULTS: 1000,
   useListingSearch: (params: unknown) => mockSearch(params),
 }));
-let mockPicked: object;
-jest.mock('@/features/catalog/GameSearch', () => ({
-  GameSearch: ({ onSelect }: { onSelect: (game: object) => void }) => {
-    const { Text } = jest.requireActual('react-native') as typeof import('react-native');
-    return (
-      <Text testID="pick" onPress={() => onSelect(mockPicked)}>
-        pick
-      </Text>
-    );
-  },
-}));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const at = (ms: number) => ({ toMillis: () => ms });
@@ -345,51 +334,19 @@ describe('WantlistScreen', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'z' } });
   });
 
-  it('leads to Quick Match, next to adding a game', async () => {
-    await renderScreen(<WantlistScreen uid="me" />);
-    await fireEvent.press(screen.getByTestId('stash-quick-match'));
-    expect(mockPush).toHaveBeenCalledWith('/quick-match');
-  });
-
-  it('adds a game for one console or any, and says so when it is there already', async () => {
-    mockPicked = { objectID: '1942', title: 'The Witcher 3', platforms: ['ps4', 'switch'] };
-    await renderScreen(<WantlistScreen uid="me" />);
-    await fireEvent.press(screen.getByTestId('want-add'));
-    await fireEvent.press(screen.getByTestId('pick'));
-    await fireEvent.press(screen.getByTestId('want-new-on-any'));
-    expect(mockSetDoc).toHaveBeenCalledWith('wantlist/me/items/1942_any', expect.anything());
-    // The chest opens on the message that says so.
-    expect(await screen.findByTestId('stash-drop', { includeHiddenElements: true })).toBeTruthy();
-
-    mockSetDoc.mockClear();
-    mockPicked = { objectID: '119133', title: 'Elden Ring', platforms: ['ps5'] };
-    await fireEvent.press(screen.getByTestId('want-add'));
-    await fireEvent.press(screen.getByTestId('pick'));
-    expect(screen.getByText('Already in Wanted')).toBeTruthy();
-    expect(mockSetDoc).not.toHaveBeenCalled();
-    expect(mockDeleteDoc).not.toHaveBeenCalled();
-  });
-
   it('says nothing about copies until it knows', async () => {
     await renderScreen(<WantlistScreen uid="me" />);
     expect(screen.queryByTestId(/^want-(none|copies)-/)).toBeNull();
   });
 
-  it('lists the games with their console, and removes one after asking', async () => {
+  it('lists the games with their console, and removes one at once, with a way back', async () => {
     await renderScreen(<WantlistScreen uid="me" />);
     expect(screen.getByText('Elden Ring')).toBeTruthy();
     expect(screen.getByText('PS5')).toBeTruthy();
     expect(screen.getByText('Any console')).toBeTruthy();
-    expect(screen.getByText(`2 of ${MAX_WANTLIST_ITEMS} games`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-119133_ps5'));
-    expect(screen.getByText(/Remove .*Elden Ring.* from Wanted\?/)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('sheet-cancel'));
-    expect(screen.queryByTestId('sheet')).toBeNull();
-    expect(mockDeleteDoc).not.toHaveBeenCalled();
-
-    await fireEvent.press(screen.getByTestId('want-remove-119133_ps5'));
-    await fireEvent.press(screen.getByTestId('want-remove-confirm'));
     expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
+    expect(await screen.findByText('Removed from Wanted')).toBeTruthy();
   });
 
   it('shares the want list as text (#50)', async () => {
