@@ -1,4 +1,5 @@
 import {
+  userSettingsSchema,
   alertSchema,
   conversationSchema,
   dealSchema,
@@ -342,5 +343,37 @@ describe('game search records', () => {
 
   it('builds a platform filter', () => {
     expect(platformFilter('xbox_series')).toBe('platforms:xbox_series');
+  });
+});
+
+describe('user settings', () => {
+  const at = { toMillis: () => 0 };
+  const settings = {
+    preferredLanguage: 'he',
+    tosVersion: '1',
+    tosAcceptedAt: at,
+    ageConfirmed: true,
+    firstName: 'Dana',
+    lastName: 'Levi',
+    email: 'dana@example.com',
+    marketingOptIn: false,
+    fcmTokens: [],
+    blockedUserIds: ['troll'],
+    searchRadiusKm: 40,
+    createdAt: at,
+    updatedAt: at,
+  };
+
+  it('stay readable with some notification kinds saved, or one it does not know (#266)', () => {
+    for (const notificationPrefs of [
+      undefined,
+      {},
+      { offers: false },
+      { offers: true, new: true },
+    ]) {
+      const parsed = userSettingsSchema.safeParse({ ...settings, notificationPrefs });
+      expect(parsed.data?.blockedUserIds).toEqual(['troll']);
+      expect(parsed.data?.notificationPrefs?.offers).toBe(notificationPrefs?.offers);
+    }
   });
 });

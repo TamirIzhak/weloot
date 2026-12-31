@@ -104,9 +104,15 @@ export const userSettingsSchema = z.object({
   /** When the user opted in; absent while they haven't. */
   marketingOptInAt: timestampSchema.optional(),
   fcmTokens: z.array(z.string()).max(10),
-  /** Which pushes the user wants (PRD §9-D); a missing kind means on. */
+  /** Which pushes the user wants (PRD §9-D); a missing kind means on. Not a record: that requires every kind (#266). */
   notificationPrefs: z
-    .record(z.enum(['offers', 'messages', 'deals', 'alerts']), z.boolean())
+    .object({
+      offers: z.boolean(),
+      messages: z.boolean(),
+      deals: z.boolean(),
+      alerts: z.boolean(),
+    })
+    .partial()
     .optional(),
   blockedUserIds: z.array(uid).max(500),
   /** 🔒 Who blocked this user (set by the block function): their listings stay out of this user's feeds too. */
