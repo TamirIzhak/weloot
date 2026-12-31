@@ -7,6 +7,7 @@ import { PLATFORMS, type OfferStatus } from '@weloot/shared';
 
 import { Badge, Button, Card, Text, useToast, type BadgeTone } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { feel } from '@/features/feel/feel';
 import { OfferError, respondToOffer, type Offer } from '@/features/offers/offersApi';
 import { currentLanguage, formatPrice, isolate } from '@/i18n';
 
@@ -100,6 +101,7 @@ export function OfferCard({
     setBusy(action);
     try {
       await respondToOffer({ conversationId, offerId: offer.id, action });
+      if (action === 'accept') feel('success');
     } catch (error) {
       const key = error instanceof OfferError ? ERROR_KEY[error.reason] : undefined;
       toast.show(t(key ?? 'offers.errors.failed'), 'error');

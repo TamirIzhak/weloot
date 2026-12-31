@@ -18,6 +18,8 @@ let mockConversation: unknown = 'loading';
 let mockMessages: unknown[] | null = [];
 let mockOffers = new Map<string, unknown>();
 
+const mockFeel = jest.fn();
+jest.mock('@/features/feel/feel', () => ({ feel: (feeling: string) => mockFeel(feeling) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 // The header's title and menu are given to the navigator; show the menu as it would.
 jest.mock('expo-router/stack', () => ({
@@ -291,6 +293,7 @@ describe('ConversationScreen', () => {
       offerId: 'o2',
       action: 'accept',
     });
+    expect(mockFeel.mock.calls).toEqual([['success']]);
     await fireEvent.press(screen.getByTestId('offer-counter-o2'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/offer/[listingId]',
@@ -422,6 +425,16 @@ describe('ConversationScreen', () => {
         action: 'cancel',
         reason: 'Found another copy',
       });
+    });
+
+    it('is felt when my confirmation completes the swap, not before', async () => {
+      withDeal({ status: 'awaiting_confirmation', confirmedBy: ['dana'] });
+      await renderChat();
+      await fireEvent.press(screen.getByTestId('deal-no'));
+      expect(mockFeel).not.toHaveBeenCalled();
+      mockDealAction.mockResolvedValue({ status: 'completed' });
+      await fireEvent.press(screen.getByTestId('deal-yes'));
+      expect(mockFeel.mock.calls).toEqual([['success']]);
     });
 
     it('awaiting my confirmation: "Did you swap…?" Yes / No', async () => {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button, Input, Text, useToast } from '@/components';
+import { feel } from '@/features/feel/feel';
 import { dealAction, OfferError, type Conversation, type Offer } from '@/features/offers/offersApi';
 import { currentLanguage, formatPrice, isolate } from '@/i18n';
 
@@ -46,11 +47,12 @@ export function DealPanel({
   const run = async (action: 'confirm' | 'dispute' | 'cancel') => {
     setBusy(action);
     try {
-      await dealAction({
+      const { status } = await dealAction({
         conversationId: conversation.id,
         action,
         ...(action === 'cancel' ? { reason: reason.trim() } : {}),
       });
+      if (status === 'completed') feel('success');
       setCancelling(false);
     } catch (error) {
       const stale = error instanceof OfferError && error.reason === 'invalidTransition';

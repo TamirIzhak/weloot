@@ -12,6 +12,7 @@ import Animated, {
 
 import { ChestIcon } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { feel } from '@/features/feel/feel';
 import { colors } from '@/theme/tokens';
 
 import { lidFromFront } from './lid';
@@ -111,8 +112,12 @@ export function ChestOpening({
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.set(withTiming(1, { duration: CHEST_OPENING_MS, easing: Easing.linear }));
+    const lands = setTimeout(() => feel('thud'), CHEST_OPENING_MS * INSIDE);
     const timer = setTimeout(onDone, CHEST_OPENING_MS);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(lands);
+      clearTimeout(timer);
+    };
   }, [progress, onDone]);
 
   const lidHeight = size * 0.33;

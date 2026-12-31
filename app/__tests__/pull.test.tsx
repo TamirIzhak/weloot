@@ -5,6 +5,8 @@ import { View } from 'react-native';
 import { PullArea } from '@/features/refresh/PullArea';
 import { SETTLE_MS, LID_SHUT_MS, PULL_REST, usePull } from '@/features/refresh/usePull';
 
+const mockFeel = jest.fn();
+jest.mock('@/features/feel/feel', () => ({ feel: (feeling: string) => mockFeel(feeling) }));
 const mockHandlers: Record<string, (event: { absoluteY: number }) => void> = {};
 jest.mock('react-native-gesture-handler', () => {
   const chain: object = new Proxy(
@@ -69,6 +71,22 @@ describe('pulling a list down', () => {
     await view.rerender(<List at={300} />);
     await drag(PULL_REST * 3);
     expect(load).not.toHaveBeenCalled();
+  });
+
+  it('is felt once when it is far enough, and again only after going well back', async () => {
+    await render(<List />);
+    const pull = (...stops: number[]) =>
+      act(async () => {
+        for (const by of stops) mockHandlers.onUpdate?.({ absoluteY: 100 + by });
+        await jest.advanceTimersByTimeAsync(1);
+      });
+    await pull(0, PULL_REST);
+    expect(mockFeel).not.toHaveBeenCalled();
+    // The list follows at about half speed, and the finger trembles around the edge.
+    await pull(170, 165, 170, 200);
+    expect(mockFeel.mock.calls).toEqual([['tick']]);
+    await pull(60, 200);
+    expect(mockFeel).toHaveBeenCalledTimes(2);
   });
 
   it('can be taken back before letting go', async () => {

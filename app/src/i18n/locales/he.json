@@ -381,7 +381,8 @@
       "title": "העדפות",
       "language": "שפה",
       "browsingLocation": "מציגים ליד",
-      "radius": "הצגת משחקים בטווח"
+      "radius": "הצגת משחקים בטווח",
+      "vibration": "רטט"
     },
     "email": {
       "title": "אימייל",

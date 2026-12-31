@@ -381,7 +381,8 @@
       "title": "Preferences",
       "language": "Language",
       "browsingLocation": "Browsing near",
-      "radius": "Show games within"
+      "radius": "Show games within",
+      "vibration": "Vibration"
     },
     "email": {
       "title": "Email",

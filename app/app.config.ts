@@ -46,7 +46,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   name,
   slug: 'weloot',
   owner: 'tamiri',
-  version: '0.6.0',
+  version: '0.7.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   scheme: 'weloot',

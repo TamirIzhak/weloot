@@ -6,6 +6,8 @@ import { CHEST_OPENING_MS, lidOpen } from '@/features/wantlist/ChestOpening';
 import { lidFromFront } from '@/features/wantlist/lid';
 import { WantButton } from '@/features/wantlist/WantButton';
 
+const mockFeel = jest.fn();
+jest.mock('@/features/feel/feel', () => ({ feel: (feeling: string) => mockFeel(feeling) }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -86,10 +88,13 @@ describe('WantButton', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Add Zelda to Wanted' }));
     const chest = () => screen.queryByTestId('chest-opening', { includeHiddenElements: true });
     expect(chest()).toBeTruthy();
+    expect(mockFeel).not.toHaveBeenCalled();
     await act(async () => {
       jest.advanceTimersByTime(CHEST_OPENING_MS + 10);
     });
     expect(chest()).toBeNull();
+    // As the lid shuts on it.
+    expect(mockFeel.mock.calls).toEqual([['thud']]);
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Zelda from Wanted' }));
     expect(screen.getByRole('button', { name: 'Remove Zelda from Wanted' })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));

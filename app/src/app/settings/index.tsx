@@ -23,6 +23,7 @@ import { useSavedLocations } from '@/features/location/savedLocations';
 import { unregisterPush } from '@/features/notifications/push';
 import { legalUrl, supportEmailUrl, supportWhatsAppUrl } from '@/features/profile/links';
 import { updateSettings, useUserSettings } from '@/features/profile/settingsApi';
+import { feel, useFeel } from '@/features/feel/feel';
 import { SettingsRow, SettingsSection } from '@/features/profile/SettingsRow';
 import { currentLanguage, LANGUAGES, setLanguage, type Language } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -139,6 +140,8 @@ function PreferencesSection({ uid, settings }: { uid?: string; settings: UserSet
   const toast = useToast();
   const language = currentLanguage();
   const browsing = useBrowsingLocation((s) => s.location);
+  const vibrates = useFeel((s) => s.on);
+  const setVibrates = useFeel((s) => s.setOn);
 
   const switchLanguage = async (next: Language) => {
     if (next === language) return;
@@ -199,6 +202,24 @@ function PreferencesSection({ uid, settings }: { uid?: string; settings: UserSet
           />
         </View>
       ) : null}
+      <SettingsRow
+        icon="phone-portrait-outline"
+        label={t('settings.preferences.vibration')}
+        right={
+          <Switch
+            value={vibrates}
+            onValueChange={(on) => {
+              setVibrates(on);
+              // So it's felt when switched on.
+              feel('thud');
+            }}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor={colors['text-primary']}
+            accessibilityLabel={t('settings.preferences.vibration')}
+            testID="settings-vibration"
+          />
+        }
+      />
     </SettingsSection>
   );
 }
