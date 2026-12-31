@@ -168,8 +168,8 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] My library: switching on a game that was never listed opens the listing form filled in; backing out leaves it off, and once published it's on. "Remove" asks first.
 
 ## Wanted, the want list (#20)
-- [ ] Search results: a Wanted poster in the corner of each tile; tap → it's stamped gold and stays a poster; at the bottom the gold chest opens on "Added to Wanted", the cover drops in and it shuts with sparks. Tap again → asks before removing.
-- [ ] As a guest, the poster opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
+- [ ] Search results: a sheriff's badge in the corner of each tile; tap → it's stamped gold and stays a badge; at the bottom the gold chest opens on "Added to Wanted", the cover drops in and it shuts with sparks. Tap again → asks before removing.
+- [ ] As a guest, the badge opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
 - [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
 - [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
 - [ ] Wanted → Add a game: one console or "Any console"; one that's there says so.
@@ -218,8 +218,8 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] With a mutual match: "The best swap for you" shows your game and theirs; the button opens the offer with both filled in. Other matches are under "For you". No listing shows twice, and never your own.
 - [ ] Receive an offer: a gold line appears and opens the chat; it goes once you answer.
 - [ ] Profile → the picture: pick a character; a photo from the gallery and one from the camera, each cropped. The new picture shows on the profile, a listing, the inbox and a chat on another phone. Back to a character: the photo is gone.
-- [ ] Home: add and remove several games with the poster, also on a game's page and back: nothing moves or reloads. Another tab and back, or a pull: the best swap and "For you" are up to date.
-- [ ] Home's rows: the poster stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
+- [ ] Home: add and remove several games with the badge, also on a game's page and back: nothing moves or reloads. Another tab and back, or a pull: the best swap and "For you" are up to date.
+- [ ] Home's rows: the badge stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
 - [ ] Phone's "Remove animations" on: neither the chest nor the names move.
 - [ ] "Wanted near you" appears only with a location and real counts.

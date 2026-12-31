@@ -5,7 +5,7 @@ import { colors } from '@/theme/tokens';
 const OUTLINE = require('../../assets/images/wanted-outline.png') as number;
 const FILLED = require('../../assets/images/wanted-filled.png') as number;
 
-/** What the user looks for: an outlined Wanted poster, filled once the game is on the list. */
+/** What the user looks for: an outlined sheriff's badge, filled once the game is on the list. */
 export function WantedIcon({
   filled,
   size = 24,

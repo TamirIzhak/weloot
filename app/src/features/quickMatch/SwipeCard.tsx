@@ -58,7 +58,7 @@ export function useWhy() {
   };
 }
 
-/** Yes is the poster that marks a wanted game everywhere, a game I have goes to the chest, and no is an X. */
+/** Yes is the badge that marks a wanted game everywhere, a game I have goes to the chest, and no is an X. */
 export function AnswerSign({ answer, size }: { answer: Answer; size: number }) {
   if (answer === 'want') return <WantedIcon filled size={size} />;
   if (answer === 'have') return <ChestIcon filled size={size} />;
