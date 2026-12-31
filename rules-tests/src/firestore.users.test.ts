@@ -339,3 +339,28 @@ describe('usernames', () => {
     await assertFails(setDoc(doc(as('alice'), 'users/alice/private/other'), { x: 1 }));
   });
 });
+
+describe('profile picture (#232)', () => {
+  const picture = (uid: string, data: Record<string, unknown>) =>
+    updateDoc(doc(as(uid), 'users/alice'), { updatedAt: serverTimestamp(), ...data });
+
+  beforeEach(async () => {
+    await setupBatch(as('alice'), 'alice', 'Alice_1');
+  });
+
+  it('lets people choose a character or their own photo, and take the photo off', async () => {
+    await assertSucceeds(picture('alice', { avatar: 'fox' }));
+    await assertSucceeds(picture('alice', { photoPath: 'avatars/alice/0.jpg' }));
+    await assertSucceeds(picture('alice', { avatar: 'owl', photoPath: deleteField() }));
+  });
+
+  it('denies other people, other places and anything else on the profile', async () => {
+    await assertFails(picture('bob', { avatar: 'fox' }));
+    await assertFails(picture('alice', { photoPath: 'avatars/bob/0.jpg' }));
+    await assertFails(picture('alice', { photoPath: 'https://example.com/x.jpg' }));
+    await assertFails(picture('alice', { avatar: 'Not a character!' }));
+    await assertFails(picture('alice', { avatar: 'fox', ratingAvg: 5 }));
+    await assertFails(picture('alice', { avatar: 'fox', username: 'Other' }));
+    await assertFails(picture('alice', { avatar: 'fox', updatedAt: Timestamp.fromMillis(0) }));
+  });
+});

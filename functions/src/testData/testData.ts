@@ -133,7 +133,7 @@ export async function addTestData(db: Firestore) {
       completedTrades: 0,
       createdAt: now,
       updatedAt: now,
-    } satisfies Record<keyof Omit<UserProfile, 'deletedAt'>, unknown>);
+    } satisfies Record<keyof Omit<UserProfile, 'deletedAt' | 'avatar' | 'photoPath'>, unknown>);
     batch.set(db.collection('usernames').doc(usernameLower), { uid });
     batch.set(user.collection('locations').doc('home'), {
       ...({

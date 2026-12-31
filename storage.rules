@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Default deny, except listing photos (PRD W2): `listings/{listingId}/{0-5}.jpg` and `{0-5}_s.jpg`, and photos in
+// Default deny, except profile photos and listing photos (PRD W2): `listings/{listingId}/{0-5}.jpg` and `{0-5}_s.jpg`, and photos in
 // chats (#167): `conversations/{conversationId}/{senderUid}/{photoId}.jpg`.
 service firebase.storage {
   match /b/{bucket}/o {
@@ -58,6 +58,20 @@ service firebase.storage {
             '.*[.](apk|apks|apkm|xapk|aab|ipa|exe|msi|bat|cmd|com|scr|ps1|vbs|jar|dmg|pkg|deb)([.]|%20|[ "])*$')
           && request.resource.size <= 10 * 1024 * 1024;
       }
+    }
+
+    // Profile photos (#232), public like the profile: two places per person, so nothing piles up.
+    match /avatars/{uid}/{fileName} {
+      function isOwner() {
+        return request.auth != null && uid == request.auth.uid;
+      }
+
+      allow get: if true;
+      allow create, update: if isOwner()
+        && fileName in ['0.jpg', '1.jpg']
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size <= 1024 * 1024;
+      allow delete: if isOwner();
     }
 
     // Screenshots sent with feedback: added by the person, opened only by the team (in the console).

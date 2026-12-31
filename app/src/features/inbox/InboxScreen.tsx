@@ -7,6 +7,7 @@ import { Dot, EmptyState, Text } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useNews } from '@/features/news/news';
 import { useMyConversations, type Conversation } from '@/features/offers/offersApi';
+import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
@@ -108,6 +109,11 @@ function Row({
           />
         ) : null}
       </View>
+      <Avatar
+        uid={other}
+        profile={profile.status === 'ready' ? profile.profile : undefined}
+        size={44}
+      />
       <View className="flex-1 gap-0.5">
         <Text className={unread > 0 ? 'font-semibold' : 'font-medium'} numberOfLines={1}>
           {name}

@@ -81,6 +81,7 @@ function RootNavigator() {
         <Stack.Screen name="settings/blocked" options={withHeader} />
         <Stack.Screen name="report" options={withHeader} />
         <Stack.Screen name="me/[section]" options={withHeader} />
+        <Stack.Screen name="me/picture" options={withHeader} />
         <Stack.Screen name="add/details" options={withHeader} />
         <Stack.Screen name="add/done" options={{ gestureEnabled: false }} />
         <Stack.Screen name="feed/[kind]" options={withHeader} />

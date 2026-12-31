@@ -219,7 +219,16 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
         && getAfter(usernamePath(request.resource.data.usernameLower)).data.uid == uid;
-      allow update, delete: if false;
+      // Only their picture (#232): a character, or their own photo in Storage.
+      allow update: if signedInAs(uid)
+        && !('deletedAt' in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar', 'photoPath', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (!('avatar' in request.resource.data)
+              || (request.resource.data.avatar is string && request.resource.data.avatar.matches('^[a-z]{2,20}$')))
+        && (!('photoPath' in request.resource.data)
+              || request.resource.data.photoPath in ['avatars/' + uid + '/0.jpg', 'avatars/' + uid + '/1.jpg']);
+      allow delete: if false;
 
       // Saved addresses for posting (PRD W2): the owner only. Exact points never leave these docs; listings get an
       // area-level copy from the publish function.
