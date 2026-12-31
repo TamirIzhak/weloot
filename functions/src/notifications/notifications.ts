@@ -21,6 +21,8 @@ export type Push = {
   data: Record<string, string>;
   /** Pushes with the same key replace each other on the device (one per conversation). */
   collapseKey?: string;
+  /** How many unread messages it stands for: phones add them up on the app's icon. */
+  count?: number;
 };
 
 /** Sends to devices; reports tokens the push service no longer knows, so they're forgotten. */
@@ -213,9 +215,11 @@ export async function notifyForMessage(
   const push = async (
     to: string,
     kind: NotificationKind,
-    build: (language: Language) => Omit<Push, 'data' | 'collapseKey'>,
+    build: (language: Language) => Omit<Push, 'data' | 'collapseKey' | 'count'>,
   ) => {
-    if (to && (await notifyUser(db, sender, to, kind, build, data, conversationId))) sent++;
+    const count = Number(conversation.get(`unread.${to}`)) || 1;
+    const counted = (language: Language) => ({ ...build(language), count });
+    if (to && (await notifyUser(db, sender, to, kind, counted, data, conversationId))) sent++;
   };
 
   if (message.type === 'text') {
@@ -280,7 +284,7 @@ export function fcmSender(messaging: {
     tokens: string[];
     notification: { title: string; body: string };
     data: Record<string, string>;
-    android?: { collapseKey?: string; notification?: { tag?: string } };
+    android?: { collapseKey?: string; notification?: { tag?: string; notificationCount?: number } };
     apns?: { headers?: Record<string, string>; payload?: { aps: { threadId?: string } } };
   }): Promise<{ responses: { success: boolean; error?: { code?: string } }[] }>;
 }): PushSender {
@@ -292,7 +296,13 @@ export function fcmSender(messaging: {
         data: push.data,
         ...(push.collapseKey
           ? {
-              android: { collapseKey: push.collapseKey, notification: { tag: push.collapseKey } },
+              android: {
+                collapseKey: push.collapseKey,
+                notification: {
+                  tag: push.collapseKey,
+                  ...(push.count ? { notificationCount: push.count } : {}),
+                },
+              },
               apns: {
                 headers: { 'apns-collapse-id': push.collapseKey.slice(0, 64) },
                 payload: { aps: { threadId: push.collapseKey } },

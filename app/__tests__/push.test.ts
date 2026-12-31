@@ -3,6 +3,10 @@ import { Platform } from 'react-native';
 import * as push from '@/features/notifications/push';
 
 jest.unmock('@/features/notifications/push');
+const mockClear = jest.fn();
+jest.mock('../modules/tray', () => ({
+  clearNotifications: (...args: unknown[]) => mockClear(...args),
+}));
 
 const mockCall = jest.fn();
 const mockHasPermission = jest.fn();
@@ -102,8 +106,9 @@ describe('push taps', () => {
 });
 
 describe('unregisterPush', () => {
-  it('forgets this device before signing out', async () => {
+  it('forgets this device before signing out, and leaves no notifications', async () => {
     await push.unregisterPush();
+    expect(mockClear).toHaveBeenCalledWith();
     expect(mockCall).toHaveBeenCalledWith('unregisterPushToken', { token: 'device-token' });
   });
 

@@ -16,7 +16,9 @@ All steps are for the **dev** Firebase project (`development-1c64a`) unless note
 3. Firebase console → **Authentication** → **Sign-in method** → **Facebook** → Enable, paste the App ID and App secret, and copy the **OAuth redirect URI** it shows.
 4. Facebook app → **Facebook Login → Settings** → under **Valid OAuth Redirect URIs** add `https://development-1c64a.web.app/auth/facebook.html` and the Firebase redirect URI. **Client OAuth login** and **Web OAuth login** are on.
 5. GitHub → **Settings → Secrets and variables → Actions → Variables** → `FACEBOOK_APP_ID` = the App ID (public). Don't share the secret.
-6. Until the app is **Live** at Facebook, only people listed under its roles can sign in. Going live needs the privacy policy and data deletion addresses (`/legal/`).
+6. Facebook app → **App settings → Basic → Add platform → Android**: package `com.weloot.app.dev`, class `com.weloot.app.dev.MainActivity`, and the key hash (GitHub → **Actions → Dev jobs → signing-key** prints it). Single sign-on on. Staging and production need their own.
+7. Facebook app → **App settings → Advanced → Client token** → GitHub → **Settings → Secrets and variables → Actions → Secrets** → `FACEBOOK_CLIENT_TOKEN`. Needed before the next Android build.
+8. Until the app is **Live** at Facebook, only people listed under its roles can sign in. Going live needs the privacy policy and data deletion addresses (`/legal/`).
 
 ### 3. Discord
 1. [discord.com/developers/applications](https://discord.com/developers/applications) → **New Application** → "WeLoot".

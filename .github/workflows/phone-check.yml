@@ -1,0 +1,82 @@
+name: Phone check
+
+# Changes that need a new installation: builds the app here, opens it on a virtual Android phone and presses "Facebook".
+# Free, unlike Expo's 15 builds a month. It uses made-up settings, so it reaches no real project and no real data.
+on:
+  pull_request:
+    paths:
+      - app/app.config.ts
+      - app/modules/**
+      - app/package.json
+      - app/plugins/**
+      - .github/workflows/phone-check.yml
+      - scripts/phone-check/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phone-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      APP_VARIANT: development
+      EXPO_PUBLIC_FACEBOOK_APP_ID: '1244394947913648'
+      EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN: made-up
+      GOOGLE_SERVICES_JSON: ${{ github.workspace }}/scripts/phone-check/made-up-firebase.json
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '17'
+          cache: gradle
+      - run: npm ci
+      - name: Build
+        working-directory: app
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 -x lintVitalRelease --console=plain -q
+      - name: What's inside
+        run: |
+          apk=app/android/app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)
+          "$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk" > "$RUNNER_TEMP/manifest.txt"
+          "$tools/aapt2" dump permissions "$apk" | tee "$RUNNER_TEMP/permissions.txt"
+          grep -A2 'default_notification_' "$RUNNER_TEMP/manifest.txt"
+          "$tools/aapt2" dump resources "$apk" | grep -A6 'notification_chest'
+          ! grep -E 'AD_ID|ADSERVICES' "$RUNNER_TEMP/permissions.txt"
+      - name: Start a virtual phone
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules >/dev/null
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image='system-images;android-34;google_apis;x86_64'
+          yes 2>/dev/null | "$tools/sdkmanager" --install emulator platform-tools "$image" >/dev/null || true
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH" ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$tools/avdmanager" create avd -n phone -k "$image" -d pixel_6
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' ||
+            { tail -20 "$RUNNER_TEMP/emulator.log"; exit 1; }
+      - name: Open the app and press Facebook
+        run: bash scripts/phone-check/check.sh app/android/app/build/outputs/apk/release/app-release.apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-check
+          path: shots
+          retention-days: 7

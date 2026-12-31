@@ -15,7 +15,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { AuthRequest, ResponseType } from 'expo-auth-session';
-import { getCustomTabsSupportingBrowsersAsync, openAuthSessionAsync } from 'expo-web-browser';
+import { AccessToken, LoginManager, Settings } from 'react-native-fbsdk-next';
 
 import {
   DISCORD_REDIRECT_URI,
@@ -23,8 +23,6 @@ import {
   type DiscordSignInInput,
   type DiscordSignInResult,
 } from '@weloot/shared';
-
-import { shareDomain } from '@/features/share/share';
 
 // Sign in with Google, Facebook or Discord (PRD W1). Each provider's public ID comes from app/.env; a method whose
 // ID is missing isn't offered (in development it shows as "not set up yet", see docs/OWNER-TODO.md).
@@ -79,53 +77,19 @@ async function authorize(request: AuthRequest, authorizationEndpoint: string) {
   throw new SignInCancelled();
 }
 
-/** Where our own page sends Facebook's answer on to (hosting/public/auth/facebook.html). */
-const FACEBOOK_RETURN = 'weloot://authorize';
-
 /**
- * The browser to open, by name. Without one Android gives a facebook.com address to the Facebook app, which can't show
- * the login page ("Trouble Loading", owner's phone, 2026-12-31).
- */
-async function browser() {
-  try {
-    const found = await getCustomTabsSupportingBrowsersAsync();
-    const name =
-      found.preferredBrowserPackage ?? found.defaultBrowserPackage ?? found.browserPackages[0];
-    return name ? { browserPackage: name } : {};
-  } catch {
-    // Only Android has a choice.
-    return {};
-  }
-}
-
-/**
- * Facebook only sends people back to an https address on its list, so it goes to a page on our site, which passes
- * the answer on to the app. The request checks that the answer belongs to it (`state`).
+ * Through the Facebook app when it's on the phone, else in the browser: Facebook's SDK chooses (#276). The browser
+ * alone got stuck in the Facebook app, or showed a page made for computers.
  */
 async function facebookCredential() {
-  const request = new AuthRequest({
-    clientId: PROVIDER_IDS.facebook,
-    scopes: ['public_profile', 'email'],
-    redirectUri: `https://${shareDomain()}/auth/facebook.html`,
-    responseType: ResponseType.Token,
-    usePKCE: false,
-    // The page for phones: without it the buttons are too small to press (owner, 2026-12-31).
-    extraParams: { display: 'touch' },
-  });
-  const url = await request.makeAuthUrlAsync({
-    authorizationEndpoint: 'https://www.facebook.com/v21.0/dialog/oauth',
-  });
-  const session = await openAuthSessionAsync(url, FACEBOOK_RETURN, await browser());
-  if (session.type !== 'success') throw new SignInCancelled();
-  const result = request.parseReturnUrl(session.url);
-  if (result.type === 'error') {
-    // Backed out on Facebook's own screen.
-    if (result.params.error_reason === 'user_denied') throw new SignInCancelled();
-    throw failure('weloot/provider-failed');
-  }
-  if (result.type !== 'success' || !result.params.access_token)
-    throw failure('weloot/provider-failed');
-  return FacebookAuthProvider.credential(result.params.access_token);
+  Settings.initializeSDK();
+  const result = await LoginManager.logInWithPermissions(['public_profile', 'email']);
+  if (result.isCancelled) throw new SignInCancelled();
+  const token = (await AccessToken.getCurrentAccessToken())?.accessToken;
+  // Firebase keeps them signed in: nothing of Facebook's stays, so the next time can be another account.
+  LoginManager.logOut();
+  if (!token) throw failure('weloot/provider-failed');
+  return FacebookAuthProvider.credential(token);
 }
 
 /** Discord isn't a Firebase provider: the `discordSignIn` function turns the OAuth code into a custom token. */

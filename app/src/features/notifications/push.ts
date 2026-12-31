@@ -16,6 +16,8 @@ import { PermissionsAndroid, Platform } from 'react-native';
 
 import { FIREBASE_REGION } from '@weloot/shared';
 
+import { clearNotifications } from '../../../modules/tray';
+
 /** A push as the messaging SDK hands it over. */
 export type RemoteMessage = Parameters<Parameters<typeof onMessage>[1]>[0];
 
@@ -65,6 +67,8 @@ export const UNREGISTER_WAIT_MS = 5000;
  */
 export async function unregisterPush(): Promise<void> {
   const messaging = getMessaging();
+  // The next person on this phone doesn't see them.
+  clearNotifications();
   const forget = async () => {
     try {
       await callable('unregisterPushToken')({ token: await getToken(messaging) });

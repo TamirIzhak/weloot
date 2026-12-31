@@ -10,9 +10,17 @@ import {
   type ReactNode,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  FadeInDown,
+  FadeOutDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { colors } from '@/theme/tokens';
 
@@ -38,6 +46,17 @@ type ToastMessage = ToastOptions & { id: number; text: string; tone: ToastTone }
 
 /** Long enough to read it and reach "Undo". */
 export const TOAST_MS = 7000;
+
+/** Pushed this far, or flicked this fast (points a second), sends the message away. */
+const FAR = 70;
+const FLICK = 500;
+const OUT_MS = 160;
+
+/** Whether a finished swipe sends the message away. */
+export function thrown(moved: number, speed: number): boolean {
+  'worklet';
+  return Math.abs(moved) > FAR || (Math.abs(speed) > FLICK && speed * moved > 0);
+}
 
 const WIDE = { width: '100%', maxWidth: 448 } as const;
 
@@ -72,6 +91,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     action?.();
   };
 
+  /** Swiped away, unless another message took its place meanwhile. */
+  const drop = (id: number) => setToast((now) => (now?.id === id ? null : now));
+
   const api = useMemo(() => ({ show }), [show]);
 
   useEffect(
@@ -98,20 +120,66 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             style={WIDE}
             testID="toast"
           >
-            {toast.picture ? (
-              <View pointerEvents="none" className="z-10 -mb-3 items-center">
-                {toast.picture}
-              </View>
-            ) : null}
             {toast.ask ? (
-              <AskCard toast={toast} ask={toast.ask} onAct={act} />
+              <>
+                <Picture>{toast.picture}</Picture>
+                <AskCard toast={toast} ask={toast.ask} onAct={act} />
+              </>
             ) : (
-              <ToastCard toast={toast} onAct={act} />
+              <SwipeAway onAway={() => drop(toast.id)}>
+                <Picture>{toast.picture}</Picture>
+                <ToastCard toast={toast} onAct={act} />
+              </SwipeAway>
             )}
           </Animated.View>
         ) : null}
       </View>
     </ToastContext.Provider>
+  );
+}
+
+function Picture({ children }: { children: ReactNode }) {
+  if (!children) return null;
+  return (
+    <View pointerEvents="none" className="z-10 -mb-3 items-center">
+      {children}
+    </View>
+  );
+}
+
+/** Pushed aside, to either side, a message goes before its time. A question isn't: it waits for an answer. */
+function SwipeAway({ onAway, children }: { onAway: () => void; children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  const x = useSharedValue(0);
+  const pan = Gesture.Pan()
+    .activeOffsetX([-10, 10])
+    .maxPointers(1)
+    .onUpdate((event) => {
+      x.set(event.translationX);
+    })
+    .onEnd((event) => {
+      if (!thrown(event.translationX, event.velocityX)) {
+        x.set(withTiming(0, { duration: OUT_MS }));
+        return;
+      }
+      const side = event.translationX < 0 ? -1 : 1;
+      x.set(
+        withTiming(side * width, { duration: OUT_MS }, () => {
+          scheduleOnRN(onAway);
+        }),
+      );
+    })
+    .onFinalize((_event, done) => {
+      if (!done) x.set(withTiming(0, { duration: OUT_MS }));
+    });
+  const place = useAnimatedStyle(() => ({
+    transform: [{ translateX: x.get() }],
+    opacity: 1 - Math.min(1, Math.abs(x.get()) / width),
+  }));
+  return (
+    <GestureDetector gesture={pan}>
+      <Animated.View style={place}>{children}</Animated.View>
+    </GestureDetector>
   );
 }
 

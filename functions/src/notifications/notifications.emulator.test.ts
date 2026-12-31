@@ -77,6 +77,7 @@ describe('notifyForMessage', () => {
           body: 'Hi there',
           data: { type: 'conversation', conversationId: CONV },
           collapseKey: CONV,
+          count: 1,
         },
       },
     ]);
@@ -206,11 +207,12 @@ describe('fcmSender', () => {
       body: 'B',
       data: { type: 'conversation', conversationId: 'c1' },
       collapseKey: 'c1',
+      count: 3,
     });
     expect(result).toEqual({ invalidTokens: ['b'] });
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
-        android: { collapseKey: 'c1', notification: { tag: 'c1' } },
+        android: { collapseKey: 'c1', notification: { tag: 'c1', notificationCount: 3 } },
         apns: { headers: { 'apns-collapse-id': 'c1' }, payload: { aps: { threadId: 'c1' } } },
       }),
     );

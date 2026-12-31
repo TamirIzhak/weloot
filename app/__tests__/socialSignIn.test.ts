@@ -43,12 +43,19 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
   },
   isErrorWithCode: (e: unknown) => typeof e === 'object' && e !== null && 'code' in e,
 }));
-const mockBrowser = jest.fn();
-jest.mock('expo-web-browser', () => ({
-  getCustomTabsSupportingBrowsersAsync: async () => ({
-    browserPackages: ['com.android.chrome'],
-  }),
-  openAuthSessionAsync: (...args: unknown[]) => mockBrowser(...args),
+const mockFacebook = {
+  initializeSDK: jest.fn(),
+  logIn: jest.fn(),
+  token: jest.fn(),
+  logOut: jest.fn(),
+};
+jest.mock('react-native-fbsdk-next', () => ({
+  Settings: { initializeSDK: () => mockFacebook.initializeSDK() },
+  LoginManager: {
+    logInWithPermissions: (...args: unknown[]) => mockFacebook.logIn(...args),
+    logOut: () => mockFacebook.logOut(),
+  },
+  AccessToken: { getCurrentAccessToken: async () => mockFacebook.token() },
 }));
 jest.mock('expo-auth-session', () => ({
   ResponseType: { Token: 'token', Code: 'code' },
@@ -61,14 +68,6 @@ jest.mock('expo-auth-session', () => ({
     }
     promptAsync(discovery: unknown) {
       return mockPrompt(this.config, discovery);
-    }
-    makeAuthUrlAsync({ authorizationEndpoint }: { authorizationEndpoint: string }) {
-      return Promise.resolve(`${authorizationEndpoint}?state=mine`);
-    }
-    parseReturnUrl(url: string) {
-      const params = Object.fromEntries(new URLSearchParams(url.split(/[?#]/)[1]));
-      const ok = params.state === 'mine' && !params.error;
-      return { type: ok ? 'success' : 'error', params };
     }
   },
 }));
@@ -152,49 +151,29 @@ describe('Google', () => {
 });
 
 describe('Facebook', () => {
-  const PAGE = 'https://weloot.test/auth/facebook.html';
-  const back = (answer: string) =>
-    mockBrowser.mockResolvedValueOnce({ type: 'success', url: `weloot://authorize${answer}` });
-
-  it('comes back through our own page and signs in with the access token', async () => {
+  it("signs in with the token of Facebook's own login, and keeps nothing of it", async () => {
     const { signInWithMethod } = load();
-    back('#access_token=fb-token&state=mine');
+    mockFacebook.logIn.mockResolvedValueOnce({ isCancelled: false });
+    mockFacebook.token.mockReturnValueOnce({ accessToken: 'fb-token' });
     await signInWithMethod('facebook');
-    expect(mockAuthRequests[0]?.config).toMatchObject({
-      clientId: '1234',
-      redirectUri: PAGE,
-      responseType: 'token',
-      scopes: ['public_profile', 'email'],
-      extraParams: { display: 'touch' },
-    });
-    expect(mockBrowser).toHaveBeenCalledWith(
-      expect.stringMatching(/^https:\/\/www\.facebook\.com\//),
-      'weloot://authorize',
-      // Never the Facebook app.
-      { browserPackage: 'com.android.chrome' },
-    );
+    expect(mockFacebook.initializeSDK).toHaveBeenCalled();
+    expect(mockFacebook.logIn).toHaveBeenCalledWith(['public_profile', 'email']);
+    expect(mockFacebook.logOut).toHaveBeenCalled();
     expect(mockSignInWithCredential).toHaveBeenCalledWith(
       {},
       { provider: 'facebook', token: 'fb-token' },
     );
   });
 
-  it('treats closing the browser and saying no as cancelled', async () => {
+  it('treats backing out as cancelled, and no token as a failure', async () => {
     const { signInWithMethod, SignInCancelled } = load();
-    mockBrowser.mockResolvedValueOnce({ type: 'dismiss' });
+    mockFacebook.logIn.mockResolvedValueOnce({ isCancelled: true });
     await expect(signInWithMethod('facebook')).rejects.toBeInstanceOf(SignInCancelled);
-    back('?error=access_denied&error_reason=user_denied&state=mine');
-    await expect(signInWithMethod('facebook')).rejects.toBeInstanceOf(SignInCancelled);
-  });
-
-  it('refuses an error, and an answer to another request', async () => {
-    const { signInWithMethod } = load();
-    for (const answer of ['?error=server_error&state=mine', '#access_token=x&state=other']) {
-      back(answer);
-      await expect(signInWithMethod('facebook')).rejects.toMatchObject({
-        code: 'weloot/provider-failed',
-      });
-    }
+    mockFacebook.logIn.mockResolvedValueOnce({ isCancelled: false });
+    mockFacebook.token.mockReturnValueOnce(null);
+    await expect(signInWithMethod('facebook')).rejects.toMatchObject({
+      code: 'weloot/provider-failed',
+    });
     expect(mockSignInWithCredential).not.toHaveBeenCalled();
   });
 });

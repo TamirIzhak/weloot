@@ -111,6 +111,7 @@ jobs:
           DISCORD_CLIENT_ID: ${{ vars.DISCORD_CLIENT_ID }}
           # The dev app's ID is public: it shows in the address of Facebook's own sign-in page.
           FACEBOOK_APP_ID: ${{ vars.FACEBOOK_APP_ID || '1244394947913648' }}
+          FACEBOOK_CLIENT_TOKEN: ${{ secrets.FACEBOOK_CLIENT_TOKEN }}
           GOOGLE_WEB_CLIENT_ID: ${{ vars.GOOGLE_WEB_CLIENT_ID }}
           GOOGLE_MAPS_ANDROID_KEY: ${{ vars.GOOGLE_MAPS_ANDROID_KEY }}
           TERMS_URL: ${{ vars.TERMS_URL }}
