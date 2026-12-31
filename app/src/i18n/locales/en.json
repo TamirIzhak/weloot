@@ -1104,8 +1104,12 @@
     "removeAsk": "Remove {{title}} from your stash?",
     "removeHint": "If you’re offering it for swap, that listing stays.",
     "emptyTitle": "Your stash is empty",
-    "emptyBody": "The games you have are kept here. Say which in Quick Match. Only you see them.",
+    "emptyBody": "Keep the games you have here, and offer one whenever you like. Only you see them until then.",
     "loadFailed": "Couldn’t load your stash. Check your connection.",
-    "saveFailed": "Couldn’t update your stash. Try again."
+    "saveFailed": "Couldn’t update your stash. Try again.",
+    "add": "Add a game",
+    "which": "Which game do you have?",
+    "whichConsole": "{{title}}: for which console?",
+    "already": "Already in your stash: {{title}}"
   }
 }

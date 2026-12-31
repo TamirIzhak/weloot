@@ -1,8 +1,6 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, Switch, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Switch, View } from 'react-native';
 
 import {
   MAX_SWAP_FOR,
@@ -13,8 +11,8 @@ import {
   type SwapWish,
 } from '@weloot/shared';
 
-import { Button, Chip, KeyboardView, Text } from '@/components';
-import { GameSearch } from '@/features/catalog/GameSearch';
+import { Button, Chip, Text } from '@/components';
+import { GameSearchModal } from '@/features/catalog/GameSearchModal';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { colors } from '@/theme/tokens';
 
@@ -32,7 +30,7 @@ export function wishFor(game: GameRecord, platform: PlatformKey): SwapWish {
 }
 
 /**
- * Add flow (#173): the games the owner would swap for, from their stash or by search, and whether other offers are
+ * Add flow (#173): the games the owner would swap for, from Wanted or by search, and whether other offers are
  * welcome too. With no game chosen the listing is simply open to offers.
  */
 export function SwapForPicker({
@@ -54,13 +52,12 @@ export function SwapForPicker({
   onOpenToOffers: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
-  const stash = useWantlist(uid);
+  const wanted = useWantlist(uid);
   const [searching, setSearching] = useState(false);
   const chosenKeys = new Set(chosen.map(keyOf));
-  const inStash: SwapWish[] =
-    stash.status === 'ready'
-      ? stash.items
+  const inWanted: SwapWish[] =
+    wanted.status === 'ready'
+      ? wanted.items
           .filter((item) => item.igdbGameId !== igdbGameId)
           .map(({ igdbGameId: id, platform: on, gameTitle }) => ({
             igdbGameId: id,
@@ -68,8 +65,8 @@ export function SwapForPicker({
             ...(on ? { platform: on } : {}),
           }))
       : [];
-  const stashKeys = new Set(inStash.map(keyOf));
-  const choices = [...chosen.filter((wish) => !stashKeys.has(keyOf(wish))), ...inStash];
+  const wantedKeys = new Set(inWanted.map(keyOf));
+  const choices = [...chosen.filter((wish) => !wantedKeys.has(keyOf(wish))), ...inWanted];
   const full = chosen.length >= MAX_SWAP_FOR;
 
   const toggle = (wish: SwapWish) => {
@@ -129,48 +126,18 @@ export function SwapForPicker({
           {t('listings.swapFor.none')}
         </Text>
       )}
-      <Modal
+      <GameSearchModal
         visible={searching}
-        animationType="slide"
-        statusBarTranslucent
-        navigationBarTranslucent
-        onRequestClose={() => setSearching(false)}
-      >
-        <View className="flex-1 bg-bg" style={{ paddingTop: insets.top }}>
-          <View className="flex-row items-center justify-between px-4 py-2">
-            <Text variant="heading" className="flex-1">
-              {t('listings.swapFor.ask')}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-              onPress={() => setSearching(false)}
-              className="h-12 w-12 items-center justify-center"
-              testID="swap-for-close"
-            >
-              <Ionicons name="close" size={26} color={colors['text-primary']} />
-            </Pressable>
-          </View>
-          <KeyboardView>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              contentContainerClassName="px-4 pt-2"
-              contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-            >
-              <GameSearch
-                autoFocus
-                testID="swap-for-game"
-                onSelect={(game) => {
-                  const wish = wishFor(game, platform);
-                  if (wish.igdbGameId !== igdbGameId && !chosenKeys.has(keyOf(wish)))
-                    onChange([...chosen, wish]);
-                  setSearching(false);
-                }}
-              />
-            </ScrollView>
-          </KeyboardView>
-        </View>
-      </Modal>
+        title={t('listings.swapFor.ask')}
+        onSelect={(game) => {
+          const wish = wishFor(game, platform);
+          if (wish.igdbGameId !== igdbGameId && !chosenKeys.has(keyOf(wish)))
+            onChange([...chosen, wish]);
+          setSearching(false);
+        }}
+        onClose={() => setSearching(false)}
+        testID="swap-for"
+      />
     </View>
   );
 }

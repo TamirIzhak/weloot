@@ -33,6 +33,12 @@ Work through the whole backlog in order, issue after issue, without waiting for 
 - **Native modules:** batch them so the owner installs as few dev builds as possible; modules the PRD stack (§2) names don't need a separate approval.
 - Still stop and ask for the cases below that can't be built behind config (state machine or data model changes beyond the PRD, contradictions in the PRD).
 
+### Doubt every request, out loud (owner decision, 2026-12-31)
+Before building something the owner asks for, check it: does it do what they want, does it clash with an earlier decision, will it confuse users, cost money or put data at risk, is there a better way?
+- With a real doubt, say so **before** building: what's wrong, why, and what you recommend. The same goes for your own proposals and mock-ups.
+- Small and easy to undo: build the better way, and say plainly that it differs from the request. Otherwise wait for an answer.
+- Without a doubt, just build; don't invent one. Never keep a disagreement to yourself, also when you notice it later.
+
 ### When to stop and ask instead of deciding
 - **Anything that can cost the owner money** (owner decision, 2026-12-30): a new paid service or plan, going past a free allowance, or a change that raises usage noticeably. Say what it could cost and how it is limited, *before* doing it, and keep `docs/COSTS.md` current.
 - Anything listed as **[OPEN-x]** in PRD §14 — build behind config/an interface with a `TODO(OPEN-x)` and say so; never invent business rules, fees, legal flows or vendor behavior.
