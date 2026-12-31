@@ -9,6 +9,7 @@ import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
 
 const mockSetDoc = jest.fn();
+const mockGetDoc = jest.fn();
 const mockUpdateDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
 const mockLogEvent = jest.fn();
@@ -22,7 +23,9 @@ let mockAuthState: unknown = { status: 'signedIn', user: { uid: 'me' } };
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: () => ({}),
   collection: (_db: unknown, ...segments: string[]) => segments.join('/'),
-  doc: (parent: string, id: string) => `${parent}/${id}`,
+  doc: (parent: string, ...ids: string[]) =>
+    [...(typeof parent === 'string' ? [parent] : []), ...ids].join('/'),
+  getDoc: (path: string) => mockGetDoc(path),
   query: (ref: string) => ref,
   orderBy: () => null,
   serverTimestamp: () => 'SERVER_TIME',
@@ -81,6 +84,9 @@ beforeEach(() => {
   // A signed-in user goes straight through the gate.
   mockRequireAuth.mockImplementation((_reason: string, action: () => void) => action());
   mockSetDoc.mockResolvedValue(undefined);
+  mockGetDoc.mockImplementation(async (path: string) => ({
+    data: () => (path === 'games/119133' ? { coverImageId: 'co4jni' } : {}),
+  }));
   mockUpdateDoc.mockResolvedValue(undefined);
   mockDeleteDoc.mockResolvedValue(undefined);
 });
@@ -175,6 +181,16 @@ describe('useWantToggle', () => {
 });
 
 describe('WantlistScreen', () => {
+  it('shows each game’s cover from the catalog, reading each game once', async () => {
+    await renderScreen(<WantlistScreen uid="me" />);
+    expect(await screen.findByTestId('want-cover-119133_ps5')).toBeTruthy();
+    expect(screen.queryByTestId('want-cover-119388_any')).toBeNull();
+    await screen.unmount();
+    await renderScreen(<WantlistScreen uid="me" />);
+    expect(screen.getByTestId('want-cover-119133_ps5')).toBeTruthy();
+    expect(mockGetDoc).toHaveBeenCalledTimes(2);
+  });
+
   it('lists the games with their console, and removes one after asking', async () => {
     await renderScreen(<WantlistScreen uid="me" />);
     expect(screen.getByText('Elden Ring')).toBeTruthy();
