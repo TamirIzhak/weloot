@@ -64,6 +64,12 @@ async function type(target, text) {
   adb('shell', 'input', 'keycombination', '113', '29'); // Ctrl+A
   adb('shell', 'input', 'text', `'${text.replaceAll(' ', '%s')}'`);
 }
+/** Drags sideways across the middle of something, as a thumb does. */
+async function swipe(target, dx) {
+  const { x, y } = await find(target);
+  const from = Math.round(x - dx / 2);
+  adb('shell', 'input', 'swipe', ...[from, y, from + dx, y, 250].map(String));
+}
 async function search(text) {
   await type('search-input', text);
   key(66);
@@ -164,6 +170,7 @@ module.exports = {
   search,
   sleep,
   step,
+  swipe,
   tap,
   type,
 };

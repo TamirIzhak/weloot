@@ -11,6 +11,7 @@ const {
   search,
   sleep,
   step,
+  swipe,
   tap,
 } = require('./phone');
 
@@ -93,7 +94,61 @@ module.exports = async function account() {
   await step('home signed in', launch);
   await step('inbox', () => tap('tab-inbox'));
   await step('profile', () => tap('tab-profile'));
+  await step('Quick Match explains itself', async () => {
+    await tap('tab-index');
+    await press('home-quick-match');
+    // It asks once per account.
+    if (await isOpen(/^quick-card-/, 10)) await tap('quick-match-info');
+    await find('quick-match-intro');
+  });
+  await step('first game', async () => {
+    if (await isOpen('quick-match-start', 1)) {
+      // Already chosen when the account has answered before.
+      await tap('quick-match-start');
+      if (!(await isOpen(/^quick-card-/, 15))) {
+        await tap('quick-match-console-ps5');
+        await tap('quick-match-start');
+      }
+    }
+    await find(/^quick-card-/, 30);
+  });
+  const shown = [];
+  const changed = async (answer) => {
+    const before = (await find(/^quick-card-/)).id;
+    shown.push(before);
+    await answer();
+    await sleep(1500);
+    if (await isOpen(new RegExp(`^${before}$`), 1)) throw new Error('the same game is still there');
+  };
+  await step('swipe right wants it', () => changed(() => swipe(/^quick-card-/, 600)));
+  await step('swipe left hides it', () => changed(() => swipe(/^quick-card-/, -600)));
+  await step('have it', () => changed(() => tap('quick-match-have')));
+  await step('undo', async () => {
+    await tap('quick-match-undo');
+    await find(shown[2]);
+  });
+  await step('to the end of the round', async () => {
+    await tap('quick-match-have');
+    await sleep(1500);
+    for (let i = 0; i < 10 && (await isOpen(/^quick-card-/, 2)); i++) {
+      await tap(i % 2 ? 'quick-match-have' : 'quick-match-skip');
+      await sleep(1200);
+    }
+    await find('quick-match-end', 40);
+  });
+  await step('my library', async () => {
+    await launch();
+    await tap('tab-profile');
+    await press('my-library');
+    await find('library');
+  });
+  await step('remove asks first', async () => {
+    await tap(/^owned-remove-/);
+    await find('owned-remove-confirm');
+  });
   await step('settings', async () => {
+    await launch();
+    await tap('tab-profile');
     await tap(/^(Settings|הגדרות)$/);
     await find('settings');
   });

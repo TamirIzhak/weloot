@@ -22,6 +22,8 @@ const SECOND = 'Returnal';
 async function openChat() {
   await launch();
   await tap('tab-inbox');
+  await find(/^inbox-row-/);
+  await sleep(5000); // The newest chat moves to the top once the server has answered.
   await tap(/^inbox-row-/);
   await find('chat-messages');
 }

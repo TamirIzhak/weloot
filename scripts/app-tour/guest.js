@@ -131,6 +131,17 @@ module.exports = async function guest() {
     await tap(/^tab-add/);
     await find('methods-step');
   });
+  await step('sign-in in Hebrew', async () => {
+    await tap('sign-in-language-he');
+    await sleep(8000);
+    await find('methods-step', 60);
+    await find('sign-in-language-en');
+  });
+  await step('sign-in back in English', async () => {
+    await tap('sign-in-language-en');
+    await sleep(8000);
+    await find('sign-in-language-he', 60);
+  });
   await step('inbox as a guest', async () => {
     await launch();
     await tap('tab-inbox');
