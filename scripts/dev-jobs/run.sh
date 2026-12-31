@@ -31,22 +31,10 @@ games() {
 }
 
 # Server build time used this month. Google gives 2,500 minutes a month free (docs/COSTS.md).
-month() { date -u +%Y-%m-01T00:00:00Z; }
-builds() { # this month's builds
-  # Without a limit of its own, gcloud stops at 50 builds: about one deploy.
-  gcloud builds list --region "$1" --limit 100000 --page-size 100 --filter "createTime>=$(month)" --format json
-}
 build_minutes() {
-  builds "$REGION" | node "$HERE/build-minutes.js"
-}
-build_counts() { # do the two sources agree?
-  local place
-  for place in "$REGION" global; do
-    echo "Listed in $place: $(builds "$place" | jq -r '"\(length) builds, the first at \(map(.createTime) | min)"')"
-  done
-  # Each build writes this line once, when it ends.
-  echo "Finished, by the logs: $(gcloud logging read "resource.type=\"build\" AND textPayload=\"DONE\" AND timestamp>=\"$(month)\"" \
-    --limit 20000 --format='value(resource.labels.build_id)' | sort -u | wc -l)"
+  # Without a limit of its own, gcloud stops at 50 builds.
+  gcloud builds list --region "$REGION" --limit 100000 --page-size 100 --filter "createTime>=$(date -u +%Y-%m-01T00:00:00Z)" --format json |
+    node "$HERE/build-minutes.js"
 }
 
 unavailable() { # keeps the other checks going
@@ -68,7 +56,6 @@ check() {
   gcloud functions list --regions "$REGION" --format='value(state)' | sort | uniq -c || unavailable
   echo "== Server builds"
   if minutes=$(build_minutes); then echo "Minutes this month: $minutes of 2500 free"; else unavailable; fi
-  build_counts || unavailable
   echo "== Game list"
   echo "Last loaded: $(last_sync)"
   games || unavailable

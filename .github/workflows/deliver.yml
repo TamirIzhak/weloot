@@ -61,7 +61,7 @@ jobs:
           printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
           unset SERVICE_ACCOUNT
           parts=firestore,storage,functions,hosting
-          # Every server change rebuilds all functions, about 60 minutes of the 2,500 free each month (docs/COSTS.md).
+          # A server change takes a few of the 2,500 free build minutes a month (docs/COSTS.md).
           gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS" --quiet 2>/dev/null || true
           minutes=$(bash scripts/dev-jobs/run.sh build-minutes) || minutes=
           gcloud auth revoke --all --quiet 2>/dev/null || true
