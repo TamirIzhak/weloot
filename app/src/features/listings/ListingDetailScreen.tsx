@@ -21,6 +21,7 @@ import {
   Skeleton,
   Text,
   type GameIconName,
+  SwapIcon,
 } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
@@ -221,7 +222,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
 
           {theyWant && listing.isForTrade ? (
             <Card className="flex-row items-center gap-3 border-primary p-4" testID="listing-match">
-              <GameIcon name={match ? 'swap' : 'trade'} size={30} />
+              {match ? <SwapIcon size={34} /> : <GameIcon name="trade" size={30} />}
               <View className="flex-1">
                 <Text variant="subheading" tone="accent">
                   {t(match ? 'listings.detail.matchTitle' : 'listings.swapFor.youHaveIt')}

@@ -6,7 +6,7 @@ import { FlatList, I18nManager, Pressable, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
-import { Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
+import { Dot, GameIcon, mediumIcon, Skeleton, Text, SwapIcon } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
@@ -176,7 +176,7 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
         </View>
         {/* Under the Wanted sign, which stands in the corner. */}
         <View className="min-w-9 flex-row items-center justify-end gap-1.5 self-end">
-          {perfect ? <GameIcon name="swap" size={20} /> : null}
+          {perfect ? <SwapIcon size={22} /> : null}
           <Price item={item} />
         </View>
       </Pressable>

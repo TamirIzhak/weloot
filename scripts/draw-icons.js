@@ -4,6 +4,8 @@ const { mkdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
+const { FULL, WANTED_LINE } = require('./signs');
+
 const OUT = path.join(__dirname, '../app/assets/images/icons');
 const DISC = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z';
 /** Lines on a 24 by 24 square. */
@@ -40,22 +42,6 @@ const ICONS = {
 const ROUND = {
   swap: 'M9.7 15.8H6.8a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h5.5a2 2 0 0 1 2 2v2.4M11.7 8.2h5.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-5.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM17.5 3h1a2.7 2.7 0 0 1 2.7 2.7V7M19.2 5.4l2 2 2-2M6.5 21h-1a2.7 2.7 0 0 1-2.7-2.7V17M.8 18.6l2-2 2 2',
 };
-/** A wanted game: a sheriff's badge, which is also the star other apps mark favourites with (owner, 2026-12-31). */
-function badge(filled) {
-  const at = (turn, far) => {
-    const angle = (turn * Math.PI) / 5 - Math.PI / 2;
-    return [12 + far * Math.cos(angle), 12.6 + far * Math.sin(angle)].map((v) => v.toFixed(2));
-  };
-  const line = Array.from({ length: 10 }, (_, i) => at(i, i % 2 ? 5.4 : 9.4).join(' ')).join('L');
-  const tips = [0, 2, 4, 6, 8].map((i) => at(i, 9.5));
-  const balls = tips.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join('');
-  // W for WeLoot, and for Wanted: the same as on the chest.
-  const letter =
-    '<path d="M8.5 10.2L10.1 15.6L12 11.7L13.9 15.6L15.5 10.2" fill="none" stroke="#000" stroke-width="1.5"/>';
-  return filled
-    ? `<mask id="letter"><rect width="24" height="24" fill="#fff"/>${letter}</mask><g mask="url(#letter)" fill="#fff"><path d="M${line}Z" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>${balls}</g>`
-    : `<path d="M${line}Z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><g fill="#fff">${balls}</g>`;
-}
 const SHARP_LINE = 'stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"';
 const ROUND_LINE = 'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"';
 
@@ -72,14 +58,14 @@ async function main() {
     );
     await page.screenshot({ path: path.join(OUT, `${name}.png`), omitBackground: true });
   }
-  for (const [name, filled] of [
-    ['wanted-outline', false],
-    ['wanted-filled', true],
+  for (const [file, drawing] of [
+    ['wanted-outline', WANTED_LINE],
+    ...Object.entries(FULL).map(([name, full]) => [`${name}-filled`, full]),
   ]) {
     await page.setContent(
-      `<body style="margin:0"><svg width="128" height="128" viewBox="0 0 24 24">${badge(filled)}</svg>`,
+      `<body style="margin:0"><svg width="128" height="128" viewBox="0 0 24 24">${drawing}</svg>`,
     );
-    await page.screenshot({ path: path.join(OUT, `../${name}.png`), omitBackground: true });
+    await page.screenshot({ path: path.join(OUT, `../${file}.png`), omitBackground: true });
   }
   // The chest beside a notification (app/plugins/withNotificationIcon.js), in Android's sizes for 24 points.
   mkdirSync(NOTIFICATION, { recursive: true });

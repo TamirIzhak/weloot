@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
-import { Button, GameIcon, Text } from '@/components';
+import { Button, Text, SwapIcon } from '@/components';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { isolate } from '@/i18n';
@@ -44,7 +44,7 @@ export function SwapCard({
           detail={detail(swap.mine)}
         />
         <View className="self-center">
-          <GameIcon name="swap" size={42} />
+          <SwapIcon size={42} />
         </View>
         <SwapSide
           title={t('home.swap.theirs', { name: isolate(name) })}
