@@ -6,7 +6,7 @@ import { FlatList, I18nManager, Pressable, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
-import { GameIcon, mediumIcon, Skeleton, Text } from '@/components';
+import { Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
@@ -50,13 +50,14 @@ function Price({ item }: { item: ListingTileData }) {
 
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, chest }: CardProps) {
+  const { t } = useTranslation();
   const { all, distance, worksOn, copies } = useListingLabels(item);
   return (
     <View style={{ width: COVER_WIDTH }}>
       <Pressable
         accessible
         accessibilityRole="button"
-        accessibilityLabel={all}
+        accessibilityLabel={item.isNew ? t('common.isNew', { label: all }) : all}
         onPress={() => onPress(item)}
         className="active:opacity-80"
         testID={`listing-tile-${item.id}`}
@@ -94,6 +95,7 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
             </View>
           ) : null}
         </View>
+        {item.isNew ? <Dot className="absolute -end-1 -top-1" testID={`new-${item.id}`} /> : null}
         <View className="pt-1.5">
           <ScrollingName>{item.gameTitle}</ScrollingName>
           <View className="flex-row items-center justify-between gap-1">
@@ -130,13 +132,14 @@ const facts = (parts: readonly (string | undefined)[]) =>
     .join(' · ');
 
 function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
+  const { t } = useTranslation();
   const { all, distance, wantsYours, worksOn, copies } = useListingLabels(item);
   return (
     <View className={`flex-row items-center gap-3 px-3 ${first ? '' : 'border-t-2 border-border'}`}>
       <Pressable
         accessible
         accessibilityRole="button"
-        accessibilityLabel={all}
+        accessibilityLabel={item.isNew ? t('common.isNew', { label: all }) : all}
         onPress={() => onPress(item)}
         className="flex-1 flex-row items-center gap-3 py-2.5 active:opacity-80"
         testID={`listing-tile-${item.id}`}
@@ -149,6 +152,9 @@ function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
             empty={<NoPicture item={item} size={26} />}
           />
         </View>
+        {item.isNew ? (
+          <Dot className="absolute start-10 top-1.5" testID={`new-${item.id}`} />
+        ) : null}
         <View className="flex-1">
           <ScrollingName>{item.gameTitle}</ScrollingName>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
@@ -256,7 +262,7 @@ export function Shelf({
         data={items}
         keyExtractor={(item) => item.id}
         showsHorizontalScrollIndicator={false}
-        contentContainerClassName="gap-3 px-4"
+        contentContainerClassName="gap-3 px-4 pt-1"
         onScrollBeginDrag={onMove}
         onScrollEndDrag={onStill}
         onMomentumScrollEnd={onStill}

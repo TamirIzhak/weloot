@@ -6,9 +6,11 @@ import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cn, Text } from '@/components';
+import { cn, Dot, Text } from '@/components';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth, type SignInReason } from '@/features/auth/authGate';
 import { useInboxBadge } from '@/features/inbox/useInboxBadge';
+import { useNews } from '@/features/news/news';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -37,6 +39,25 @@ const SIGN_IN_TABS: Partial<Record<(typeof TABS)[number]['name'], SignInReason>>
   inbox: 'inbox',
 };
 
+/** Whether my rating changed since I last looked at my profile. Leaving the profile counts as having seen it. */
+function useRatingNews(onProfile: boolean): boolean {
+  const auth = useAuth();
+  const uid = auth.status === 'signedIn' ? auth.user.uid : '';
+  const count =
+    auth.status === 'signedIn' && auth.profile.status === 'ready'
+      ? auth.profile.profile.ratingCount
+      : null;
+  const { ready, noticeRatings } = useNews();
+  const seen = useNews((s) => s.noticed[uid]?.ratings);
+  useEffect(() => {
+    if (!uid || count === null || !ready) return;
+    // The first time on this phone, what's there isn't news.
+    if (seen === undefined) noticeRatings(uid, count);
+    if (onProfile) return () => noticeRatings(uid, count);
+  }, [uid, count, ready, seen, onProfile, noticeRatings]);
+  return ready && count !== null && seen !== undefined && count > seen;
+}
+
 /**
  * Bottom tab bar (PRD §3.4): 5 destinations with an elevated center "+", absolutely positioned so it can slide
  * away while a feed scrolls down (useHideOnScroll) and come straight back on any scroll up.
@@ -53,7 +74,15 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   }, [state.index, show]);
 
   const requireAuth = useRequireAuth();
-  const unread = useInboxBadge();
+  const { unread, waiting } = useInboxBadge();
+  const homeNews = useNews((s) => s.home);
+  const newRating = useRatingNews(state.routes[state.index]?.name === 'profile');
+  /** Tabs with something new behind them. The one that's open shows it inside. */
+  const news: Partial<Record<(typeof TABS)[number]['name'], boolean>> = {
+    index: homeNews,
+    inbox: waiting && unread === 0,
+    profile: newRating,
+  };
 
   // Same contract as the default tab bar: listeners may prevent the switch; pressing the active tab is a no-op.
   const pressTab = (routeKey: string, focused: boolean, reason: SignInReason | undefined) => {
@@ -80,6 +109,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
         if (!route) return null;
         const focused = state.index === index;
         const label = t(tab.labelKey);
+        const dot = !focused && news[tab.name];
 
         const onPress = () => pressTab(route.key, focused, SIGN_IN_TABS[tab.name]);
 
@@ -106,7 +136,11 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
             key={tab.name}
             accessibilityRole="tab"
             accessibilityLabel={
-              tab.name === 'inbox' && unread > 0 ? t('tabs.inboxUnread', { count: unread }) : label
+              tab.name === 'inbox' && unread > 0
+                ? t('tabs.inboxUnread', { count: unread })
+                : dot
+                  ? t('tabs.somethingNew', { tab: label })
+                  : label
             }
             accessibilityState={{ selected: focused }}
             onPress={onPress}
@@ -132,6 +166,8 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
                     {unread > 99 ? t('tabs.manyUnread') : formatNumber(unread, currentLanguage())}
                   </Text>
                 </View>
+              ) : dot ? (
+                <Dot className="absolute -end-1.5 -top-1" testID={`tab-new-${tab.name}`} />
               ) : null}
             </View>
             <Text

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import {
@@ -9,6 +9,7 @@ import {
   waitingFor,
 } from '@/features/inbox/groups';
 import { InboxScreen } from '@/features/inbox/InboxScreen';
+import { useNews } from '@/features/news/news';
 import type { Conversation } from '@/features/offers/offersApi';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 
@@ -134,6 +135,16 @@ describe('InboxScreen', () => {
         </TabBarVisibilityProvider>
       </SafeAreaProvider>,
     );
+
+  it('puts a dot on a swap that waits and was not opened yet, where there is no number', async () => {
+    useNews.setState({ ready: true, noticed: {} });
+    await renderInbox();
+    expect(screen.getByTestId('inbox-new-asker')).toBeTruthy();
+    expect(screen.queryByTestId('inbox-new-offerer')).toBeNull();
+    expect(screen.queryByTestId('inbox-new-dealer')).toBeNull();
+    await act(async () => useNews.getState().noticeWaiting('me', 'asker:confirmSwap'));
+    expect(screen.queryByTestId('inbox-new-asker')).toBeNull();
+  });
 
   it('shows the groups with names, games, what needs doing and unread counts', async () => {
     await renderInbox();

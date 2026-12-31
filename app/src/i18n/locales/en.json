@@ -21,6 +21,7 @@
   },
   "common": {
     "back": "Back",
+    "isNew": "New: {{label}}",
     "refreshing": "Looking for more games",
     "tryAgain": "Try again",
     "loading": "Loading…",
@@ -190,7 +191,8 @@
     "inbox": "Inbox",
     "profile": "Profile",
     "manyUnread": "99+",
-    "inboxUnread": "Inbox, {{count}} unread"
+    "inboxUnread": "Inbox, {{count}} unread",
+    "somethingNew": "{{tab}}, something new"
   },
   "placeholders": {
     "search": "Search games near you. Coming soon.",

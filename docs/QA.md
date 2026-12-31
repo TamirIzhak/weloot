@@ -187,6 +187,13 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Search → Browse all, pull → other games, still nearest first. Type a name, pull → the results stay, the other games below change.
 - [ ] Pull with no internet: the games are shuffled and no error shows.
 
+## Red dots (#210, two phones)
+- [ ] First start after the update: no dots, except on Quick Match until it's opened once.
+- [ ] On another tab, get a new perfect match → a dot on Home, then on the best swap or its card; it goes when the game is opened.
+- [ ] A game from the stash gets listed nearby → the same.
+- [ ] The other person says "We swapped", and the message was read → a dot on Inbox and on the row; both go once the chat was opened.
+- [ ] Get rated → a dot on Profile, then on the rating; it's gone after leaving the profile, also after restarting the app.
+
 ## Matching (#21)
 Background only (Home shows matches with #22). Check in the Firestore console (`matches/{uid}/items/{otherUid}`), with two accounts A and B.
 - [ ] A wants Elden Ring (PS5); B lists Elden Ring PS5 → within seconds A has a match doc about B (`perfect: false`); B has none.

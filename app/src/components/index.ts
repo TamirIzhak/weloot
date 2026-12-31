@@ -8,6 +8,7 @@ export { ChestLoader, HOP_MS, hopping } from './ChestLoader';
 export { Chip, type ChipProps } from './Chip';
 export { cn } from './cn';
 export { ConsoleName } from './ConsoleName';
+export { Dot } from './Dot';
 export { EmptyState, type EmptyStateAction, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { GameIcon, mediumIcon, type GameIconName } from './GameIcon';

@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { useNews } from '@/features/news/news';
 import { QuickMatchScreen } from '@/features/quickMatch/QuickMatchScreen';
 import { colors } from '@/theme/tokens';
 
@@ -14,6 +15,8 @@ export default function QuickMatchPage() {
   const auth = useAuth();
   const { setup } = useLocalSearchParams<{ setup?: string }>();
   const [explaining, setExplaining] = useState(setup === '1');
+  const noticeQuickMatch = useNews((s) => s.noticeQuickMatch);
+  useEffect(noticeQuickMatch, [noticeQuickMatch]);
   if (auth.status !== 'signedIn') return <Redirect href="/" />;
   return (
     <View className="flex-1 bg-bg">
