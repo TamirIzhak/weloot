@@ -154,7 +154,7 @@ module.exports = async function account() {
     await find('library');
   });
   await step('remove asks first', async () => {
-    await tap(/^owned-remove-/);
+    await press(/^owned-remove-/); // The games not listed are below the listings.
     await find('owned-remove-confirm');
   });
   await step('settings', async () => {
