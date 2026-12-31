@@ -79,6 +79,7 @@ function RootNavigator() {
         <Stack.Screen name="settings/addresses" options={withHeader} />
         <Stack.Screen name="settings/delete-account" options={withHeader} />
         <Stack.Screen name="settings/blocked" options={withHeader} />
+        <Stack.Screen name="settings/feedback" options={withHeader} />
         <Stack.Screen name="report" options={withHeader} />
         <Stack.Screen name="me/[section]" options={withHeader} />
         <Stack.Screen name="me/picture" options={withHeader} />
