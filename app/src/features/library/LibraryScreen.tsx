@@ -27,6 +27,7 @@ import { currentLanguage, formatNumber, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { addOwned, removeOwned, useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
+import { ListedSwitch } from './ListedSwitch';
 import { StashActions } from './StashActions';
 
 const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.id}`);
@@ -183,17 +184,15 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
                 {game.gameTitle}
               </Text>
               <ConsoleName label={PLATFORMS[game.platform].label} />
-              <Text variant="caption" tone="secondary">
-                {t('library.private')}
-              </Text>
+              {/* Listing it takes its condition and area: the form opens, and the switch turns on once it's published. */}
+              <ListedSwitch
+                title={game.gameTitle}
+                on={false}
+                onChange={() => offer(game)}
+                testID={`list-${game.id}`}
+              />
             </View>
             <View className="flex-row gap-2">
-              <Button
-                label={t('library.offer')}
-                onPress={() => offer(game)}
-                className="flex-1"
-                testID={`owned-offer-${game.id}`}
-              />
               <Button
                 variant="secondary"
                 label={t('library.remove')}
