@@ -14,6 +14,7 @@ import {
   type SignInReason,
 } from '@/features/auth/authGate';
 import { CodeStep } from '@/features/auth/CodeStep';
+import { LanguageButton } from '@/features/auth/LanguageButton';
 import { MethodsStep } from '@/features/auth/MethodsStep';
 import { PhoneStep } from '@/features/auth/PhoneStep';
 import { usePhoneVerification } from '@/features/auth/phoneVerification';
@@ -78,7 +79,9 @@ export default function SignInSheet() {
   return (
     <SafeAreaView className="flex-1 bg-bg" testID="sign-in-sheet">
       <KeyboardView>
-        <View className="flex-row justify-end px-4 pt-2">
+        <View className="flex-row items-center justify-between px-4 pt-2">
+          {/* Not once something was typed or sent: the switch restarts the app. */}
+          {auth.status === 'signedOut' && step === 'methods' ? <LanguageButton /> : <View />}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('auth.close')}

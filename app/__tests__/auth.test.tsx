@@ -2,10 +2,12 @@ import { act, fireEvent, render, renderHook, screen } from '@testing-library/rea
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ToastProvider } from '@/components';
 import SignInSheet from '@/app/sign-in';
 import { useAuthGate, useRequireAuth } from '@/features/auth/authGate';
 import { CodeStep } from '@/features/auth/CodeStep';
 import { authErrorKey } from '@/features/auth/errors';
+import { ResumeSignIn } from '@/features/auth/resumeSignIn';
 import { PhoneStep } from '@/features/auth/PhoneStep';
 import {
   confirmCode,
@@ -14,6 +16,7 @@ import {
   usePhoneVerification,
 } from '@/features/auth/phoneVerification';
 
+const mockSetLanguage = jest.fn();
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockSignIn = jest.fn();
@@ -41,6 +44,10 @@ const signedIn = (
 });
 const READY = { status: 'ready', profile: { username: 'Gamer_1' } };
 
+jest.mock('@/i18n', () => ({
+  ...jest.requireActual<object>('@/i18n'),
+  setLanguage: (...args: unknown[]) => mockSetLanguage(...args),
+}));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   Redirect: ({ href }: { href: string }) => {
@@ -97,7 +104,9 @@ const SAFE_AREA = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 const withSafeArea = (ui: ReactElement) => (
-  <SafeAreaProvider initialMetrics={SAFE_AREA}>{ui}</SafeAreaProvider>
+  <SafeAreaProvider initialMetrics={SAFE_AREA}>
+    <ToastProvider>{ui}</ToastProvider>
+  </SafeAreaProvider>
 );
 const authError = (code: string) => Object.assign(new Error(code), { code });
 
@@ -539,5 +548,34 @@ describe('PhoneStep input length', () => {
     await fireEvent.changeText(screen.getByTestId('phone-input'), '+972 54-123-4567');
     await fireEvent.press(screen.getByTestId('send-code'));
     expect(mockSignIn).toHaveBeenCalledWith(expect.anything(), '+972541234567');
+  });
+});
+
+describe('language on the sign-in screen', () => {
+  it('switches, and opens the screen again after the restart, once', async () => {
+    mockSetLanguage.mockResolvedValue(true);
+    useAuthGate.getState().open('wantlist', jest.fn());
+    const sheet = await render(withSafeArea(<SignInSheet />));
+    await fireEvent.press(screen.getByTestId('sign-in-language-he'));
+    expect(mockSetLanguage).toHaveBeenCalledWith('he');
+    await sheet.unmount();
+    expect(useAuthGate.getState().reason).toBeNull();
+
+    const restarted = await render(<ResumeSignIn />);
+    await act(async () => {});
+    expect(mockPush).toHaveBeenCalledWith('/sign-in');
+    expect(useAuthGate.getState().reason).toBe('wantlist');
+    await restarted.unmount();
+
+    mockPush.mockClear();
+    await render(<ResumeSignIn />);
+    await act(async () => {});
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('is only on the first step, where nothing was typed yet', async () => {
+    await render(withSafeArea(<SignInSheet />));
+    await fireEvent.press(screen.getByTestId('sign-in-phone'));
+    expect(screen.queryByTestId('sign-in-language-he')).toBeNull();
   });
 });

@@ -203,6 +203,7 @@ _As a visitor, I see everything. I sign in with one tap when I want to save some
 
 **The sign-in sheet**
 
+- **Language:** the first step has a button with the other language's name. The app restarts to switch, and the sheet opens again (owner, 2026-12-31).
 - **Methods:** "Continue with Google", "Continue with Facebook", "Continue with Discord" and "Continue with phone". The first three are logos in their own colours with the name below, in one row; phone is a wide button (owner, 2026-12-30). No username and password: a verified phone is needed to trade anyway.
   - Google and Facebook are Firebase Auth providers (Google via the native Google Sign-In SDK; Facebook via browser OAuth).
   - Discord isn't a Firebase provider: the app runs Discord OAuth (PKCE) in the browser, and a Cloud Function exchanges the code, reads the Discord profile and returns a Firebase custom token (uid `discord:<id>`).

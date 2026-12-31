@@ -18,6 +18,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ToastProvider } from '@/components';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
+import { ResumeSignIn } from '@/features/auth/resumeSignIn';
 import { Splash } from '@/features/auth/Splash';
 import { initMonitoring } from '@/features/monitoring/crash';
 import { MonitoringBridge } from '@/features/monitoring/MonitoringBridge';
@@ -67,6 +68,7 @@ function RootNavigator() {
   return (
     <>
       <PushBridge />
+      <ResumeSignIn />
       <MonitoringBridge />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
