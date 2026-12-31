@@ -41,6 +41,7 @@
   },
   "home": {
     "kitchenSink": "Component kitchen sink",
+    "close": "Hide “{{title}}”",
     "seeAll": "All",
     "listGame": "List a game",
     "perfect": {

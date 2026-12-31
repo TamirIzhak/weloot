@@ -41,6 +41,7 @@
   },
   "home": {
     "kitchenSink": "גלריית רכיבים",
+    "close": "הסתרת \"{{title}}\"",
     "seeAll": "הכול",
     "listGame": "פרסום משחק",
     "perfect": {

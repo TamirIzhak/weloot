@@ -33,6 +33,7 @@ import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
 import { GoldLine, Shelf } from './cards';
+import { Closable } from './Closable';
 import { SHELF_SIZE, useHomeListings, useMatchFeed, type FeedKind, type MatchTile } from './feeds';
 import { useHomeConsole } from './homeConsole';
 import { useListingsByIds, useWantedNearYou } from './homeData';
@@ -210,25 +211,29 @@ function QuickMatchCard() {
   const requireAuth = useRequireAuth();
   const isNew = useNews((s) => s.ready && !s.quickMatch);
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => requireAuth('wantlist', () => router.push('/quick-match'))}
-      className="mx-4 active:opacity-80"
-      testID="home-quick-match"
-    >
-      <Card className="flex-row items-center gap-3.5 border-primary p-3.5">
-        <GameIcon name="trade" size={40} />
-        <View className="flex-1">
-          <Text variant="heading" tone="accent">
-            {t('quickMatch.title')}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            {t('quickMatch.cardBody')}
-          </Text>
-        </View>
-        {isNew ? <Dot className="self-start" testID="new-quick-match" /> : null}
-      </Card>
-    </Pressable>
+    <Closable suggestion="quickMatch" title={t('quickMatch.title')}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => requireAuth('wantlist', () => router.push('/quick-match'))}
+        className="active:opacity-80"
+        testID="home-quick-match"
+      >
+        <Card className="flex-row items-center gap-3.5 border-primary p-3.5 pe-11">
+          <View>
+            <GameIcon name="trade" size={40} />
+            {isNew ? <Dot className="absolute -end-1 -top-1" testID="new-quick-match" /> : null}
+          </View>
+          <View className="flex-1">
+            <Text variant="heading" tone="accent">
+              {t('quickMatch.title')}
+            </Text>
+            <Text variant="caption" tone="secondary">
+              {t('quickMatch.cardBody')}
+            </Text>
+          </View>
+        </Card>
+      </Pressable>
+    </Closable>
   );
 }
 
@@ -475,23 +480,29 @@ function NextStep({ uid }: { uid: string }) {
   if (listed && wants.items.length > 0) return null;
   const step = listed
     ? {
+        suggestion: 'want' as const,
         title: t('home.swap.wantTitle'),
         body: t('home.swap.wantBody'),
         label: t('home.wantedStep'),
         go: () => router.push('/search'),
       }
     : {
+        suggestion: 'add' as const,
         title: t('home.swap.addTitle'),
         body: t('home.swap.addBody'),
         label: t('home.listGame'),
         go: () => router.push('/add'),
       };
   return (
-    <Card className="mx-4 gap-3 p-4" testID="home-next-step">
-      <Text variant="heading">{step.title}</Text>
-      <Text tone="secondary">{step.body}</Text>
-      <Button label={step.label} onPress={step.go} testID="home-next-step-go" />
-    </Card>
+    <Closable suggestion={step.suggestion} title={step.title}>
+      <Card className="gap-3 p-4" testID="home-next-step">
+        <Text variant="heading" className="pe-8">
+          {step.title}
+        </Text>
+        <Text tone="secondary">{step.body}</Text>
+        <Button label={step.label} onPress={step.go} testID="home-next-step-go" />
+      </Card>
+    </Closable>
   );
 }
 
@@ -500,22 +511,24 @@ function Join() {
   const { t } = useTranslation();
   const requireAuth = useRequireAuth();
   return (
-    <View className="mx-4 gap-2 rounded-card bg-primary p-4" testID="home-join">
-      <Text variant="heading" className="text-[31px] leading-[33px] text-on-primary">
-        {t('home.join.title')}
-      </Text>
-      <Text className="text-on-primary">{t('home.join.body')}</Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => requireAuth('profile', () => undefined)}
-        className="mt-1 h-[52px] items-center justify-center rounded-button bg-on-primary active:opacity-80"
-        testID="home-join-cta"
-      >
-        <Text variant="subheading" className="text-[25px] leading-[27px]">
-          {t('home.join.cta')}
+    <Closable suggestion="join" title={t('home.join.title')} onGold>
+      <View className="gap-2 rounded-card bg-primary p-4" testID="home-join">
+        <Text variant="heading" className="pe-8 text-[31px] leading-[33px] text-on-primary">
+          {t('home.join.title')}
         </Text>
-      </Pressable>
-    </View>
+        <Text className="text-on-primary">{t('home.join.body')}</Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => requireAuth('profile', () => undefined)}
+          className="mt-1 h-[52px] items-center justify-center rounded-button bg-on-primary active:opacity-80"
+          testID="home-join-cta"
+        >
+          <Text variant="subheading" className="text-[25px] leading-[27px]">
+            {t('home.join.cta')}
+          </Text>
+        </Pressable>
+      </View>
+    </Closable>
   );
 }
 

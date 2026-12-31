@@ -9,6 +9,7 @@ import { HomeScreen, type HomeHandle } from '@/features/home/HomeScreen';
 import { useHomeConsole } from '@/features/home/homeConsole';
 import { useListingsByIds } from '@/features/home/homeData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
+import { CLOSED_MS, useSuggestions } from '@/features/home/suggestions';
 import { useNews } from '@/features/news/news';
 import type { Conversation } from '@/features/offers/offersApi';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
@@ -166,6 +167,7 @@ beforeEach(() => {
   mockMine = [];
   mockWants = [];
   useHomeConsole.setState({ platform: null });
+  useSuggestions.setState({ ready: true, closed: {} });
   mockUpdateDoc.mockResolvedValue(undefined);
   useBrowsingLocation.setState({ location: null });
   mockSearch.mockResolvedValue({ results: [{ hits: [RECORD], nbHits: 1, nbPages: 1 }] });
@@ -504,6 +506,31 @@ describe('Home feed', () => {
     await renderHome();
     await settle();
     expect(screen.queryByTestId('home-next-step')).toBeNull();
+  });
+
+  it('closes its suggestions one by one, for a month', async () => {
+    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
+    const first = await renderHome();
+    await settle();
+    await fireEvent.press(screen.getByTestId('close-quickMatch'));
+    expect(screen.queryByTestId('home-quick-match')).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('close-add'));
+    expect(screen.queryByTestId('home-next-step')).toBeNull();
+    await first.unmount();
+
+    // Closing "list a game" doesn't close what comes after it.
+    mockMine = [{ status: 'active' }];
+    await renderHome();
+    await settle();
+    expect(screen.getByTestId('home-next-step')).toBeTruthy();
+    expect(screen.queryByTestId('home-quick-match')).toBeNull();
+    expect(useSuggestions.getState().close('want')).toBeUndefined();
+
+    const { merge } = useSuggestions.persist.getOptions();
+    const closed = { add: Date.now() - CLOSED_MS - 1, quickMatch: Date.now() - 1000 };
+    const read = merge?.({ closed }, useSuggestions.getState());
+    expect(Object.keys(read?.closed ?? {})).toEqual(['quickMatch']);
   });
 
   it('says what waits for the user, only when something does', async () => {
