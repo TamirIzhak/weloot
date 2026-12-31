@@ -21,12 +21,14 @@ import { shareDomain, shareWantlist } from '@/features/share/share';
 import { formatNumber, currentLanguage, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import { CopiesLine } from './CopiesLine';
 import { useCovers } from './useCovers';
-import { WantChest } from './WantChest';
+import { useWantedCopies } from './useWantedCopies';
+import { WantButton } from './WantButton';
 import { removeWant, setExactConsole, useWantlist } from './wantlistApi';
 
 /**
- * Profile → Want list (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
+ * Profile → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
  * (#49) work from this list. Games are added from search results and game pages.
  */
 export function WantlistScreen({ uid }: { uid: string }) {
@@ -37,6 +39,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
   const covers = useCovers(
     state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
   );
+  const { near, copies } = useWantedCopies(state.status === 'ready' ? state.items : []);
 
   if (state.status === 'loading') return <ActivityIndicator color={colors.primary} />;
   if (state.status === 'error') return <ErrorState title={t('wantlist.loadFailed')} />;
@@ -103,8 +106,11 @@ export function WantlistScreen({ uid }: { uid: string }) {
                 ) : (
                   <Chip label={t('wantlist.anyConsole')} />
                 )}
+                {copies ? (
+                  <CopiesLine want={item} copies={copies.get(item.id)} near={near} />
+                ) : null}
               </View>
-              <WantChest
+              <WantButton
                 wanted
                 title={item.gameTitle}
                 onPress={() =>

@@ -379,7 +379,7 @@ describe('Home feed', () => {
     mockSearch.mockResolvedValue({
       results: [{ hits: [hit('a'), hit('b', { igdbGameId: 197 })], nbHits: 2, nbPages: 1 }],
     });
-    await renderHome(<CopiesScreen igdbGameId={197} platform="switch" />);
+    await renderHome(<CopiesScreen igdbGameId={197} platform="switch" withOlder={false} />);
     await settle();
     expect(mockSearch.mock.calls[0]?.[0].requests[0]).toMatchObject({
       filters: 'platform:switch AND igdbGameId:197',
@@ -486,7 +486,7 @@ describe('Home feed', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'w1' } });
   });
 
-  it('offers the next step to a swap: list a game, then fill the stash', async () => {
+  it('offers the next step to a swap: list a game, then fill the Wanted list', async () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
     const first = await renderHome();
     await settle();

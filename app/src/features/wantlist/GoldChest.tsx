@@ -3,7 +3,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 
 import { colors } from '@/theme/tokens';
 
-import { lidFromFront } from './ChestOpening';
+import { lidFromFront } from './lid';
 
 const LID = require('../../../assets/images/chest-lid.png') as number;
 const BODY = require('../../../assets/images/chest-body.png') as number;

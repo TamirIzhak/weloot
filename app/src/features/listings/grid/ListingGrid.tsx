@@ -121,7 +121,7 @@ export function ListingGrid({
 }: {
   items: ListingTileData[];
   onPressItem?: (item: ListingTileData) => void;
-  /** A control on each tile (e.g. the stash chest). */
+  /** A control on each tile (e.g. the Wanted sign). */
   renderAccessory?: (item: ListingTileData) => ReactNode;
   /** E.g. `useHideOnScroll()` (the list is an `Animated.FlatList`). */
   onScroll?: ComponentProps<typeof Animated.FlatList>['onScroll'];

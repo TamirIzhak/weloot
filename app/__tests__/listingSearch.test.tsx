@@ -312,7 +312,7 @@ describe('Search tab', () => {
     mockWanted = new Set(['119133_ps5']);
     await render(<ListingSearchScreen />);
     await type('elden');
-    expect(screen.getByLabelText('Take Elden Ring out of my stash')).toBeTruthy();
+    expect(screen.getByLabelText('Remove Elden Ring from Wanted')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-l1'));
     expect(mockToggleWant).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));
@@ -738,7 +738,7 @@ describe('Search tab', () => {
       expect(
         screen.getByText(/^No one has .*Zelda: Tears of the Kingdom.* listed yet$/),
       ).toBeTruthy();
-      expect(screen.getByText('Add to my stash')).toBeTruthy();
+      expect(screen.getByText('Add to Wanted')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('empty-notify'));
       expect(mockNotifyToggle).toHaveBeenCalledWith({
         igdbGameId: 119388,

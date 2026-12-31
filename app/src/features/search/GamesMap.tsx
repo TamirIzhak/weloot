@@ -5,7 +5,7 @@ import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 
 import { ListingTile, type ListingTileData } from '@/features/listings/grid/ListingTile';
 import { ChestLoader } from '@/features/wantlist/ChestLoader';
-import { useChest } from '@/features/wantlist/useChest';
+import { useWantButton } from '@/features/wantlist/useWantButton';
 
 import { CoverMarker, FAN_MAX } from './CoverMarker';
 import { cellSize, groupByPlace, inView, type MapRegion } from './mapPoints';
@@ -43,7 +43,7 @@ export function GamesMap({
   testID: string;
 }) {
   const { t } = useTranslation();
-  const chest = useChest();
+  const wantButton = useWantButton();
   const [memory, setMemory] = useState(start);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -136,7 +136,7 @@ export function GamesMap({
                 density={2}
                 width={TILE_WIDTH}
                 onPress={onPressItem}
-                accessory={chest(tile)}
+                accessory={wantButton(tile)}
               />
             ))}
           </ScrollView>

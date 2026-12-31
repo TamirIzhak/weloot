@@ -31,7 +31,7 @@ import { shareListing } from '@/features/share/share';
 import { MAP_AVAILABLE } from '@/features/search/mapStyle';
 import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { WantChest } from '@/features/wantlist/WantChest';
+import { WantButton } from '@/features/wantlist/WantButton';
 import {
   currentLanguage,
   formatDate,
@@ -131,11 +131,10 @@ function ListingDetail({ listing }: { listing: Listing }) {
                 {listing.gameTitle}
               </Text>
               {own ? null : (
-                <WantChest
+                <WantButton
                   labelled
                   wanted={wanted}
                   title={listing.gameTitle}
-                  coverImageId={listing.coverImageId}
                   onPress={() =>
                     want.toggle({
                       igdbGameId: listing.igdbGameId,

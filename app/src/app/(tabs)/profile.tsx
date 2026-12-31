@@ -104,7 +104,7 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
             testID="my-listings"
           />
           <SettingsRow
-            icon="chest"
+            icon="wanted"
             label={t('profile.games.wantlist')}
             onPress={() =>
               router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } })
@@ -112,7 +112,7 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
             testID="my-wantlist"
           />
           <SettingsRow
-            icon="library-outline"
+            icon="chest"
             label={t('profile.games.library')}
             onPress={() =>
               router.push({ pathname: '/me/[section]', params: { section: 'library' } })

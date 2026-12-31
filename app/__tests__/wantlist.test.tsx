@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { MAX_WANTLIST_ITEMS } from '@weloot/shared';
 
 import { ToastProvider } from '@/components';
+import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
 
@@ -16,6 +17,7 @@ const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
 const mockRequireAuth = jest.fn();
 const mockRegisterForPush = jest.fn();
+const mockSearch = jest.fn();
 let mockDocs: { id: string; data: Record<string, unknown> }[] = [];
 let mockCurrentUid: string | undefined = 'me';
 let mockAuthState: unknown = { status: 'signedIn', user: { uid: 'me' } };
@@ -53,6 +55,13 @@ jest.mock('@/features/auth/authGate', () => ({
 jest.mock('@/features/notifications/push', () => ({
   registerForPush: (ask: boolean) => mockRegisterForPush(ask),
 }));
+jest.mock('@/features/search/useViewer', () => ({
+  useViewer: () => ({ uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false }),
+}));
+jest.mock('@/features/search/useListingSearch', () => ({
+  SORTED_RESULTS: 1000,
+  useListingSearch: (params: unknown) => mockSearch(params),
+}));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 
 const at = (ms: number) => ({ toMillis: () => ms });
@@ -79,6 +88,8 @@ const renderScreen = (ui: ReactElement) => render(<Providers>{ui}</Providers>);
 beforeEach(() => {
   jest.clearAllMocks();
   mockDocs = [ELDEN, ZELDA];
+  mockSearch.mockReturnValue({ status: 'loading' });
+  useBrowsingLocation.setState({ location: null });
   mockCurrentUid = 'me';
   mockAuthState = { status: 'signedIn', user: { uid: 'me' } };
   // A signed-in user goes straight through the gate.
@@ -191,6 +202,58 @@ describe('WantlistScreen', () => {
     expect(mockGetDoc).toHaveBeenCalledTimes(2);
   });
 
+  const copy = (objectID: string, game: number, platform: string, more: object = {}) => ({
+    objectID,
+    igdbGameId: game,
+    platform,
+    isForSale: false,
+    ...more,
+  });
+  const listed = (...hits: object[]) => mockSearch.mockReturnValue({ status: 'ready', hits });
+
+  it('says how many copies are nearby and from what price, in one search, and opens them', async () => {
+    useBrowsingLocation.setState({
+      location: { source: 'city', lat: 32.08, lng: 34.78, cityId: '5000' },
+    });
+    listed(
+      copy('a', 119133, 'ps5'),
+      copy('b', 119133, 'ps4', { playsOn: ['ps5'], isForSale: true, askingPriceAgorot: 8000 }),
+      copy('c', 119133, 'ps5', { isForSale: true, askingPriceAgorot: 9000 }),
+      copy('d', 119133, 'xbox_one'),
+    );
+    await renderScreen(<WantlistScreen uid="me" />);
+    expect(mockSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        filters: { gameIds: [119133, 119388], excludeUserIds: ['me'] },
+        area: { lat: 32.08, lng: 34.78, radiusKm: 25 },
+      }),
+    );
+    expect(screen.getByTestId('want-copies-119133_ps5')).toHaveTextContent(
+      /3 copies near you, from .*₪80/,
+    );
+    expect(screen.getByTestId('want-none-119388_any')).toHaveTextContent(/None near you now/);
+    await fireEvent.press(screen.getByTestId('want-copies-119133_ps5'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/copies/[id]',
+      params: { id: 119133, title: 'Elden Ring', platform: 'ps5', older: '1' },
+    });
+  });
+
+  it('opens the only copy itself, and counts just the console asked for when only it will do', async () => {
+    mockDocs = [{ ...ELDEN, data: { ...ELDEN.data, exactConsole: true } }, ZELDA];
+    listed(copy('b', 119133, 'ps4', { playsOn: ['ps5'] }), copy('z', 119388, 'switch2'));
+    await renderScreen(<WantlistScreen uid="me" />);
+    expect(screen.getByTestId('want-none-119133_ps5')).toHaveTextContent(/None right now/);
+    expect(screen.getByTestId('want-copies-119388_any')).toHaveTextContent(/1 copy, for swap/);
+    await fireEvent.press(screen.getByTestId('want-copies-119388_any'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'z' } });
+  });
+
+  it('says nothing about copies until it knows', async () => {
+    await renderScreen(<WantlistScreen uid="me" />);
+    expect(screen.queryByTestId(/^want-(none|copies)-/)).toBeNull();
+  });
+
   it('lists the games with their console, and removes one after asking', async () => {
     await renderScreen(<WantlistScreen uid="me" />);
     expect(screen.getByText('Elden Ring')).toBeTruthy();
@@ -198,7 +261,7 @@ describe('WantlistScreen', () => {
     expect(screen.getByText('Any console')).toBeTruthy();
     expect(screen.getByText(`2 of ${MAX_WANTLIST_ITEMS} games`)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-119133_ps5'));
-    expect(screen.getByText(/Remove .*Elden Ring.* from your stash\?/)).toBeTruthy();
+    expect(screen.getByText(/Remove .*Elden Ring.* from Wanted\?/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('sheet-cancel'));
     expect(screen.queryByTestId('sheet')).toBeNull();
     expect(mockDeleteDoc).not.toHaveBeenCalled();

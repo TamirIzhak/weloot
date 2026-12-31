@@ -1,86 +1,28 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
-import Animated, {
-  Easing,
-  interpolate,
-  useAnimatedStyle,
-  useDerivedValue,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withTiming,
-} from 'react-native-reanimated';
+import { Pressable } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
 
-import { Text } from '@/components';
-import { CHEST_OPENING_MS, lidOpen, slam } from '@/features/wantlist/ChestOpening';
 import { GoldChest } from '@/features/wantlist/GoldChest';
-import { useWantlist } from '@/features/wantlist/wantlistApi';
-import { currentLanguage, formatNumber } from '@/i18n';
 
 const SIZE = 52;
-/** After the game's own small chest has closed on it. */
-const WAIT_MS = 450;
 
-/** The stash in Home's corner: how many games are in it. Its lid swings open and slams shut when one goes in. */
-export function StashButton({ uid }: { uid: string }) {
+/** The chest in Home's corner: opens the stash, with Wanted in the tab next to it. */
+export function StashButton() {
   const { t } = useTranslation();
   const router = useRouter();
-  const calm = useReducedMotion();
-  const wants = useWantlist(uid);
-  const count = wants.status === 'ready' ? wants.items.length : null;
-  const [seen, setSeen] = useState<number | null>(null);
-  const [openings, setOpenings] = useState(0);
-  if (count !== null && count !== seen) {
-    setSeen(count);
-    if (seen !== null && count > seen) setOpenings(openings + 1);
-  }
-
-  const progress = useSharedValue(1);
-  useEffect(() => {
-    if (openings === 0 || calm) return;
-    progress.set(0);
-    progress.set(
-      withDelay(WAIT_MS, withTiming(1, { duration: CHEST_OPENING_MS, easing: Easing.linear })),
-    );
-  }, [openings, calm, progress]);
-  const lid = useDerivedValue(() => lidOpen(progress.get()));
-  const chest = useAnimatedStyle(() => ({ transform: slam(progress.get()) }));
-  const number = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(progress.get(), [0.6, 0.75, 1], [1, 1.5, 1], 'clamp') }],
-  }));
-
-  const image = { position: 'absolute', width: SIZE, height: SIZE } as const;
+  const shut = useSharedValue(0);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={t('home.stashLabel', {
-        total: formatNumber(count ?? 0, currentLanguage()),
-      })}
-      onPress={() => router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } })}
+      accessibilityLabel={t('profile.games.library')}
+      onPress={() => router.push({ pathname: '/me/[section]', params: { section: 'library' } })}
       hitSlop={6}
-      // The number stays on the right in both languages: the chest's lock and lid stay in view.
-      style={{ width: SIZE, height: SIZE, direction: 'ltr' }}
+      style={{ width: SIZE, height: SIZE }}
       className="active:opacity-80"
-      testID="home-wantlist"
+      testID="home-stash"
     >
-      <Animated.View style={[image, { transformOrigin: '50% 86%' }, chest]}>
-        <GoldChest size={SIZE} open={lid} />
-      </Animated.View>
-      {count ? (
-        <Animated.View style={[{ position: 'absolute', bottom: 0, right: -4 }, number]}>
-          <View className="h-[18px] min-w-[18px] items-center justify-center rounded-chip bg-text-primary px-[3px]">
-            <Text
-              variant="subheading"
-              className="text-[17px] leading-[18px] text-on-primary"
-              testID="stash-count"
-            >
-              {formatNumber(count, currentLanguage())}
-            </Text>
-          </View>
-        </Animated.View>
-      ) : null}
+      <GoldChest size={SIZE} open={shut} />
     </Pressable>
   );
 }

@@ -14,7 +14,7 @@ import { usePull, type Pull } from '@/features/refresh/usePull';
 import { toTile } from '@/features/search/searchFilters';
 import { distanceBand, LISTINGS_PER_PAGE } from '@/features/search/useListingSearch';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { WantChest } from '@/features/wantlist/WantChest';
+import { WantButton } from '@/features/wantlist/WantButton';
 import { currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -73,10 +73,9 @@ function Grid({
         items={items}
         onPressItem={(item) => router.push({ pathname: '/listings/[id]', params: { id: item.id } })}
         renderAccessory={(item) => (
-          <WantChest
+          <WantButton
             wanted={want.isWanted(item.igdbGameId, item.platform)}
             title={item.gameTitle}
-            coverImageId={item.coverImageId}
             onPress={() =>
               want.toggle({
                 igdbGameId: item.igdbGameId,
@@ -96,15 +95,17 @@ function Grid({
   );
 }
 
-/** Every copy of a game, from its card on Home. */
+/** Every copy of a game, from its card on Home or from Wanted. */
 export function CopiesScreen({
   igdbGameId,
   platform,
+  withOlder,
 }: {
   igdbGameId: number;
-  platform: PlatformKey;
+  platform: PlatformKey | undefined;
+  withOlder: boolean;
 }) {
-  return <SearchFeed {...useCopies(igdbGameId, platform)} platform={undefined} />;
+  return <SearchFeed {...useCopies(igdbGameId, platform, withOlder)} platform={undefined} />;
 }
 
 function MatchList({ kind }: { kind: MatchFeed }) {

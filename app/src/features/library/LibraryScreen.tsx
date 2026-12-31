@@ -22,7 +22,7 @@ import { colors } from '@/theme/tokens';
 
 import { removeOwned, useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
 
-/** Profile → My library (#181): the games the user has. Only they see it; one tap offers a game for swap. */
+/** Profile → My stash (#181): the games the user has. Only they see it; one tap offers a game for swap. */
 export function LibraryScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();

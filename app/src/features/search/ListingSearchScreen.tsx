@@ -30,7 +30,7 @@ import { LocationChip } from '@/features/location/LocationChip';
 import { useDeal } from '@/features/refresh/useDeal';
 import { usePull } from '@/features/refresh/usePull';
 import { ChestLoader } from '@/features/wantlist/ChestLoader';
-import { useChest } from '@/features/wantlist/useChest';
+import { useWantButton } from '@/features/wantlist/useWantButton';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
@@ -289,7 +289,7 @@ function Results({
   const router = useRouter();
   const language = currentLanguage();
   const bottomInset = useTabBarInset();
-  const chest = useChest();
+  const wantButton = useWantButton();
   const { deal, next } = useDeal();
   const found = state.status === 'ready' ? state.hits : NO_HITS;
   // Looking around, a pull shuffles games that are equally near. What was typed or sorted keeps its order.
@@ -421,7 +421,7 @@ function Results({
             body: t(area ? 'search.others.bodyNear' : 'search.others.body'),
           }}
           onPressItem={open}
-          renderAccessory={chest}
+          renderAccessory={wantButton}
           onScroll={onScroll}
           pull={pull}
           onEndReached={reachedEnd}

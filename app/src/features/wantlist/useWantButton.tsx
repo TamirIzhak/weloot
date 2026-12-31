@@ -1,16 +1,15 @@
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 
 import { useWantToggle } from './useWantToggle';
-import { WantChest } from './WantChest';
+import { WantButton } from './WantButton';
 
-/** The stash chest for a listing's card: puts its game in the stash, or takes it out. */
-export function useChest() {
+/** The Wanted sign for a listing's card: puts its game on the list, or takes it off. */
+export function useWantButton() {
   const want = useWantToggle();
-  const chest = (item: ListingTileData) => (
-    <WantChest
+  const button = (item: ListingTileData) => (
+    <WantButton
       wanted={want.isWanted(item.igdbGameId, item.platform)}
       title={item.gameTitle}
-      coverImageId={item.coverImageId}
       onPress={() =>
         want.toggle({
           igdbGameId: item.igdbGameId,
@@ -21,5 +20,5 @@ export function useChest() {
       testID={`want-${item.id}`}
     />
   );
-  return chest;
+  return button;
 }

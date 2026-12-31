@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -11,10 +11,6 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useFocusEffect: () => undefined,
-}));
-let mockWants: unknown[] = [];
-jest.mock('@/features/wantlist/wantlistApi', () => ({
-  useWantlist: () => ({ status: 'ready', items: mockWants }),
 }));
 
 jest.mock('@react-native-firebase/firestore', () => ({
@@ -62,26 +58,15 @@ describe('Home tab', () => {
   it('opens the stash from the chest, for signed-in users only', async () => {
     mockUid = undefined;
     const guest = await renderHome();
-    expect(screen.queryByTestId('home-wantlist')).toBeNull();
+    expect(screen.queryByTestId('home-stash')).toBeNull();
     await guest.unmount();
     mockUid = 'me';
     await renderHome();
-    await fireEvent.press(screen.getByTestId('home-wantlist'));
+    await fireEvent.press(screen.getByTestId('home-stash'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/me/[section]',
-      params: { section: 'wantlist' },
+      params: { section: 'library' },
     });
-    mockUid = undefined;
-  });
-
-  it('shows how many games are in the stash, and nothing for an empty one', async () => {
-    mockUid = 'me';
-    mockWants = [];
-    const page = await renderHome();
-    expect(screen.queryByTestId('stash-count')).toBeNull();
-    mockWants = [{}, {}, {}];
-    await act(async () => page.rerender(wrap(<Home />)));
-    expect(screen.getByTestId('stash-count')).toHaveTextContent('3');
     mockUid = undefined;
   });
 

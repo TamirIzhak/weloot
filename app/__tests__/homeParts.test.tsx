@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import { NameStage, type LongName } from '@/features/home/nameStage';
-import { CHEST_OPENING_MS, lidFromFront, lidOpen } from '@/features/wantlist/ChestOpening';
-import { WantChest } from '@/features/wantlist/WantChest';
+import { lidFromFront } from '@/features/wantlist/lid';
+import { WantButton } from '@/features/wantlist/WantButton';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -58,13 +58,6 @@ describe('NameStage', () => {
   });
 });
 
-describe('lidOpen', () => {
-  it('opens wide, slams shut and stays shut', () => {
-    expect(lidOpen(0.4)).toBe(1);
-    expect([0, 0.6, 0.72, 1].map(lidOpen)).toEqual([0, 0, 0, 0]);
-  });
-});
-
 describe('lidFromFront', () => {
   it('is shut flat on the box, and stands behind it when open', () => {
     expect(lidFromFront(0)).toEqual({ inside: 0, front: 1 });
@@ -74,29 +67,18 @@ describe('lidFromFront', () => {
   });
 });
 
-describe('WantChest', () => {
-  function Chest({ initially }: { initially: boolean }) {
+describe('WantButton', () => {
+  function Sign({ initially }: { initially: boolean }) {
     const [wanted, setWanted] = useState(initially);
-    return <WantChest wanted={wanted} title="Zelda" onPress={() => setWanted(!wanted)} />;
+    return <WantButton wanted={wanted} title="Zelda" onPress={() => setWanted(!wanted)} />;
   }
 
-  it('opens once when a game goes in, and asks before one comes out', async () => {
-    await render(<Chest initially={false} />);
-    await fireEvent.press(screen.getByRole('button'));
-    expect(screen.getByTestId('chest-opening', { includeHiddenElements: true })).toBeTruthy();
-    await act(async () => {
-      jest.advanceTimersByTime(CHEST_OPENING_MS + 10);
-    });
-    expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
-    await fireEvent.press(screen.getByRole('button'));
-    expect(screen.getByRole('button', { name: /Take Zelda out of/ })).toBeTruthy();
+  it('adds at once, and asks before it removes', async () => {
+    await render(<Sign initially={false} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Zelda to Wanted' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Zelda from Wanted' }));
+    expect(screen.getByRole('button', { name: 'Remove Zelda from Wanted' })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));
-    expect(screen.getByRole('button', { name: /Put Zelda in/ })).toBeTruthy();
-    expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
-  });
-
-  it('stays still for a game that was already in', async () => {
-    await render(<Chest initially />);
-    expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Add Zelda to Wanted' })).toBeTruthy();
   });
 });
