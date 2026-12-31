@@ -5,14 +5,13 @@ import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/fire
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectDeleted, onObjectFinalized } from 'firebase-functions/v2/storage';
 import { getMessaging } from 'firebase-admin/messaging';
-import { getStorage } from 'firebase-admin/storage';
 import { algoliasearch } from 'algoliasearch';
 
 import { FIREBASE_REGION } from '@weloot/shared';
 
 import { firestoreAccountStore, handleDeleteAccount } from './account/deleteAccount';
 import { alertOnListingWrite, type Notifier } from './alerts/alerts';
-import { adminAuth, adminDb } from './admin';
+import { adminAuth, adminBucket, adminDb } from './admin';
 import { handleConfirmBarcode, handleLookupBarcode, noUpcProvider } from './barcodes/barcodes';
 import { handleDiscordSignIn } from './auth/discordSignIn';
 import {
@@ -108,9 +107,9 @@ export const deleteAccount = onCall(appCheck, (request) =>
       // First: it needs the listings still reserved, to give the other person's games back.
       leaveConversations(adminDb()),
       removeListingsOf(adminDb()),
-      deletePhotosOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
-      deleteChatPhotosOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
-      deleteFeedbackOf(adminDb(), (prefix) => getStorage().bucket().deleteFiles({ prefix })),
+      deletePhotosOf(adminDb(), (prefix) => adminBucket().deleteFiles({ prefix })),
+      deleteChatPhotosOf(adminDb(), (prefix) => adminBucket().deleteFiles({ prefix })),
+      deleteFeedbackOf(adminDb(), (prefix) => adminBucket().deleteFiles({ prefix })),
     ],
   }),
 );
@@ -270,7 +269,7 @@ export const sendMessage = onCall(appCheck, async (request) => {
   return handleSendMessage(request.auth, request.data, {
     db: adminDb(),
     fileSize: async (path) => {
-      const file = getStorage().bucket().file(path);
+      const file = adminBucket().file(path);
       const [exists] = await file.exists();
       return exists ? Number((await file.getMetadata())[0].size ?? 0) : null;
     },
@@ -382,7 +381,7 @@ export const publishListing = onCall(appCheck, (request) =>
 const photoDeps = (): PhotoDeps => ({
   db: adminDb(),
   listFiles: async (prefix) => {
-    const [files] = await getStorage().bucket().getFiles({ prefix });
+    const [files] = await adminBucket().getFiles({ prefix });
     return files.map((file) => file.name);
   },
 });
@@ -407,7 +406,7 @@ export const submitReport = onCall(appCheck, (request) =>
 export const sendFeedback = onCall(appCheck, (request) =>
   handleSendFeedback(request.auth, request.data, {
     db: adminDb(),
-    fileExists: async (path) => (await getStorage().bucket().file(path).exists())[0],
+    fileExists: async (path) => (await adminBucket().file(path).exists())[0],
   }),
 );
 
