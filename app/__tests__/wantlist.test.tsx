@@ -267,6 +267,8 @@ describe('WantlistScreen', () => {
     await fireEvent.press(screen.getByTestId('pick'));
     await fireEvent.press(screen.getByTestId('want-new-on-any'));
     expect(mockSetDoc).toHaveBeenCalledWith('wantlist/me/items/1942_any', expect.anything());
+    // The chest opens on the message that says so.
+    expect(await screen.findByTestId('stash-drop', { includeHiddenElements: true })).toBeTruthy();
 
     mockSetDoc.mockClear();
     mockPicked = { objectID: '119133', title: 'Elden Ring', platforms: ['ps5'] };

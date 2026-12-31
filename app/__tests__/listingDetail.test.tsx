@@ -294,6 +294,7 @@ describe('ListingDetailScreen', () => {
       igdbGameId: 119133,
       platform: 'ps5',
       gameTitle: 'Elden Ring',
+      coverImageId: 'co4jni',
     });
     mockWanted = new Set(['119133_ps5']);
     await renderScreen(<ListingDetailScreen listingId="l1" />);

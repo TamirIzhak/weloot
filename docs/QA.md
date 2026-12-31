@@ -167,7 +167,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] My library: "Offer it" opens the listing form filled in; once listed the game shows once, as "Listed: …". "Remove" asks first.
 
 ## Wanted, the want list (#20)
-- [ ] Search results: a Wanted poster on each tile; tap → a chest opens in its place, the cover drops in, it shuts gold with sparks and becomes a filled poster; tap again → asks before removing.
+- [ ] Search results: a Wanted poster in the corner of each tile; tap → it's stamped gold and stays a poster; at the bottom the gold chest opens on "Added to Wanted", the cover drops in and it shuts with sparks. Tap again → asks before removing.
 - [ ] As a guest, the poster opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
 - [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
 - [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
@@ -216,7 +216,7 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
 - [ ] With a mutual match: "The best swap for you" shows your game and theirs; the button opens the offer with both filled in. Other matches are under "For you". No listing shows twice, and never your own.
 - [ ] Receive an offer: a gold line appears and opens the chat; it goes once you answer.
-- [ ] Tap a Wanted poster on a card: the chest opens and shuts on the cover, then Home's big chest opens and shuts too. Tap again: asks, then it's an outline again.
+- [ ] Home's rows: the poster stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
 - [ ] Phone's "Remove animations" on: neither the chest nor the names move.
 - [ ] "Wanted near you" appears only with a location and real counts.
