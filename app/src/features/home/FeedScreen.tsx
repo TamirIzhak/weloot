@@ -82,6 +82,7 @@ function Grid({
                 igdbGameId: item.igdbGameId,
                 platform: item.platform,
                 gameTitle: item.gameTitle,
+                coverImageId: item.coverImageId,
               })
             }
           />

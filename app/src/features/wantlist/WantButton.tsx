@@ -1,12 +1,30 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { ActionSheet, cn, Text, WantedIcon } from '@/components';
 import { isolate } from '@/i18n';
 
-import { ChestOpening } from './ChestOpening';
+const STAMP_MS = 260;
+
+/** The poster is stamped: it lands a little larger, and settles. */
+function Stamped({ onDone, children }: { onDone: () => void; children: ReactNode }) {
+  const scale = useSharedValue(1.6);
+  useEffect(() => {
+    scale.set(withTiming(1, { duration: STAMP_MS, easing: Easing.out(Easing.back(2)) }));
+    const timer = setTimeout(onDone, STAMP_MS);
+    return () => clearTimeout(timer);
+  }, [scale, onDone]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
 
 /** Puts a game on the Wanted list (PRD W3) or takes it off, after asking: an outlined poster, or a filled one. A chest opens in its place for a moment as the game goes in. */
 export function WantButton({
@@ -64,7 +82,9 @@ export function WantButton({
         testID={testID}
       >
         {opening && wanted ? (
-          <ChestOpening size={size} coverImageId={coverImageId} onDone={done} />
+          <Stamped onDone={done}>
+            <WantedIcon filled size={size} />
+          </Stamped>
         ) : (
           <WantedIcon filled={wanted} size={size} />
         )}

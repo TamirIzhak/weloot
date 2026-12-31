@@ -129,6 +129,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
             igdbGameId: item.igdbGameId,
             platform: item.platform,
             gameTitle: item.gameTitle,
+            coverImageId: item.coverImageId,
           })
         }
         testID={`want-${item.id}`}

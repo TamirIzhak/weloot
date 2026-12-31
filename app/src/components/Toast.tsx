@@ -16,7 +16,7 @@ import { cn } from './cn';
 import { Text } from './Text';
 
 export type ToastTone = 'info' | 'success' | 'error';
-type ToastMessage = { id: number; text: string; tone: ToastTone };
+type ToastMessage = { id: number; text: string; tone: ToastTone; picture?: ReactNode };
 
 const TONE: Record<ToastTone, string> = {
   info: 'border-border',
@@ -26,7 +26,10 @@ const TONE: Record<ToastTone, string> = {
 
 const DEFAULT_DURATION_MS = 3000;
 
-type ToastApi = { show: (text: string, tone?: ToastTone, durationMs?: number) => void };
+type ToastApi = {
+  /** `picture` stands on the message's top edge. */
+  show: (text: string, tone?: ToastTone, durationMs?: number, picture?: ReactNode) => void;
+};
 
 const ToastContext = createContext<ToastApi | null>(null);
 
@@ -38,10 +41,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
 
   const show = useCallback<ToastApi['show']>(
-    (text, tone = 'info', durationMs = DEFAULT_DURATION_MS) => {
+    (text, tone = 'info', durationMs = DEFAULT_DURATION_MS, picture) => {
       if (timer.current) clearTimeout(timer.current);
       nextId.current += 1;
-      setToast({ id: nextId.current, text, tone });
+      setToast({ id: nextId.current, text, tone, picture });
       timer.current = setTimeout(() => setToast(null), durationMs);
     },
     [],
@@ -72,12 +75,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             accessibilityLiveRegion="polite"
             accessibilityRole="alert"
             testID="toast"
-            className={cn(
-              'max-w-md rounded-button border bg-surface-raised px-4 py-3',
-              TONE[toast.tone],
-            )}
           >
-            <Text variant="label">{toast.text}</Text>
+            {toast.picture ? (
+              <View className="z-10 -mb-3 items-center">{toast.picture}</View>
+            ) : null}
+            <View
+              className={cn(
+                'max-w-md rounded-button border bg-surface-raised px-4 py-3',
+                TONE[toast.tone],
+              )}
+            >
+              <Text variant="label">{toast.text}</Text>
+            </View>
           </Animated.View>
         ) : null}
       </View>

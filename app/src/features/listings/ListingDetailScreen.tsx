@@ -141,6 +141,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
                       igdbGameId: listing.igdbGameId,
                       platform: listing.platform,
                       gameTitle: listing.gameTitle,
+                      coverImageId: listing.coverImageId,
                     })
                   }
                   testID="listing-want"
