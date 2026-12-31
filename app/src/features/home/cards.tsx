@@ -25,8 +25,8 @@ export const MIN_COVERS = 3;
 type CardProps = {
   item: ListingTileData;
   onPress: (item: ListingTileData) => void;
-  /** The stash chest. */
-  chest: ReactNode;
+  /** The Wanted sign. */
+  wantButton: ReactNode;
 };
 
 const NoPicture = ({ item, size }: { item: ListingTileData; size: number }) => (
@@ -49,7 +49,7 @@ function Price({ item }: { item: ListingTileData }) {
 }
 
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
-export function CoverCard({ item, onPress, chest }: CardProps) {
+export function CoverCard({ item, onPress, wantButton }: CardProps) {
   const { t } = useTranslation();
   const { all, distance, worksOn, copies } = useListingLabels(item);
   return (
@@ -69,7 +69,7 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
           <CardPictures
             item={item}
             width={COVER_WIDTH}
-            // The stash chest is on the other side.
+            // The Wanted sign is on the other side.
             dots="end"
             empty={<NoPicture item={item} size={44} />}
           />
@@ -115,7 +115,7 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
       </Pressable>
       {/* At the cover's foot: its top is where games put their name. */}
       <View className="absolute start-1.5" style={{ top: COVER_HEIGHT - 42 }}>
-        {chest}
+        {wantButton}
       </View>
     </View>
   );
@@ -131,7 +131,7 @@ const facts = (parts: readonly (string | undefined)[]) =>
     .map((part) => `${I18nManager.isRTL ? '\u200F' : ''}${part}`)
     .join(' · ');
 
-function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
+function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean }) {
   const { t } = useTranslation();
   const { all, distance, wantsYours, worksOn, copies } = useListingLabels(item);
   return (
@@ -172,7 +172,7 @@ function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
         </View>
         <Price item={item} />
       </Pressable>
-      {chest}
+      {wantButton}
     </View>
   );
 }
@@ -213,7 +213,7 @@ export function Shelf({
   layout = 'covers',
   onSeeAll,
   onPressItem,
-  renderChest,
+  renderWantButton,
   onMove,
   onStill,
   testID,
@@ -225,7 +225,7 @@ export function Shelf({
   layout?: 'covers' | 'list';
   onSeeAll?: (() => void) | undefined;
   onPressItem: (item: ListingTileData) => void;
-  renderChest: (item: ListingTileData) => ReactNode;
+  renderWantButton: (item: ListingTileData) => ReactNode;
   /** The row starts and stops moving. */
   onMove?: () => void;
   onStill?: () => void;
@@ -250,7 +250,7 @@ export function Shelf({
             item={item}
             first={i === 0}
             onPress={onPressItem}
-            chest={renderChest(item)}
+            wantButton={renderWantButton(item)}
           />
         ))}
       </View>
@@ -267,7 +267,7 @@ export function Shelf({
         onScrollEndDrag={onStill}
         onMomentumScrollEnd={onStill}
         renderItem={({ item }) => (
-          <CoverCard item={item} onPress={onPressItem} chest={renderChest(item)} />
+          <CoverCard item={item} onPress={onPressItem} wantButton={renderWantButton(item)} />
         )}
       />
     );

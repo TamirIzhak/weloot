@@ -137,7 +137,7 @@ describe('AlertsScreen', () => {
     expect(screen.getByText('Zelda TOTK')).toBeTruthy();
     expect(screen.getByText('Within 25 km')).toBeTruthy();
     expect(screen.getByText('Anywhere in Israel')).toBeTruthy();
-    expect(screen.getByText(/Games in your stash alert you too/)).toBeTruthy();
+    expect(screen.getByText(/Your wanted games alert you too/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('alert-remove-119388_any'));
     expect(mockDeleteDoc).toHaveBeenCalledWith('alerts/me/items/119388_any');
   });

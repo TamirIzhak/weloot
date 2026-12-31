@@ -28,7 +28,7 @@ import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { WantChest } from '@/features/wantlist/WantChest';
+import { WantButton } from '@/features/wantlist/WantButton';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
@@ -119,11 +119,10 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     onPressItem: open,
     onMove: () => stage?.hush(),
     onStill: () => stage?.settled(),
-    renderChest: (item: ListingTileData) => (
-      <WantChest
+    renderWantButton: (item: ListingTileData) => (
+      <WantButton
         wanted={want.isWanted(item.igdbGameId, item.platform)}
         title={item.gameTitle}
-        coverImageId={item.coverImageId}
         onPress={() =>
           want.toggle({
             igdbGameId: item.igdbGameId,

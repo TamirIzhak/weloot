@@ -10,6 +10,7 @@ const ICONS = {
   cartridge: require('../../assets/images/icons/cartridge.png') as number,
   case: require('../../assets/images/icons/case.png') as number,
   chest: require('../../assets/images/chest-outline.png') as number,
+  wanted: require('../../assets/images/wanted-outline.png') as number,
   disc: require('../../assets/images/icons/disc.png') as number,
   distance: require('../../assets/images/icons/distance.png') as number,
   fighting: require('../../assets/images/icons/fighting.png') as number,

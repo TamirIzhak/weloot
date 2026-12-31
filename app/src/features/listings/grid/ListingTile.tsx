@@ -88,7 +88,7 @@ export function ListingTile({
   density: Density;
   width: number;
   onPress?: (item: ListingTileData) => void;
-  /** A control on the tile's end side (e.g. the stash chest), reachable on its own by screen readers. */
+  /** A control on the tile's end side (e.g. the Wanted sign), reachable on its own by screen readers. */
   accessory?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -99,7 +99,7 @@ export function ListingTile({
       <CardPictures
         item={item}
         width={coverWidth}
-        // The stash chest is at the end side of the two-per-row picture's foot.
+        // The Wanted sign is at the end side of the two-per-row picture's foot.
         dots={density === 2 && accessory ? 'start' : 'center'}
         empty={
           <View className="flex-1 items-center justify-center">
@@ -172,7 +172,7 @@ export function ListingTile({
         </View>
         <View className="flex-1 justify-between px-3 py-2">
           <View className="gap-0.5">
-            {/* Clear of the chest in the corner. */}
+            {/* Clear of the sign in the corner. */}
             <View className={accessory ? 'pe-9' : ''}>
               <Text className="font-medium" numberOfLines={2}>
                 {item.gameTitle}

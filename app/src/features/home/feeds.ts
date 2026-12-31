@@ -180,13 +180,24 @@ export function useCategoryFeed(category: Category, platform?: PlatformKey) {
 const gameKey = (hit: { igdbGameId: number; platform: PlatformKey }) =>
   `${hit.igdbGameId}_${hit.platform}`;
 
-/** Every copy of one game for one console, nearest first, from anywhere (a grouped card on Home). */
-export function useCopies(igdbGameId: number, platform: PlatformKey) {
+/**
+ * Every copy of one game, nearest first, from anywhere: for one console (a grouped card on Home), with those of an
+ * older one that play on it (`withOlder`), or for any console.
+ */
+export function useCopies(
+  igdbGameId: number,
+  platform: PlatformKey | undefined,
+  withOlder: boolean,
+) {
   const { excludeUserIds, pending } = useExcluded();
   const browsing = useBrowsingLocation((s) => s.location);
   const search = useListingSearch({
     query: '',
-    filters: { platforms: [platform], gameIds: [igdbGameId], excludeUserIds },
+    filters: {
+      ...(platform ? { [withOlder ? 'playableOn' : 'platforms']: [platform] } : {}),
+      gameIds: [igdbGameId],
+      excludeUserIds,
+    },
     area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
   });
   return { search, pending, browsing };

@@ -196,7 +196,7 @@ function Filters({
             ) : null}
             {hasWants || value.wanted ? (
               <Chip
-                icon="chest"
+                icon="wanted"
                 label={t('search.filters.wanted')}
                 selected={value.wanted === true}
                 onPress={() => set({ wanted: value.wanted ? undefined : true })}

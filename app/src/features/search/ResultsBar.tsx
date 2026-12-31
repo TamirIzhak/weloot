@@ -21,7 +21,7 @@ function useFilterText(state: SearchFilterState) {
       case 'swappable':
         return { icon: 'trade', label: t('search.filters.swappable') };
       case 'wanted':
-        return { icon: 'chest', label: t('search.filters.wanted') };
+        return { icon: 'wanted', label: t('search.filters.wanted') };
       case 'photos':
         return { icon: 'photos', label: t('search.filters.withPhotos') };
       case 'platforms':

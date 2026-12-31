@@ -1,19 +1,54 @@
-import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
+import { ChestIcon, cn, Text, WantedIcon } from '@/components';
 import { AlertsScreen } from '@/features/alerts/AlertsScreen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { LibraryScreen } from '@/features/library/LibraryScreen';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
+import { colors } from '@/theme/tokens';
 
-const TITLES = {
-  alerts: 'profile.games.alerts',
-  library: 'profile.games.library',
-  wantlist: 'profile.games.wantlist',
-} as const;
+const TABS = ['wantlist', 'library'] as const;
 
-/** The user's lists from the Profile tab: Want list (#20), Library (#181) and Alerts (#49). */
+/** What the user looks for and what they have, side by side (#226). */
+function GameTabs({ open }: { open: (typeof TABS)[number] }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  return (
+    <View className="mb-4 flex-row gap-3" accessibilityRole="tablist">
+      {TABS.map((tab) => {
+        const selected = tab === open;
+        const Icon = tab === 'library' ? ChestIcon : WantedIcon;
+        return (
+          <Pressable
+            key={tab}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            // Changes this page, so Back leaves it at once.
+            onPress={() => router.setParams({ section: tab })}
+            className={cn(
+              'min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-card border-2 px-2 active:opacity-80',
+              selected ? 'border-primary bg-primary' : 'border-border',
+            )}
+            testID={`games-tab-${tab}`}
+          >
+            <Icon
+              filled={selected}
+              size={22}
+              color={selected ? colors['on-primary'] : colors['text-secondary']}
+            />
+            <Text variant="subheading" className={selected ? 'text-on-primary' : undefined}>
+              {t(`profile.games.${tab}`)}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The user's lists from the Profile tab: Wanted (#20) and My stash (#181) on one page, and Alerts (#49). */
 export default function MySection() {
   const { t } = useTranslation();
   const auth = useAuth();
@@ -23,7 +58,10 @@ export default function MySection() {
   const list = section === 'alerts' || section === 'library' ? section : 'wantlist';
   return (
     <ScrollView className="flex-1 bg-bg" contentContainerClassName="px-4 py-4 pb-12">
-      <Stack.Screen options={{ title: t(TITLES[list]) }} />
+      <Stack.Screen
+        options={{ title: t(list === 'alerts' ? 'profile.games.alerts' : 'profile.games.mine') }}
+      />
+      {list === 'alerts' ? null : <GameTabs open={list} />}
       {list === 'alerts' ? (
         <AlertsScreen uid={uid} />
       ) : list === 'library' ? (

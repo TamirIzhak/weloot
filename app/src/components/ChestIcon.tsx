@@ -5,7 +5,7 @@ import { colors } from '@/theme/tokens';
 const OUTLINE = require('../../assets/images/chest-outline.png') as number;
 const FILLED = require('../../assets/images/chest-filled.png') as number;
 
-/** The stash's small sign: an outlined chest, filled once the game is inside (like an empty and a full heart). */
+/** The stash's small sign: the games the user has. */
 export function ChestIcon({
   filled,
   size = 24,

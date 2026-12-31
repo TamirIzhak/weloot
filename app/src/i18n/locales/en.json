@@ -79,7 +79,6 @@
       "ps4": "PS4 games",
       "xboxOne": "Xbox One games"
     },
-    "stashLabel": "My stash, {{total}} games",
     "search": "Which game are you looking for? e.g. Zelda",
     "consoles": "Console",
     "allConsoles": "All",
@@ -96,7 +95,7 @@
       "addTitle": "What have you finished?",
       "addBody": "List a game you’re done with, and we’ll find people to swap it with.",
       "wantTitle": "What do you want to play next?",
-      "wantBody": "Put games in your stash. When someone who has one wants yours, the swap shows up here."
+      "wantBody": "Add games to Wanted. When someone who has one wants yours, the swap shows up here."
     },
     "forYou": "For you",
     "genres": "By genre",
@@ -165,9 +164,9 @@
       "emptyTitle": "No one has it yet",
       "emptyBody": "We'll let you know the moment someone near you lists it.",
       "notifyMe": "Notify me",
-      "addToWantList": "Add to my stash",
+      "addToWantList": "Add to Wanted",
       "alertCreated": "Alert created",
-      "added": "Added to your stash",
+      "added": "Added to Wanted",
       "errorTitle": "Couldn't load games",
       "errorMessage": "Check your connection and try again.",
       "retrying": "Retrying…"
@@ -239,7 +238,7 @@
     "reasons": {
       "offer": "Sign in to send your offer",
       "question": "Sign in to ask the owner",
-      "wantlist": "Sign in to save your stash",
+      "wantlist": "Sign in to save your wanted games",
       "alert": "Sign in to get alerts",
       "add": "Sign in to list your game",
       "inbox": "Sign in to see your offers and chats",
@@ -307,10 +306,11 @@
     "games": {
       "title": "Your games",
       "listings": "My listings",
-      "wantlist": "My stash",
+      "wantlist": "Wanted",
       "alerts": "Alerts",
-      "library": "My library",
-      "consoles": "My consoles"
+      "library": "My stash",
+      "consoles": "My consoles",
+      "mine": "My games"
     }
   },
   "location": {
@@ -460,7 +460,7 @@
     },
     "swapFor": {
       "ask": "What would you like for it?",
-      "hint": "Choose up to {{max}} games, from your stash or by search. They show on the listing.",
+      "hint": "Choose up to {{max}} games, from your Wanted list or by search. They show on the listing.",
       "search": "Search for a game",
       "alsoOpen": "Open to other offers too",
       "none": "No game chosen: your listing says it’s open to offers.",
@@ -494,7 +494,7 @@
         "allow": "Allow camera",
         "openSettings": "Open settings"
       },
-      "fromLibrary": "From your library",
+      "fromLibrary": "From your stash",
       "popular": "Often listed on WeLoot"
     },
     "condition": {
@@ -646,7 +646,7 @@
       "any": "Any",
       "genre": "Genre",
       "mine": "For you",
-      "wanted": "In my stash",
+      "wanted": "Games I want",
       "mode": "How",
       "trade": "Trade",
       "sale": "Buy",
@@ -702,8 +702,8 @@
       "title": "No “{{query}}” listed yet",
       "noOneHas": "No one has {{title}} listed yet",
       "noOneHasBody": "Save it, and we’ll tell you when someone lists it.",
-      "toStash": "Add to my stash",
-      "inStash": "In your stash ✓",
+      "toStash": "Add to Wanted",
+      "inStash": "In Wanted ✓",
       "platformCount": "{{platform}} · {{count}}",
       "wider": "Within {{km}} km · {{count}}",
       "widerAnywhere": "All of Israel · {{count}}",
@@ -780,33 +780,43 @@
     }
   },
   "wantlist": {
-    "removeAsk": "Remove {{title}} from your stash?",
+    "removeAsk": "Remove {{title}} from Wanted?",
     "removeHint": "We’ll stop looking for it for you. You can add it again any time.",
     "removeYes": "Remove",
-    "add": "Put {{title}} in my stash",
-    "remove": "Take {{title}} out of my stash",
-    "added": "{{title}} is in your stash ({{total}})",
+    "add": "Add {{title}} to Wanted",
+    "remove": "Remove {{title}} from Wanted",
+    "added": "{{title}} is on your Wanted list ({{total}})",
     "anyConsole": "Any console",
     "count": "{{count}} of {{max}} games",
-    "emptyTitle": "Your stash is empty",
-    "emptyBody": "Tap the chest on a game in search or on a game page. We’ll match you with people who have it.",
+    "emptyTitle": "What are you looking for?",
+    "emptyBody": "Tap the Wanted poster on a game in search or on a game page. We’ll tell you when someone nearby has it.",
     "findGames": "Find games",
-    "loadFailed": "Couldn’t load your stash. Check your connection.",
+    "loadFailed": "Couldn’t load your wanted games. Check your connection.",
     "errors": {
-      "saveFailed": "Couldn’t update your stash. Try again.",
-      "full": "Your stash is full ({{max}} games). Take one out to add another."
+      "saveFailed": "Couldn’t update Wanted. Try again.",
+      "full": "Your Wanted list is full ({{max}} games). Remove one to add another."
     },
-    "toStash": "Stash it",
-    "inStash": "In stash",
-    "exact": "Only the {{console}} version"
+    "exact": "Only the {{console}} version",
+    "want": "Want it",
+    "wanted": "Wanted",
+    "copies": {
+      "oneNear": "1 copy near you",
+      "manyNear": "{{n}} copies near you",
+      "one": "1 copy",
+      "many": "{{n}} copies",
+      "from": "from {{price}}",
+      "swap": "for swap",
+      "noneNear": "None near you now. We’ll tell you when there is.",
+      "none": "None right now. We’ll tell you when there is."
+    }
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",
     "on": "We’ll let you know ✓",
     "created": "We’ll tell you when {{title}} is listed",
-    "wantlistNote": "Games in your stash alert you too: when someone nearby lists one, it shows up under For you on Home.",
+    "wantlistNote": "Your wanted games alert you too: when someone nearby lists one, it shows up under For you on Home.",
     "limitsNote": "At most one push per alert every 6 hours and 5 a day; everything else waits in New for you.",
-    "openWantlist": "Open my stash",
+    "openWantlist": "Open Wanted",
     "emptyTitle": "No alerts yet",
     "emptyBody": "Search for a game no one has listed yet and tap “Notify me”.",
     "anywhere": "Anywhere in Israel",
@@ -1002,7 +1012,7 @@
   },
   "share": {
     "listing": "Share",
-    "wantlist": "Share my stash",
+    "wantlist": "Share my Wanted list",
     "listingText": "{{game}} ({{platform}}) is up for grabs on WeLoot: {{link}}",
     "mineText": "I’m offering {{game}} ({{platform}}) on WeLoot. Want it? {{link}}",
     "wantlistText": "Looking for: {{games}}. Got one? Let’s swap on WeLoot: {{link}}"
@@ -1032,8 +1042,8 @@
     "intro": {
       "title": "Find games to swap",
       "body": "Tell us what you want and what you have. We’ll look for people near you to swap with.",
-      "want": "Goes in your stash. We’ll tell you when someone near you offers it.",
-      "have": "Goes in your library. Only you see it until you offer it.",
+      "want": "Goes on your Wanted list. We’ll tell you when someone near you offers it.",
+      "have": "Goes in your stash. Only you see it until you offer it.",
       "skip": "You won’t see it again.",
       "which": "Which consoles do you have?",
       "once": "We only ask once. You can change it in your profile.",
@@ -1055,11 +1065,11 @@
     "noPlace": "Choose your area to see who nearby offers and wants games.",
     "choosePlace": "Choose area",
     "said": {
-      "want": "{{title}} is in your stash.",
+      "want": "{{title}} is on your Wanted list.",
       "wantNone": "We’ll tell you when someone near you offers it.",
       "offered": "{{people}} people near you offer it.",
       "offeredOne": "Someone near you offers it.",
-      "have": "{{title}} is in your library.",
+      "have": "{{title}} is in your stash.",
       "haveNone": "Only you can see it.",
       "wanted": "{{people}} people near you want it.",
       "wantedOne": "Someone near you wants it.",
@@ -1069,7 +1079,7 @@
       "looking": "Looking for swaps…",
       "found": "{{swaps}} possible swaps!",
       "foundOne": "One possible swap!",
-      "foundBody": "They want a game you have, and have a game you want. They can’t see your library.",
+      "foundBody": "They want a game you have, and have a game you want. They can’t see your stash.",
       "none": "No swaps yet",
       "noneBody": "The more games you answer, the better the chance.",
       "noGames": "We know what you want. Now tell us which games you have, so there’s something to swap.",
@@ -1091,11 +1101,11 @@
     "private": "Only you can see these, until you offer one for swap.",
     "offer": "Offer it",
     "remove": "Remove",
-    "removeAsk": "Remove {{title}} from your library?",
+    "removeAsk": "Remove {{title}} from your stash?",
     "removeHint": "If you’re offering it for swap, that listing stays.",
-    "emptyTitle": "Your library is empty",
-    "emptyBody": "Games you say you have in Quick Match are kept here. Only you see them.",
-    "loadFailed": "Couldn’t load your library. Check your connection.",
-    "saveFailed": "Couldn’t update your library. Try again."
+    "emptyTitle": "Your stash is empty",
+    "emptyBody": "The games you have are kept here. Say which in Quick Match. Only you see them.",
+    "loadFailed": "Couldn’t load your stash. Check your connection.",
+    "saveFailed": "Couldn’t update your stash. Try again."
   }
 }

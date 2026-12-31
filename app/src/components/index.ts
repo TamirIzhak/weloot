@@ -4,6 +4,7 @@ export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Card, type CardProps } from './Card';
 export { ChestIcon } from './ChestIcon';
+export { WantedIcon } from './WantedIcon';
 export { Chip, type ChipProps } from './Chip';
 export { cn } from './cn';
 export { ConsoleName } from './ConsoleName';

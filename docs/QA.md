@@ -158,15 +158,16 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Quick Match (#181)
 - [ ] Home → Quick Match: the first time it explains itself and asks for consoles; the info button shows that again.
-- [ ] Swipe right → in the stash; swipe left → gone for good; "Have it" → in Profile → My library. Undo takes the last one back.
+- [ ] Swipe right → in Wanted; swipe left → gone for good; "Have it" → in My stash. Undo takes the last one back.
 - [ ] In Hebrew, right is still "want" and the buttons are in the same places.
 - [ ] After ten games: possible swaps open the listing; without any, it says so.
-- [ ] My library: "Offer it" opens the listing form filled in; "Remove" asks first.
+- [ ] My stash: "Offer it" opens the listing form filled in; "Remove" asks first.
 
-## My stash, the want list (#20)
-- [ ] Search results: a chest on each tile; tap → the cover drops in and the chest fills; tap again → asks before taking it out.
-- [ ] As a guest, the chest opens the sign-in sheet ("Sign in to save your stash", no phone step); after signing in the game is added.
-- [ ] Profile → My stash (chest icon): games newest first with their console (or "Any console"), "N of 100 games"; empty → Find games.
+## Wanted, the want list (#20)
+- [ ] Search results: a Wanted poster on each tile; tap → it fills and jumps once; tap again → asks before removing.
+- [ ] As a guest, the poster opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
+- [ ] Home's chest → My games, on My stash; the Wanted tab is next to it, and Back leaves the page at once from either.
+- [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; "3 copies near you, from ₪80" → those copies, "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → Find games.
 - [ ] The same game on another console is a separate item; adding the same one twice keeps one.
 - [ ] Delete account → the want list is gone too (Firestore console: `wantlist/{uid}`).
 - [ ] Hebrew: labels and hearts sit correctly in RTL.
@@ -178,7 +179,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Game page → Show on map: its cover and others around; each opens its page.
 - [ ] Home: two copies of a game on one console are one card with "×2"; it opens both.
 - [ ] After a swap both people see "Rate the swap" at the top of the inbox and on Home; it goes once rated.
-- [ ] + with games in the library: they come first, and a tap opens the form.
+- [ ] + with games in the stash: they come first, and a tap opens the form.
 
 ## Pull down (#208)
 - [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "New near you" and the bargains are other games.
@@ -190,7 +191,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 ## Red dots (#210, two phones)
 - [ ] First start after the update: no dots, except on Quick Match until it's opened once.
 - [ ] On another tab, get a new perfect match → a dot on Home, then on the best swap or its card; it goes when the game is opened.
-- [ ] A game from the stash gets listed nearby → the same.
+- [ ] A wanted game gets listed nearby → the same.
 - [ ] The other person says "We swapped", and the message was read → a dot on Inbox and on the row; both go once the chat was opened.
 - [ ] Get rated → a dot on Profile, then on the rating; it's gone after leaving the profile, also after restarting the app.
 
@@ -207,18 +208,18 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Guest: the gold "Finished a game? Swap it" card, then New, Bargains up to ₪100 and By genre. No chest at the top, no matches.
 - [ ] The search box stays at the top while scrolling; tapping it opens Search with the keyboard up.
 - [ ] Choose a console: every part shows only its games, also after closing and reopening the app. A console with nothing offers "Show all consoles".
-- [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and an empty stash: "What do you want to play next?" leads to Search.
+- [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
 - [ ] With a mutual match: "The best swap for you" shows your game and theirs; the button opens the offer with both filled in. Other matches are under "For you". No listing shows twice, and never your own.
 - [ ] Receive an offer: a gold line appears and opens the chat; it goes once you answer.
-- [ ] Tap a small chest: it opens, the cover drops in, it closes gold with sparks; the big chest opens and its number grows. Tap again: the number drops, no animation.
+- [ ] Tap a Wanted poster on a card: it fills and jumps once. Tap again: asks, then it's an outline again.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
-- [ ] Phone's "Remove animations" on: neither the chest nor the names move.
+- [ ] Phone's "Remove animations" on: neither the poster nor the names move.
 - [ ] "Wanted near you" appears only with a location and real counts.
-- [ ] Hebrew: rows scroll from the right, the chest is on the left with its number at the bottom right.
+- [ ] Hebrew: rows scroll from the right, the chest is on the left.
 
 ## Smart empty search (#48)
 Run the catalog sync once after this deploys (index settings changed: console counts).
-- [ ] Search a game nobody listed: "No one has <game> listed yet" with "Add to my stash" (adds on the chosen console filter, or any).
+- [ ] Search a game nobody listed: "No one has <game> listed yet" with "Add to Wanted" (adds on the chosen console filter, or any).
 - [ ] Filter by a console where the game isn't listed but it is on another: "Listed on other consoles: PS4 · 3" → tapping switches the filter and shows them.
 - [ ] Similar games that are listed appear as cards (only real listings; none → the row is hidden).
 - [ ] With a small radius: "12 results if you widen to 50 km" (or "anywhere in Israel" past 50 km) → tapping widens it. With filters on: "5 results without filters" → clears them.
