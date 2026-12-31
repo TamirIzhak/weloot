@@ -216,6 +216,7 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
 - [ ] With a mutual match: "The best swap for you" shows your game and theirs; the button opens the offer with both filled in. Other matches are under "For you". No listing shows twice, and never your own.
 - [ ] Receive an offer: a gold line appears and opens the chat; it goes once you answer.
+- [ ] Home: add and remove several games with the poster, also on a game's page and back: nothing moves or reloads. Another tab and back, or a pull: the best swap and "For you" are up to date.
 - [ ] Home's rows: the poster stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
 - [ ] Phone's "Remove animations" on: neither the chest nor the names move.

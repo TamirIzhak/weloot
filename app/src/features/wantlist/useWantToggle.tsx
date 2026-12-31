@@ -7,6 +7,7 @@ import { alsoPlaysOn, MAX_WANTLIST_ITEMS, wantKey, type PlatformKey } from '@wel
 import { useToast } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
+import { useStill } from '@/features/home/still';
 import { registerForPush } from '@/features/notifications/push';
 
 import { StashDrop } from './StashDrop';
@@ -45,6 +46,7 @@ export function useWantToggle() {
       // Runs right after sign-in too, when this render still has the guest state: ask Auth for the user.
       const signedIn = getAuth().currentUser?.uid;
       if (!signedIn) return;
+      useStill.getState().hold();
       const wish = wishFor(want.igdbGameId, want.platform);
       if (wish) {
         removeWant(signedIn, wish.id).catch(() =>
