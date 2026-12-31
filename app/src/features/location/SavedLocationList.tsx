@@ -82,7 +82,7 @@ export function SavedLocationList({
                 className="px-4 py-3"
                 testID={`edit-location-${item.id}`}
               >
-                <Ionicons name="create-outline" size={20} color={colors['text-secondary']} />
+                <Ionicons name="pencil" size={20} color={colors['text-secondary']} />
               </Pressable>
             ) : null}
           </View>

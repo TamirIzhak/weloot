@@ -565,7 +565,10 @@
         "price": "a price"
       },
       "alsoXboxOne": "The box also says Xbox One",
-      "alsoXboxOneHint": "Then it works on both."
+      "alsoXboxOneHint": "Then it works on both.",
+      "editTitle": "Edit listing",
+      "save": "Save",
+      "saved": "Changes saved"
     },
     "done": {
       "title": "Your game is listed!",
@@ -611,6 +614,7 @@
       "removed": "Removed"
     },
     "mine": {
+      "edit": "Edit",
       "photos": "Photos",
       "swapped": "Swapped",
       "sold": "Sold",
@@ -651,8 +655,6 @@
       "aboutMore": "Read more",
       "aboutLess": "Read less",
       "trustLine": "Completed trades: {{trades}} · Member since {{since}}",
-      "yours": "This is your listing.",
-      "manage": "Manage this listing",
       "report": "Report listing",
       "coverLabel": "Cover of {{title}}",
       "photoLabel": "Photo {{n}} of {{total}}",
@@ -1129,7 +1131,6 @@
     "listed": "Listed: {{terms}}",
     "either": "{{a}} or {{b}}",
     "toListing": "Listing",
-    "manage": "Manage",
     "closed": "Closed listings ({{n}})",
     "got": "You got {{title}}!",
     "gotBody": "It’s in your library. Take it off Wanted?",
@@ -1144,7 +1145,8 @@
     "stillWanted": "It’s on your Wanted list too. Remove it from there?",
     "stillWantedYes": "Yes, remove",
     "stillWantedNo": "Keep it",
-    "stillWantedMistake": "Tapped by mistake, don’t add"
+    "stillWantedMistake": "Tapped by mistake, don’t add",
+    "more": "More options"
   },
   "stash": {
     "title": "The stash",

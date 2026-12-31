@@ -368,6 +368,11 @@ describe('ListingDetailScreen', () => {
     listingDoc({ ...LISTING, status: 'paused' });
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.getByTestId('listing-own')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('listing-edit'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/listings/[id]/edit',
+      params: { id: 'l1' },
+    });
     expect(screen.queryByTestId('listing-report')).toBeNull();
     expect(screen.queryByTestId('listing-want')).toBeNull();
     expect(screen.queryByTestId('listing-make-offer')).toBeNull();

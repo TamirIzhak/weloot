@@ -15,7 +15,7 @@ import { tappedAt } from './chestDrop';
 
 const STAMP_MS = 260;
 
-/** The poster is stamped: it lands a little larger, and settles. */
+/** The badge is stamped: it lands a little larger, and settles. */
 function Stamped({ onDone, children }: { onDone: () => void; children: ReactNode }) {
   const scale = useSharedValue(1.6);
   useEffect(() => {
@@ -31,7 +31,7 @@ function Stamped({ onDone, children }: { onDone: () => void; children: ReactNode
   );
 }
 
-/** Puts a game on the Wanted list (PRD W3) or takes it off (the message can put it back): an outlined poster, or a filled one. It's stamped as the game goes in; it then falls into the chest (BarChest, or StashDrop where there's no bar). */
+/** Puts a game on the Wanted list (PRD W3) or takes it off (the message can put it back): an outlined badge, or a filled one. It's stamped as the game goes in; it then falls into the chest (BarChest, or StashDrop where there's no bar). */
 export function WantButton({
   wanted,
   title,

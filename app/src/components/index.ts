@@ -12,6 +12,7 @@ export { Dot } from './Dot';
 export { EmptyState, type EmptyStateAction, type EmptyStateProps } from './EmptyState';
 export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { GameIcon, mediumIcon, type GameIconName } from './GameIcon';
+export { IconButton } from './IconButton';
 export { Input, type InputProps } from './Input';
 export { KeyboardView } from './KeyboardView';
 export { PageTabs } from './PageTabs';

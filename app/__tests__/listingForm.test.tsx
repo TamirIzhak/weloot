@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { useAddDraft } from '@/features/listings/addDraft';
 import { ListingForm } from '@/features/listings/ListingForm';
+import type { Listing } from '@/features/listings/useListing';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
@@ -11,13 +12,21 @@ let mockSaved: Record<string, unknown> = { status: 'ready', items: [] };
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
+const mockEdit = jest.fn();
+const mockToast = jest.fn();
+jest.mock('@/components', () => ({
+  ...jest.requireActual<object>('@/components'),
+  useToast: () => ({ show: mockToast }),
+}));
+const mockBack = jest.fn();
 const mockDismiss = jest.fn();
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: mockPush, dismiss: mockDismiss }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush, dismiss: mockDismiss, back: mockBack }),
 }));
 jest.mock('@/features/listings/listingsApi', () => ({
   newListingId: () => 'req0000000000000001',
   publishListing: (...args: unknown[]) => mockPublish(...args),
+  editListing: (...args: unknown[]) => mockEdit(...args),
   publishErrorReason: (e: { details?: { reason?: string } }) => e.details?.reason,
 }));
 const mockStashWishes = jest.fn();
@@ -222,5 +231,58 @@ describe('ListingForm', () => {
     );
     expect(disabled()).toBe(false);
     expect(useAddDraft.getState().game).not.toBeNull();
+  });
+});
+
+describe('correcting a published listing', () => {
+  const listing = {
+    id: 'l1',
+    userId: 'u1',
+    igdbGameId: 119133,
+    platform: 'ps5',
+    gameTitle: 'Elden Ring',
+    condition: 'good',
+    hasCase: true,
+    notes: 'Works',
+    isForTrade: false,
+    isForSale: true,
+    askingPriceAgorot: 15000,
+    swapFor: [],
+    openToOffers: true,
+  } as unknown as Listing;
+
+  it('starts from what it says, saves the change, and can take it back', async () => {
+    mockEdit.mockResolvedValue(undefined);
+    await render(<ListingForm uid="u1" editing={listing} />);
+    // The address isn't asked again.
+    expect(screen.queryByTestId('saved-location-home')).toBeNull();
+    expect(screen.getByTestId('price-input').props.value).toBe('150');
+    await fireEvent.changeText(screen.getByTestId('price-input'), '120');
+    await fireEvent.press(publishButton());
+    const terms = {
+      condition: 'good',
+      hasCase: true,
+      notes: 'Works',
+      isForTrade: false,
+      isForSale: true,
+      askingPriceAgorot: 12000,
+    };
+    expect(mockEdit).toHaveBeenCalledWith({ listingId: 'l1', changes: terms });
+    expect(mockPublish).not.toHaveBeenCalled();
+    expect(mockBack).toHaveBeenCalled();
+    const { undo } = mockToast.mock.calls[0][2] as { undo: () => void };
+    undo();
+    expect(mockEdit).toHaveBeenLastCalledWith({
+      listingId: 'l1',
+      changes: { ...terms, askingPriceAgorot: 15000, swapFor: [], openToOffers: true },
+    });
+  });
+
+  it('stays on the page when saving fails', async () => {
+    mockEdit.mockRejectedValue(new Error('offline'));
+    await render(<ListingForm uid="u1" editing={listing} />);
+    await fireEvent.press(publishButton());
+    expect(await screen.findByTestId('publish-error')).toBeTruthy();
+    expect(mockBack).not.toHaveBeenCalled();
   });
 });

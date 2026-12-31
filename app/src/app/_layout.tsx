@@ -108,6 +108,7 @@ function RootNavigator() {
         <Stack.Screen name="copies/[id]" options={withHeader} />
         <Stack.Screen name="listings/[id]/index" options={withHeader} />
         <Stack.Screen name="listings/[id]/map" options={withHeader} />
+        <Stack.Screen name="listings/[id]/edit" options={withHeader} />
         <Stack.Screen name="listings/[id]/photos" options={withHeader} />
         <Stack.Screen name="listings/[id]/report" options={withHeader} />
         <Stack.Screen name="listings/[id]/ask" options={withHeader} />

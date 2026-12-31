@@ -13,6 +13,7 @@ import {
   ErrorState,
   Text,
   useSave,
+  IconButton,
 } from '@/components';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -76,8 +77,8 @@ export function AlertsScreen({ uid }: { uid: string }) {
                 </Text>
               </View>
             </View>
-            <Button
-              variant="ghost"
+            <IconButton
+              sign="remove"
               label={t('alerts.remove')}
               onPress={() => save(() => deleteAlert(uid, alert.id), t('alerts.errors.saveFailed'))}
               testID={`alert-remove-${alert.id}`}

@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 
 import { AVATARS, avatarFor, type AvatarKey, type UserProfile } from '@weloot/shared';
 
-import { Button, cn, Text, useToast } from '@/components';
+import { cn, IconButton, Text, useToast } from '@/components';
 import { feel } from '@/features/feel/feel';
 import type { PhotoSource } from '@/features/listings/pickPhotos';
 import { colors } from '@/theme/tokens';
@@ -57,8 +57,8 @@ export function PictureScreen({ uid, profile }: { uid: string; profile: UserProf
       </View>
       <View className="flex-row gap-3">
         <View className="flex-1">
-          <Button
-            variant="secondary"
+          <IconButton
+            sign="camera"
             label={t('profile.picture.camera')}
             disabled={busy}
             onPress={() => void photo('camera')}
@@ -66,8 +66,8 @@ export function PictureScreen({ uid, profile }: { uid: string; profile: UserProf
           />
         </View>
         <View className="flex-1">
-          <Button
-            variant="secondary"
+          <IconButton
+            sign="gallery"
             label={t('profile.picture.gallery')}
             disabled={busy}
             onPress={() => void photo('library')}
