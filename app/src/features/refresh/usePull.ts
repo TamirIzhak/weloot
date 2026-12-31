@@ -17,8 +17,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { HOP_MS } from '@/components';
 
 /** How far down the list rests while it loads: the chest's place. Pulled this far, letting go refreshes. */
-export const PULL_REST = 96;
-const PULL_MAX = 150;
+export const PULL_REST = 112;
+const PULL_MAX = 165;
 /** The list follows the finger at about half its speed. */
 const DRAG = 0.55;
 export const LID_SHUT_MS = 380;

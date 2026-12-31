@@ -9,6 +9,16 @@ import { GoldChest } from '@/features/wantlist/GoldChest';
 import { PULL_REST, type Pull } from './usePull';
 
 const SIZE = 60;
+const CHEST_PLACE = {
+  position: 'absolute',
+  top: 0,
+  start: 0,
+  end: 0,
+  height: PULL_REST,
+  alignItems: 'center',
+  justifyContent: 'flex-end',
+  paddingBottom: 8,
+} as const;
 
 /** Around a list with `usePull`: it moves down, and above it the chest opens with the pull, hops and slams shut. */
 export function PullArea({ pull, children }: { pull: Omit<Pull, 'list'>; children: ReactNode }) {
@@ -20,10 +30,14 @@ export function PullArea({ pull, children }: { pull: Omit<Pull, 'list'>; childre
       interpolate(shut.get(), [0, 0.5], [1, 0], 'clamp'),
   );
   const list = useAnimatedStyle(() => ({ transform: [{ translateY: offset.get() }] }));
-  const place = useAnimatedStyle(() => ({
-    opacity: interpolate(offset.get(), [8, PULL_REST * 0.4], [0, 1], 'clamp'),
-    transform: [{ translateY: Math.max(0, offset.get() - PULL_REST) / 2 }],
-  }));
+  // Comes in just above the list's edge, so it never shows through the list; pulled further, it lags behind.
+  const place = useAnimatedStyle(() => {
+    const past = offset.get() - PULL_REST;
+    return {
+      opacity: offset.get() > 0 ? 1 : 0,
+      transform: [{ translateY: past < 0 ? past : past / 2 }],
+    };
+  });
   const chest = useAnimatedStyle(() => {
     const hit = interpolate(shut.get(), [0.46, 0.6, 1], [0, 1, 0], 'clamp');
     return {
@@ -36,8 +50,7 @@ export function PullArea({ pull, children }: { pull: Omit<Pull, 'list'>; childre
   return (
     <View className="flex-1 overflow-hidden">
       <Animated.View
-        className="absolute inset-x-0 top-0 items-center justify-end pb-2"
-        style={[{ height: PULL_REST }, place]}
+        style={[CHEST_PLACE, place]}
         pointerEvents="none"
         accessible={refreshing}
         accessibilityRole="progressbar"
