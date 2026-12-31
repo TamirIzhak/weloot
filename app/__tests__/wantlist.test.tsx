@@ -245,6 +245,34 @@ describe('useWantToggle', () => {
     });
   });
 
+  it('takes an added game back, and puts a removed one back with its marks', async () => {
+    mockDocs = [{ ...ELDEN, data: { ...ELDEN.data, listingIds: ['dan'] } }];
+    const { result } = await renderHook(() => useWantToggle(), { wrapper: Providers });
+    await act(async () => result.current.toggle({ igdbGameId: 1942, gameTitle: 'The Witcher 3' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(mockDeleteDoc).toHaveBeenLastCalledWith('wantlist/me/items/1942_any');
+    await act(async () =>
+      result.current.toggle({ igdbGameId: 119133, platform: 'ps5', gameTitle: 'Elden Ring' }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Undo' }));
+    expect(mockSetDoc).toHaveBeenLastCalledWith('wantlist/me/items/119133_ps5', {
+      igdbGameId: 119133,
+      platform: 'ps5',
+      gameTitle: 'Elden Ring',
+      listingIds: ['dan'],
+      createdAt: 'SERVER_TIME',
+    });
+  });
+
+  it('tries again when a change was not saved', async () => {
+    mockSetDoc.mockRejectedValueOnce(new Error('offline'));
+    const { result } = await renderHook(() => useWantToggle(), { wrapper: Providers });
+    await act(async () => result.current.toggle({ igdbGameId: 1942, gameTitle: 'The Witcher 3' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockSetDoc).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText(/Added to Wanted/)).toBeTruthy();
+  });
+
   it('refuses to grow past the limit', async () => {
     mockDocs = Array.from({ length: MAX_WANTLIST_ITEMS }, (_, i) => ({
       id: `${i + 1}_any`,
@@ -337,7 +365,7 @@ describe('WantlistScreen', () => {
     mockPicked = { objectID: '119133', title: 'Elden Ring', platforms: ['ps5'] };
     await fireEvent.press(screen.getByTestId('want-add'));
     await fireEvent.press(screen.getByTestId('pick'));
-    expect(screen.getByText('Already in Wanted: Elden Ring')).toBeTruthy();
+    expect(screen.getByText('Already in Wanted')).toBeTruthy();
     expect(mockSetDoc).not.toHaveBeenCalled();
     expect(mockDeleteDoc).not.toHaveBeenCalled();
   });

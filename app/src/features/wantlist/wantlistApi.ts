@@ -56,13 +56,17 @@ export function useWantlist(uid: string | undefined): WantlistState {
 
 export type NewWant = { igdbGameId: number; platform?: PlatformKey; gameTitle: string };
 
-/** `listingId`: the offer that was tapped, when it was one. */
-export async function addWant(uid: string, want: NewWant, listingId?: string): Promise<void> {
+/** `listingIds`: the offers that are marked, when it was added from one. */
+export async function addWant(
+  uid: string,
+  want: NewWant,
+  listingIds: readonly string[] = [],
+): Promise<void> {
   await setDoc(doc(items(uid), wantKey(want.igdbGameId, want.platform)), {
     igdbGameId: want.igdbGameId,
     ...(want.platform ? { platform: want.platform } : {}),
     gameTitle: want.gameTitle,
-    ...(listingId ? { listingIds: [listingId] } : {}),
+    ...(listingIds.length > 0 ? { listingIds: [...listingIds] } : {}),
     createdAt: serverTimestamp(),
   });
   try {

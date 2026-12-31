@@ -303,7 +303,7 @@ describe('adding to the library', () => {
     await fireEvent.press(screen.getByTestId('owned-add'));
     await fireEvent.press(screen.getByTestId('pick'));
     expect(mockSetDoc).not.toHaveBeenCalled();
-    expect(screen.getByText('Already in your library: Zelda')).toBeTruthy();
+    expect(screen.getByText('Already in your library')).toBeTruthy();
   });
 });
 

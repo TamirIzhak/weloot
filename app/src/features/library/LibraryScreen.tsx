@@ -14,6 +14,7 @@ import {
   EmptyState,
   ErrorState,
   Text,
+  useSave,
   useToast,
 } from '@/components';
 import { PickGame } from '@/features/catalog/PickGame';
@@ -40,6 +41,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
   const { t } = useTranslation();
   const router = useRouter();
   const toast = useToast();
+  const save = useSave();
   const library = useLibrary(uid);
   const mine = useMyListings(uid);
   const offer = useOfferOwned();
@@ -81,21 +83,27 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
     // One that's there keeps its place.
     const key = libraryKey(igdbGameId, platform);
     if (listed.has(key) || library.games.some((owned) => owned.id === key)) {
-      toast.show(t('library.already', { title: game.title }));
+      toast.show(t('library.already'), 'info', { title: game.title });
       return;
     }
-    addOwned(uid, {
-      igdbGameId,
-      platform,
-      gameTitle: game.title,
-      coverImageId: game.coverImageId,
-    }).then(
+    save(
+      () =>
+        addOwned(uid, {
+          igdbGameId,
+          platform,
+          gameTitle: game.title,
+          coverImageId: game.coverImageId,
+        }),
+      t('library.saveFailed'),
       () => {
         const wish = wishFor(igdbGameId, platform);
         if (wish) setAdded(wish);
-        else toast.show(t('quickMatch.said.have', { title: game.title }), 'success');
+        else
+          toast.show(t('library.added'), 'success', {
+            title: game.title,
+            undo: () => save(() => removeOwned(uid, key), t('library.saveFailed')),
+          });
       },
-      () => toast.show(t('library.saveFailed'), 'error'),
     );
   };
   const adder = (
@@ -118,9 +126,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
                 label: t('library.gotRemove'),
                 icon: 'checkmark-circle-outline',
                 onPress: () => {
-                  removeWant(uid, got.id).catch(() =>
-                    toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                  );
+                  save(() => removeWant(uid, got.id), t('wantlist.errors.saveFailed'));
                 },
                 testID: 'got-remove-want',
               },
@@ -216,8 +222,14 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
                 icon: 'trash-outline',
                 danger: true,
                 onPress: () => {
-                  removeOwned(uid, removing.id).catch(() =>
-                    toast.show(t('library.saveFailed'), 'error'),
+                  save(
+                    () => removeOwned(uid, removing.id),
+                    t('library.saveFailed'),
+                    () =>
+                      toast.show(t('library.removed'), 'success', {
+                        title: removing.gameTitle,
+                        undo: () => save(() => addOwned(uid, removing), t('library.saveFailed')),
+                      }),
                   );
                 },
                 testID: 'owned-remove-confirm',

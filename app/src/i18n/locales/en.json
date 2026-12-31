@@ -27,7 +27,10 @@
     "loading": "Loading…",
     "km": "{{value}} km",
     "close": "Close",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "undo": "Undo",
+    "retry": "Try again",
+    "gotIt": "Got it"
   },
   "language": {
     "english": "English",
@@ -810,7 +813,7 @@
     "removeYes": "Remove",
     "add": "Add {{title}} to Wanted",
     "remove": "Remove {{title}} from Wanted",
-    "added": "{{title}} is on your Wanted list ({{total}})",
+    "added": "Added to Wanted. We’ll look for swaps",
     "anyConsole": "Any console",
     "count": "{{count}} of {{max}} games",
     "emptyTitle": "What are you looking for?",
@@ -834,14 +837,15 @@
       "none": "None right now. We’ll tell you when there is."
     },
     "which": "Which game are you looking for?",
-    "already": "Already in Wanted: {{title}}",
-    "marked": "Marked: {{title}}",
-    "gameWanted": "This game is already in your Wanted list."
+    "already": "Already in Wanted",
+    "marked": "Offer marked",
+    "gameWanted": "This game is already in your Wanted list.",
+    "removed": "Removed from Wanted"
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",
     "on": "We’ll let you know ✓",
-    "created": "We’ll tell you when {{title}} is listed",
+    "created": "We’ll tell you when it’s listed",
     "wantlistNote": "Your wanted games alert you too: when someone nearby lists one, it shows up under For you on Home.",
     "limitsNote": "At most one push per alert every 6 hours and 5 a day; everything else waits in New for you.",
     "openWantlist": "Open Wanted",
@@ -1140,7 +1144,7 @@
     "saveFailed": "Couldn’t update your library. Try again.",
     "add": "Add a game",
     "which": "Which game do you have?",
-    "already": "Already in your library: {{title}}",
+    "already": "Already in your library",
     "listed": "Listed: {{terms}}",
     "either": "{{a}} or {{b}}",
     "toListing": "Listing",
@@ -1149,7 +1153,9 @@
     "got": "You got {{title}}!",
     "gotBody": "It’s in your library. Take it off Wanted?",
     "gotRemove": "Take it off Wanted",
-    "gotKeep": "Keep it there"
+    "gotKeep": "Keep it there",
+    "added": "Added to your library. Only you can see it",
+    "removed": "Removed from your library"
   },
   "stash": {
     "title": "The stash"

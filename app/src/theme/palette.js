@@ -15,6 +15,11 @@ const colors = {
   success: '#22C55E',
   warning: '#FB923C',
   danger: '#EF4444',
+  // Wine: where the user is (the top of a screen) and the swap card, nothing else. Cream: messages.
+  header: '#7C2431',
+  'header-deep': '#5A1722',
+  notice: '#F7DFAE',
+  'on-notice': '#2A1210',
   'on-primary': '#2A0B0E',
   'on-accent': '#2A0B0E',
 };

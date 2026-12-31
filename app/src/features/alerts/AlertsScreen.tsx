@@ -12,7 +12,7 @@ import {
   EmptyState,
   ErrorState,
   Text,
-  useToast,
+  useSave,
 } from '@/components';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -26,7 +26,7 @@ import { deleteAlert, useAlerts } from './alertsApi';
 export function AlertsScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const toast = useToast();
+  const save = useSave();
   const language = currentLanguage();
   const state = useAlerts(uid);
 
@@ -79,11 +79,7 @@ export function AlertsScreen({ uid }: { uid: string }) {
             <Button
               variant="ghost"
               label={t('alerts.remove')}
-              onPress={() =>
-                deleteAlert(uid, alert.id).catch(() =>
-                  toast.show(t('alerts.errors.saveFailed'), 'error'),
-                )
-              }
+              onPress={() => save(() => deleteAlert(uid, alert.id), t('alerts.errors.saveFailed'))}
               testID={`alert-remove-${alert.id}`}
             />
           </Card>

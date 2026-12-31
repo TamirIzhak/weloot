@@ -29,9 +29,8 @@ import { useCovers } from './useCovers';
 import { useWantedCopies } from './useWantedCopies';
 import { useWantToggle } from './useWantToggle';
 import { WantButton } from './WantButton';
-import { useStill } from '@/features/home/still';
 
-import { removeWant, useWantlist } from './wantlistApi';
+import { useWantlist } from './wantlistApi';
 
 /**
  * The stash → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
@@ -59,7 +58,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
       onPick={(game, platform) => {
         const igdbGameId = Number(game.objectID);
         if (want.isWanted(igdbGameId, platform))
-          toast.show(t('wantlist.already', { title: game.title }));
+          toast.show(t('wantlist.already'), 'info', { title: game.title });
         else
           want.toggle({
             igdbGameId,
@@ -131,12 +130,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
                 <WantButton
                   wanted
                   title={item.gameTitle}
-                  onPress={() => {
-                    useStill.getState().hold();
-                    removeWant(uid, item.id).catch(() =>
-                      toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                    );
-                  }}
+                  onPress={() => want.remove(uid, item)}
                   testID={`want-remove-${item.id}`}
                 />
               </View>
