@@ -165,6 +165,16 @@ function fillGallery() {
 /** On the photos screen: picks `count` pictures and waits until each is on the listing, or says it failed. */
 async function pickPhotos(count, slots) {
   await press('photos-library');
+  await choosePictures(count);
+  await find('photos-screen', 30);
+  for (const slot of slots) {
+    await find(new RegExp(`^photo-${slot}$|^photos-upload-failed$`), 90);
+    if (await isOpen('photos-upload-failed', 1)) throw new Error('the upload was refused');
+  }
+}
+
+/** In Android's own picture chooser. */
+async function choosePictures(count) {
   const picture = /icon_thumbnail$/;
   await find(picture, 30);
   const pictures = elements().filter((e) => picture.test(e.id));
@@ -174,11 +184,15 @@ async function pickPhotos(count, slots) {
   }
   if (await isOpen(/^(Add|Done)( \(\d+\))?$|button_add$/, 5))
     await tap(/^(Add|Done)( \(\d+\))?$|button_add$/);
-  await find('photos-screen', 30);
-  for (const slot of slots) {
-    await find(new RegExp(`^photo-${slot}$|^photos-upload-failed$`), 90);
-    if (await isOpen('photos-upload-failed', 1)) throw new Error('the upload was refused');
-  }
 }
 
-module.exports = { fillGallery, listGame, pickPhotos, sendOffer, signIn, signOut, start };
+module.exports = {
+  choosePictures,
+  fillGallery,
+  listGame,
+  pickPhotos,
+  sendOffer,
+  signIn,
+  signOut,
+  start,
+};

@@ -71,7 +71,7 @@ module.exports = async function guest() {
   });
   await step('search nonsense', async () => {
     await search('qwertyzz');
-    await find(/^(empty-available|empty-did-you-mean|suggested-games)$/);
+    await find('grid-more');
   });
   await step('filters', () => tap('search-filters-toggle'));
   await step('filter by genre', async () => {
@@ -113,7 +113,14 @@ module.exports = async function guest() {
   await step('games at a place', async () => {
     // Google's map draws its own markers, so they aren't elements: Tel Aviv's is here on this phone.
     adb('shell', 'input', 'tap', '532', '1508');
-    await find('map-selection');
+    await find(/^(map-selection|listing-detail)$/);
+  });
+  await step('a game from the map, and back to the same map', async () => {
+    if (await isOpen('map-selection', 1)) await tap(/^listing-tile-/);
+    await find('listing-detail');
+    back();
+    await find('results-map');
+    await sleep(3000);
   });
   await step('back to the list', async () => {
     await tap('search-list-toggle');

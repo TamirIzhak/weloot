@@ -1,9 +1,15 @@
 // A whole swap between two test accounts on one phone: both list a game, one offers, the other accepts, both confirm
 // and rate. The listings close with the swap, so nothing is left behind.
-const { listGame, sendOffer, signIn, signOut, start } = require('./actions');
 const {
-  adb,
-  elements,
+  choosePictures,
+  fillGallery,
+  listGame,
+  sendOffer,
+  signIn,
+  signOut,
+  start,
+} = require('./actions');
+const {
   find,
   hideKeyboard,
   isOpen,
@@ -35,9 +41,8 @@ async function openFinished() {
   await tap('tab-inbox');
   await find(/^inbox-row-/);
   await sleep(5000);
-  const heading = await find(/^inbox-group-completed$/);
-  const row = elements().find((e) => /^inbox-row-/.test(e.id) && e.y > heading.y);
-  adb('shell', 'input', 'tap', String(row.x), String(row.y));
+  // It asks for the rating at the top, not among the finished ones.
+  await tap(/^Rate the swap$/);
   await find('chat-messages');
 }
 async function rate(who) {
@@ -52,6 +57,7 @@ async function rate(who) {
 
 module.exports = async function swap() {
   await start();
+  fillGallery();
   await signIn(1);
   await listGame(FIRST);
   await signOut();
@@ -83,6 +89,16 @@ module.exports = async function swap() {
   await step('Two sends the message', async () => {
     await tap('chat-send');
     await find(/^message-/);
+  });
+  await step('Two sends a photo', async () => {
+    hideKeyboard();
+    await tap('chat-attach');
+    await tap('chat-photos-library');
+    await choosePictures(1);
+    await find('chat-photos-to-send', 30);
+    await tap('chat-send');
+    await find('chat-photo', 60);
+    if (await isOpen('chat-photos-to-send', 1)) throw new Error('the photo was not sent');
   });
   await signOut();
 
