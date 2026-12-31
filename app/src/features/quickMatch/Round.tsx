@@ -23,7 +23,7 @@ import { colors } from '@/theme/tokens';
 
 import { hideGame, loadGames, track, unhideGame } from './quickMatchApi';
 import { Summary } from './Summary';
-import { SwipeCard, UnderCard, type Answer, type SwipeHandle } from './SwipeCard';
+import { AnswerSign, SwipeCard, UnderCard, type Answer, type SwipeHandle } from './SwipeCard';
 
 const BUTTONS = ['skip', 'have', 'want'] as const;
 
@@ -195,15 +195,16 @@ function Deck({
       {/* Right is yes and left is no, as in the swipe, in every language. */}
       <View className={cn('gap-2.5 px-4', I18nManager.isRTL ? 'flex-row-reverse' : 'flex-row')}>
         {BUTTONS.map((answer) => (
-          <Button
+          <Pressable
             key={answer}
-            size="third"
-            variant={answer === 'want' ? 'primary' : 'secondary'}
-            label={t(`quickMatch.${answer}`)}
+            accessibilityRole="button"
             onPress={() => top.current?.fly(answer)}
-            className="flex-1"
+            className="h-[76px] flex-1 items-center justify-center gap-0.5 rounded-button border-[3px] border-border bg-surface active:bg-surface-raised"
             testID={`quick-match-${answer}`}
-          />
+          >
+            <AnswerSign answer={answer} size={34} />
+            <Text variant="caption">{t(`quickMatch.${answer}`)}</Text>
+          </Pressable>
         ))}
       </View>
     </View>

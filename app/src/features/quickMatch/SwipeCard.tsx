@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useImperativeHandle, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { PLATFORMS, type QuickMatchCard } from '@weloot/shared';
 
-import { cn, GameIcon, mediumIcon, Text } from '@/components';
+import { ChestIcon, cn, GameIcon, mediumIcon, Text, WantedIcon } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { feel } from '@/features/feel/feel';
 import { isolate } from '@/i18n';
@@ -55,6 +56,13 @@ export function useWhy() {
         return t('quickMatch.why.known', { console: isolate(PLATFORMS[platform].label) });
     }
   };
+}
+
+/** Yes is the poster that marks a wanted game everywhere, a game I have goes to the chest, and no is an X. */
+export function AnswerSign({ answer, size }: { answer: Answer; size: number }) {
+  if (answer === 'want') return <WantedIcon filled size={size} />;
+  if (answer === 'have') return <ChestIcon filled size={size} />;
+  return <Ionicons name="close" size={size} color={colors['text-primary']} />;
 }
 
 function Face({ card }: { card: QuickMatchCard }) {
@@ -122,7 +130,6 @@ export function SwipeCard({
   onAnswer: (answer: Answer) => void;
   ref?: Ref<SwipeHandle>;
 }) {
-  const { t } = useTranslation();
   const { width, height } = useWindowDimensions();
   const calm = useReducedMotion();
   const why = useWhy();
@@ -198,13 +205,11 @@ export function SwipeCard({
           >
             <View
               className={cn(
-                'rounded-button px-4 py-2.5',
-                answer === 'want' ? 'bg-primary' : 'bg-text-primary',
+                'h-28 w-28 items-center justify-center rounded-full border-4 bg-bg/85',
+                answer === 'want' ? 'border-primary' : 'border-text-primary',
               )}
             >
-              <Text className="text-on-primary" variant="title">
-                {t(`quickMatch.${answer}`)}
-              </Text>
+              <AnswerSign answer={answer} size={68} />
             </View>
           </Animated.View>
         ))}
