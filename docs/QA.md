@@ -34,7 +34,7 @@ Needs `docs/OWNER-TODO.md` items 1–3 and a dev build made after them. Until th
 
 ## One-time phone verification (#65)
 - [ ] Sign in with Google (or Facebook/Discord) and finish profile setup. Adding to the want list or an alert works without any phone step.
-- [ ] Tap **+** (or Make an offer / Ask a question once they exist): the sheet asks "Verify your phone"; after the SMS code the original action continues.
+- [ ] Tap **+** (or Offer / Ask a question once they exist): the sheet asks "Verify your phone"; after the SMS code the original action continues.
 - [ ] Do another trading action: no phone step again (also after closing and reopening the app).
 - [ ] Verify with a number that already belongs to another account (e.g. a phone-only account): "This number already belongs to another WeLoot account…".
 - [ ] Sign in with phone only: trading actions never ask for the phone again.
@@ -250,9 +250,9 @@ Server side only; checked through the screens in #24 (offer composer), #25 (chat
 
 ## Offer composer and game-page openers (#24)
 Two accounts: A owns a listing, B browses it.
-- [ ] B (not signed in) on A's game page: "Make an offer" (primary) and "Ask a question". Each asks to sign in, then for the phone once, then continues.
+- [ ] B (not signed in) on A's game page: "Offer" (primary) and "Ask a question". Each asks to sign in, then for the phone once, then continues.
 - [ ] Ask a question → type → Send → the chat opens (placeholder until #25); back on the game page the buttons became "Open chat".
-- [ ] Make an offer: A's game is preselected under "You get"; pick yours under "You give"; "List a game" runs the add flow and comes back with the new game selected.
+- [ ] Offer: A's game is preselected under "You get"; pick yours under "You give"; "List a game" runs the add flow and comes back with the new game selected.
 - [ ] Cash: No cash / I add cash / They add cash, whole ₪1–₪2,000 (₪2,500 shows an error and disables Send). The hint says it's paid in person or by Bit.
 - [ ] Cash alone for a trade-only game shows "Cash alone works only for games that are for sale"; for a For Sale game it sends.
 - [ ] A game that just went away (paused by its owner) → "One of these games isn't available anymore."

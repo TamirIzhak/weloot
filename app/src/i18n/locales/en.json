@@ -86,15 +86,14 @@
     "consoles": "Console",
     "allConsoles": "All",
     "waiting": {
-      "more": "And {{more}} more waiting for you",
-      "open": "Open"
+      "more": "And {{more}} more waiting for you"
     },
     "swap": {
       "title": "The best swap for you",
       "yours": "Yours",
       "theirs": "From {{name}}",
       "why": "You each want the other’s game",
-      "cta": "Make an offer",
+      "cta": "Offer",
       "addTitle": "What have you finished?",
       "addBody": "List a game you’re done with, and we’ll find people to swap it with.",
       "wantTitle": "What do you want to play next?",
@@ -858,7 +857,7 @@
     }
   },
   "offers": {
-    "makeOffer": "Make an offer",
+    "makeOffer": "Offer",
     "askQuestion": "Ask a question",
     "openChat": "Open chat",
     "composer": {
@@ -926,7 +925,7 @@
     "someone": "the other trader",
     "placeholder": "Message",
     "send": "Send",
-    "makeOffer": "Make an offer",
+    "makeOffer": "Offer",
     "notFound": "This chat isn’t available",
     "notFoundBody": "It may have been removed, or you’re not part of it.",
     "offer": {
@@ -1117,7 +1116,8 @@
     },
     "loadFailed": "Couldn’t load games. Check your connection.",
     "saveFailed": "Couldn’t save that. Try again.",
-    "consoles": "My consoles"
+    "consoles": "My consoles",
+    "consolesMore": "\u2066{{console}} +{{n}}\u2069"
   },
   "library": {
     "private": "Only you see it",
@@ -1150,7 +1150,7 @@
   },
   "stash": {
     "title": "The stash",
-    "count": "{{list}} · {{n}}"
+    "count": "{{list}} ({{n}})"
   },
   "addGames": {
     "title": "Add games",
@@ -1175,7 +1175,7 @@
   },
   "matches": {
     "title": "Matches",
-    "offer": "Offer the swap",
+    "offer": "Offer",
     "skip": "Skip",
     "skipped": "Swap skipped",
     "sending": "Sending your offer in a moment",

@@ -293,14 +293,12 @@ export function GoldLine({
   title,
   body,
   coverImageId,
-  action,
   onPress,
   testID,
 }: {
   title: string;
   body: string;
   coverImageId: string | undefined;
-  action: string;
   onPress: () => void;
   testID: string;
 }) {
@@ -330,9 +328,7 @@ export function GoldLine({
           {body}
         </Text>
       </View>
-      <Text variant="subheading" className="text-on-primary">
-        {action}
-      </Text>
+      <Ionicons name="eye-outline" size={26} color={colors['on-primary']} />
     </Pressable>
   );
 }

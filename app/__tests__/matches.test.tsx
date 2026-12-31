@@ -55,6 +55,9 @@ jest.mock('@/features/quickMatch/QuickMatchScreen', () => {
   const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return { QuickMatchScreen: () => <Text>games to answer</Text> };
 });
+jest.mock('@/features/quickMatch/quickMatchApi', () => ({
+  useQuickMatchState: () => ({ platforms: ['ps5', 'switch'], hidden: [] }),
+}));
 
 const swap = (id: string, title: string) => ({
   id,
@@ -173,7 +176,7 @@ describe('Matches', () => {
     mockPerfect = [swap('a', 'Elden Ring')];
     await view.rerender(page());
     expect(screen.getByText('games to answer')).toBeTruthy();
-    expect(screen.getByText('Swaps · 1')).toBeTruthy();
+    expect(screen.getByText('Swaps (1)')).toBeTruthy();
     // Not seen yet: the dot stays, and coming back for it shows the swap.
     expect(useNews.getState().noticed.me?.swaps).toBeUndefined();
     await act(async () => useNews.setState({ matches: true }));
@@ -189,6 +192,8 @@ describe('Matches', () => {
     useNews.setState({ matches: false });
     const view = await render(page());
     await tap('matches-tab-quick');
+    // Which consoles its games are for, in words.
+    expect(screen.getByText(/PS5 \+1/)).toBeTruthy();
     expect(screen.getByText('games to answer')).toBeTruthy();
     mockFocused = false;
     await view.rerender(page());
