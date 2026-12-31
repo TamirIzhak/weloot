@@ -15,7 +15,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { AuthRequest, ResponseType } from 'expo-auth-session';
-import { openAuthSessionAsync } from 'expo-web-browser';
+import { getCustomTabsSupportingBrowsersAsync, openAuthSessionAsync } from 'expo-web-browser';
 
 import {
   DISCORD_REDIRECT_URI,
@@ -83,6 +83,22 @@ async function authorize(request: AuthRequest, authorizationEndpoint: string) {
 const FACEBOOK_RETURN = 'weloot://authorize';
 
 /**
+ * The browser to open, by name. Without one Android gives a facebook.com address to the Facebook app, which can't show
+ * the login page ("Trouble Loading", owner's phone, 2026-12-31).
+ */
+async function browser() {
+  try {
+    const found = await getCustomTabsSupportingBrowsersAsync();
+    const name =
+      found.preferredBrowserPackage ?? found.defaultBrowserPackage ?? found.browserPackages[0];
+    return name ? { browserPackage: name } : {};
+  } catch {
+    // Only Android has a choice.
+    return {};
+  }
+}
+
+/**
  * Facebook only sends people back to an https address on its list, so it goes to a page on our site, which passes
  * the answer on to the app. The request checks that the answer belongs to it (`state`).
  */
@@ -97,7 +113,7 @@ async function facebookCredential() {
   const url = await request.makeAuthUrlAsync({
     authorizationEndpoint: 'https://www.facebook.com/v21.0/dialog/oauth',
   });
-  const session = await openAuthSessionAsync(url, FACEBOOK_RETURN);
+  const session = await openAuthSessionAsync(url, FACEBOOK_RETURN, await browser());
   if (session.type !== 'success') throw new SignInCancelled();
   const result = request.parseReturnUrl(session.url);
   if (result.type === 'error') {

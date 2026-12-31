@@ -45,6 +45,9 @@ jest.mock('@react-native-google-signin/google-signin', () => ({
 }));
 const mockBrowser = jest.fn();
 jest.mock('expo-web-browser', () => ({
+  getCustomTabsSupportingBrowsersAsync: async () => ({
+    browserPackages: ['com.android.chrome'],
+  }),
   openAuthSessionAsync: (...args: unknown[]) => mockBrowser(...args),
 }));
 jest.mock('expo-auth-session', () => ({
@@ -166,6 +169,8 @@ describe('Facebook', () => {
     expect(mockBrowser).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/www\.facebook\.com\//),
       'weloot://authorize',
+      // Never the Facebook app.
+      { browserPackage: 'com.android.chrome' },
     );
     expect(mockSignInWithCredential).toHaveBeenCalledWith(
       {},

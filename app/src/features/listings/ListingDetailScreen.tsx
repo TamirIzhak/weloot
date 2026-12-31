@@ -185,7 +185,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
 
           {theyWant && listing.isForTrade ? (
             <Card className="flex-row items-center gap-3 border-primary p-4" testID="listing-match">
-              <GameIcon name="trade" size={26} />
+              <GameIcon name={match ? 'swap' : 'trade'} size={30} />
               <View className="flex-1">
                 <Text variant="subheading" tone="accent">
                   {t(match ? 'listings.detail.matchTitle' : 'listings.swapFor.youHaveIt')}

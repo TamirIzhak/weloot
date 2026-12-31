@@ -31,6 +31,7 @@ const ICONS = {
   sort: require('../../assets/images/icons/sort.png') as number,
   sport: require('../../assets/images/icons/sport.png') as number,
   strategy: require('../../assets/images/icons/strategy.png') as number,
+  swap: require('../../assets/images/icons/swap.png') as number,
   trade: require('../../assets/images/icons/trade.png') as number,
 };
 

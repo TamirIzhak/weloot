@@ -11,6 +11,7 @@ import { coverUrl } from '@/features/catalog/igdbImages';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { CardPicture, CardPictures } from '@/features/listings/CardPictures';
+import { PerfectSign } from '@/features/matches/PerfectSign';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -51,7 +52,7 @@ function Price({ item }: { item: ListingTileData }) {
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, wantButton }: CardProps) {
   const { t } = useTranslation();
-  const { all, distance, worksOn, copies } = useListingLabels(item);
+  const { all, distance, worksOn, copies, perfect } = useListingLabels(item);
   return (
     <View style={{ width: COVER_WIDTH }}>
       <Pressable
@@ -73,20 +74,23 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
             dots="end"
             empty={<NoPicture item={item} size={44} />}
           />
-          {copies ? (
-            <View
-              className="absolute start-1.5 top-1.5 h-7 min-w-7 items-center justify-center rounded-[9px] bg-primary px-1.5"
-              testID={`copies-${item.id}`}
-            >
-              <Text variant="caption" className="font-bold text-on-primary">
-                {`×${item.copies}`}
-              </Text>
-            </View>
-          ) : item.hasPhotos ? (
-            <View className="absolute start-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
-              <GameIcon name="photos" size={17} />
-            </View>
-          ) : null}
+          <View className="absolute start-1.5 top-1.5 items-start gap-1" pointerEvents="none">
+            {perfect ? <PerfectSign id={item.id} /> : null}
+            {copies ? (
+              <View
+                className="h-7 min-w-7 items-center justify-center rounded-[9px] bg-primary px-1.5"
+                testID={`copies-${item.id}`}
+              >
+                <Text variant="caption" className="font-bold text-on-primary">
+                  {`×${item.copies}`}
+                </Text>
+              </View>
+            ) : item.hasPhotos ? (
+              <View className="h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
+                <GameIcon name="photos" size={17} />
+              </View>
+            ) : null}
+          </View>
           {worksOn ? (
             <View className="absolute end-1 top-1.5 rounded-[7px] bg-bg/90 px-1 py-0.5">
               <Text variant="caption" tone="accent" numberOfLines={1} className="text-[11px]">
@@ -133,7 +137,7 @@ const facts = (parts: readonly (string | undefined)[]) =>
 
 function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean }) {
   const { t } = useTranslation();
-  const { all, distance, wantsYours, worksOn, copies } = useListingLabels(item);
+  const { all, distance, wantsYours, worksOn, copies, perfect } = useListingLabels(item);
   return (
     <View className={`flex-row items-center gap-3 px-3 ${first ? '' : 'border-t-2 border-border'}`}>
       <Pressable
@@ -171,7 +175,8 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
           ) : null}
         </View>
         {/* Under the Wanted sign, which stands in the corner. */}
-        <View className="min-w-9 items-end self-end">
+        <View className="min-w-9 flex-row items-center justify-end gap-1.5 self-end">
+          {perfect ? <GameIcon name="swap" size={20} /> : null}
           <Price item={item} />
         </View>
       </Pressable>

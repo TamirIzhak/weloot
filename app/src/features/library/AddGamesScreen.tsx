@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { libraryKey, PLATFORMS, type GameRecord, type PlatformKey } from '@weloot/shared';
 
-import { ActionSheet, Button, cn, KeyboardView, Segments, Text } from '@/components';
+import { ActionSheet, Button, cn, KeyboardView, Segments, SwipeBetween, Text } from '@/components';
 import { GameSearch } from '@/features/catalog/GameSearch';
 import { isLive } from '@/features/listings/MyListing';
 import { useMyListings } from '@/features/listings/myListings';
@@ -18,6 +18,8 @@ import { useLibrary } from './libraryApi';
 import { useOwned } from './useOwned';
 
 export type StashList = 'library' | 'wantlist';
+/** In the order they're shown. */
+const LISTS = ['library', 'wantlist'] as const;
 
 /** On one of the lists: a game for a console, or for any. */
 type Entry = {
@@ -139,67 +141,69 @@ export function AddGamesScreen({
         <Segments
           label={t('addGames.title')}
           className="bg-header-deep"
-          options={[
-            { key: 'library', label: t('addGames.library') },
-            { key: 'wantlist', label: t('addGames.wantlist') },
-          ]}
+          options={LISTS.map((key) => ({ key, label: t(`addGames.${key}`) }))}
           value={to}
           onChange={setTo}
           testID="add-to"
         />
       </View>
       <KeyboardView>
-        <ScrollView
-          className="flex-1"
-          keyboardShouldPersistTaps="handled"
-          contentContainerClassName="px-4 pb-6 pt-4"
-        >
-          <GameSearch
-            // No keyboard at first: it would cover the games to pick from.
-            idle={(search) => <Popular onSearch={search} />}
-            action={(game, console) => {
-              const entries = entriesOf(Number(game.objectID), console);
-              const listed = entries.length > 0 && entries.every((e) => e.listed);
-              const on = entries.length > 0;
-              // One that's hidden for now has a listing too, but nobody else sees it.
-              const seen = live.some(
-                (l) => l.igdbGameId === Number(game.objectID) && l.status !== 'paused',
-              );
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t(on ? 'addGames.takeBackGame' : 'addGames.addGame', {
-                    title: game.title,
-                  })}
-                  accessibilityState={{ selected: on, disabled: listed || !ready }}
-                  disabled={listed || !ready}
-                  onPress={() => press(game, console, entries)}
-                  className={cn(
-                    'min-h-[44px] min-w-[92px] items-center justify-center rounded-button border-2 px-2 active:opacity-80',
-                    listed ? 'border-transparent' : 'border-primary',
-                    on && !listed && 'bg-primary',
-                  )}
-                  testID={`add-${game.objectID}`}
-                >
-                  <Text
-                    variant="subheading"
-                    className={cn('text-[20px]', on && !listed ? 'text-on-primary' : 'text-accent')}
-                  >
-                    {t(
-                      listed
-                        ? seen
-                          ? 'addGames.listed'
-                          : 'addGames.inLibrary'
-                        : on
-                          ? 'addGames.added'
-                          : 'addGames.add',
+        <SwipeBetween keys={LISTS} value={to} onChange={setTo}>
+          <ScrollView
+            className="flex-1"
+            keyboardShouldPersistTaps="handled"
+            contentContainerClassName="px-4 pb-6 pt-4"
+          >
+            <GameSearch
+              // No keyboard at first: it would cover the games to pick from.
+              idle={(search) => <Popular onSearch={search} />}
+              action={(game, console) => {
+                const entries = entriesOf(Number(game.objectID), console);
+                const listed = entries.length > 0 && entries.every((e) => e.listed);
+                const on = entries.length > 0;
+                // One that's hidden for now has a listing too, but nobody else sees it.
+                const seen = live.some(
+                  (l) => l.igdbGameId === Number(game.objectID) && l.status !== 'paused',
+                );
+                return (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t(on ? 'addGames.takeBackGame' : 'addGames.addGame', {
+                      title: game.title,
+                    })}
+                    accessibilityState={{ selected: on, disabled: listed || !ready }}
+                    disabled={listed || !ready}
+                    onPress={() => press(game, console, entries)}
+                    className={cn(
+                      'min-h-[44px] min-w-[92px] items-center justify-center rounded-button border-2 px-2 active:opacity-80',
+                      listed ? 'border-transparent' : 'border-primary',
+                      on && !listed && 'bg-primary',
                     )}
-                  </Text>
-                </Pressable>
-              );
-            }}
-          />
-        </ScrollView>
+                    testID={`add-${game.objectID}`}
+                  >
+                    <Text
+                      variant="subheading"
+                      className={cn(
+                        'text-[20px]',
+                        on && !listed ? 'text-on-primary' : 'text-accent',
+                      )}
+                    >
+                      {t(
+                        listed
+                          ? seen
+                            ? 'addGames.listed'
+                            : 'addGames.inLibrary'
+                          : on
+                            ? 'addGames.added'
+                            : 'addGames.add',
+                      )}
+                    </Text>
+                  </Pressable>
+                );
+              }}
+            />
+          </ScrollView>
+        </SwipeBetween>
       </KeyboardView>
       <View className="px-4 pt-3" style={{ paddingBottom: Math.max(16, insets.bottom + 8) }}>
         <Button

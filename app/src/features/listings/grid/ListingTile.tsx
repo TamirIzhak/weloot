@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
 import { ConsoleName, GameIcon, Text, type GameIconName } from '@/components';
+import { PerfectSign } from '@/features/matches/PerfectSign';
 import { colors } from '@/theme/tokens';
 
 import { CardPictures } from '../CardPictures';
@@ -92,7 +93,7 @@ export function ListingTile({
   accessory?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { amount, distance, wantsYours, worksOn, all: label } = useListingLabels(item);
+  const { amount, distance, wantsYours, worksOn, perfect, all: label } = useListingLabels(item);
 
   const cover = (coverWidth: number) => (
     <View className="flex-1 overflow-hidden bg-surface-raised">
@@ -147,10 +148,17 @@ export function ListingTile({
   );
   /** The owner's own photos: a camera on the picture. Screen readers get the words. */
   const photosSign = item.hasPhotos ? (
-    <View className="absolute start-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
+    <View className="h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
       <GameIcon name="photos" size={17} />
     </View>
   ) : null;
+  /** Small tiles have room for the match only. */
+  const signs = (
+    <View className="absolute start-1.5 top-1.5 gap-1" pointerEvents="none">
+      {perfect ? <PerfectSign id={item.id} /> : null}
+      {density === 3 ? null : photosSign}
+    </View>
+  );
   /** On the picture where there's no room beside the console's name. */
   const worksSign = worksOn ? (
     <View className="absolute end-1 top-1.5 rounded-[7px] bg-bg/90 px-1.5 py-0.5">
@@ -168,7 +176,7 @@ export function ListingTile({
       <View className={`${slot} flex-row`} style={{ height: FULL_CARD_HEIGHT }}>
         <View style={{ width: 98 }}>
           {cover(98)}
-          {photosSign}
+          {signs}
         </View>
         <View className="flex-1 justify-between px-3 py-2">
           <View className="gap-0.5">
@@ -198,7 +206,7 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 + TILE_INFO_HEIGHT }}>
         {cover(width - 6)}
-        {photosSign}
+        {signs}
         {worksSign}
         <View className="px-2 pb-1.5 pt-1">
           <Text variant="caption" className="font-medium" numberOfLines={1}>
@@ -216,6 +224,7 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 }}>
         {cover(width - 6)}
+        {signs}
         {worksSign}
         <View className="px-1.5 py-0.5">
           {price}
