@@ -163,14 +163,22 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] After ten games: possible swaps open the listing; without any, it says so.
 - [ ] My library: "Offer it" opens the listing form filled in; "Remove" asks first.
 
-## Want list (#20)
-- [ ] Search results: ♡ on each tile; tap → "Elden Ring is on your want list" and the heart fills; tap again → removed.
-- [ ] As a guest, ♡ opens the sign-in sheet ("Sign in to save your want list", no phone step); after signing in the game is added.
-- [ ] Game page: "Add to my want list" → "On my want list ✓" (tap again removes). Not shown on your own listing.
-- [ ] Profile → Want list: games newest first with their console (or "Any console"), "N of 100 games", ♥ removes one; empty list → Find games.
+## My stash, the want list (#20)
+- [ ] Search results: a chest on each tile; tap → the cover drops in and the chest fills; tap again → asks before taking it out.
+- [ ] As a guest, the chest opens the sign-in sheet ("Sign in to save your stash", no phone step); after signing in the game is added.
+- [ ] Profile → My stash (chest icon): games newest first with their console (or "Any console"), "N of 100 games"; empty → Find games.
 - [ ] The same game on another console is a separate item; adding the same one twice keeps one.
 - [ ] Delete account → the want list is gone too (Firestore console: `wantlist/{uid}`).
 - [ ] Hebrew: labels and hearts sit correctly in RTL.
+
+## UX round 2 (#204)
+- [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end Quick Match and games to search for.
+- [ ] Search nonsense → one message, at most three "Did you mean" titles, then the other games.
+- [ ] Map: covers, no numbers; the chest hops until the map is there. One game → its page; Back → the same place on the map. Several → listed below. Android's Back closes the map, not the app.
+- [ ] Game page → Show on map: its cover and others around; each opens its page.
+- [ ] Home: two copies of a game on one console are one card with "×2"; it opens both.
+- [ ] After a swap both people see "Rate the swap" at the top of the inbox and on Home; it goes once rated.
+- [ ] + with games in the library: they come first, and a tap opens the form.
 
 ## Matching (#21)
 Background only (Home shows matches with #22). Check in the Firestore console (`matches/{uid}/items/{otherUid}`), with two accounts A and B.
@@ -200,7 +208,7 @@ Run the catalog sync once after this deploys (index settings changed: console co
 - [ ] Filter by a console where the game isn't listed but it is on another: "Listed on other consoles: PS4 · 3" → tapping switches the filter and shows them.
 - [ ] Similar games that are listed appear as cards (only real listings; none → the row is hidden).
 - [ ] With a small radius: "12 results if you widen to 50 km" (or "anywhere in Israel" past 50 km) → tapping widens it. With filters on: "5 results without filters" → clears them.
-- [ ] Gibberish search: "Did you mean" titles or "Available now, nearest first"; with nothing listed anywhere, "Try searching for" with games to tap, plus Search all of Israel / Choose your location, and List a game.
+- [ ] Gibberish search: one message, then all other listings; with nothing listed anywhere, "Try searching for" with games to tap.
 - [ ] **+** → Search → "elden ring ps5 disc" finds Elden Ring; gibberish offers "Search all consoles" (console chosen) and games to tap.
 - [ ] Every empty search shows at least one action.
 

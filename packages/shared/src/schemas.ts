@@ -537,6 +537,8 @@ export const dealSchema = z
     fulfillmentMethod: z.literal('in_person'),
     agreedAt: timestampSchema,
     completedAt: timestampSchema.optional(),
+    /** 🔒 Who already rated the other side. Set (empty) when the deal completes: older deals don't have it. */
+    ratedBy: z.array(uid).max(2).optional(),
     cancelReason: z.string().min(1).max(300).optional(),
   })
   .refine((deal) => deal.cashAgorot === 0 || deal.cashPayerId !== undefined, {

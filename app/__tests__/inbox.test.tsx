@@ -1,7 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { groupConversations, groupOf, totalUnread } from '@/features/inbox/groups';
+import {
+  groupConversations,
+  groupOf,
+  RATING_DAYS,
+  totalUnread,
+  waitingFor,
+} from '@/features/inbox/groups';
 import { InboxScreen } from '@/features/inbox/InboxScreen';
 import type { Conversation } from '@/features/offers/offersApi';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
@@ -76,6 +82,37 @@ describe('inbox groups', () => {
     expect(groupConversations([ALL[1] as Conversation], 'me').map((g) => g.group)).toEqual([
       'chats',
     ]);
+  });
+
+  it('asks for a rating of a finished swap, after what is more urgent, for two weeks', () => {
+    const finished = (id: string, ratedBy: string[] | undefined, daysAgo = 1) =>
+      conversation(id, {
+        deal: {
+          ...deal('completed', ['me', id]),
+          completedAt: at(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+          ...(ratedBy ? { ratedBy } : {}),
+        } as never,
+      });
+    const all = [
+      finished('fresh', []),
+      finished('theyRated', ['theyRated']),
+      finished('iRated', ['me']),
+      finished('long-ago', [], RATING_DAYS + 1),
+      // From before ratings were tracked: it may be rated already.
+      finished('older', undefined),
+      ...ALL,
+    ];
+    expect(waitingFor(all, 'me').map((c) => c.id)).toEqual([
+      'offerer',
+      'asker',
+      'fresh',
+      'theyRated',
+    ]);
+    expect(
+      groupConversations(all, 'me')
+        .at(-1)
+        ?.data.map((c) => c.id),
+    ).toEqual(['iRated', 'long-ago', 'older', 'done']);
   });
 
   it('adds up my unread messages', () => {

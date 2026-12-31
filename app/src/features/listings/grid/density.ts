@@ -26,8 +26,8 @@ type DensityStore = {
    * First visible item per mounted grid (by grid id), so a grid reopened at a new density starts at the same place.
    * Per grid, so one feed's position never moves another; not saved.
    */
-  anchors: Record<string, number>;
-  setAnchor: (gridId: string, index: number) => void;
+  anchors: Record<string, string>;
+  setAnchor: (gridId: string, itemId: string) => void;
   forgetAnchor: (gridId: string) => void;
 };
 
@@ -37,7 +37,7 @@ export const useGridDensity = create<DensityStore>()(
       density: DEFAULT_DENSITY,
       setDensity: (density) => set({ density }),
       anchors: {},
-      setAnchor: (gridId, index) => set((s) => ({ anchors: { ...s.anchors, [gridId]: index } })),
+      setAnchor: (gridId, itemId) => set((s) => ({ anchors: { ...s.anchors, [gridId]: itemId } })),
       forgetAnchor: (gridId) =>
         set((s) => {
           const { [gridId]: _gone, ...anchors } = s.anchors;

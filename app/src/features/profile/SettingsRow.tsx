@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { I18nManager, Pressable, View } from 'react-native';
 
-import { cn, Text } from '@/components';
+import { ChestIcon, cn, Text } from '@/components';
 import { colors } from '@/theme/tokens';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -43,7 +43,8 @@ export function SettingsRow({
   first,
   testID,
 }: {
-  icon: IconName;
+  /** `chest`: the stash's own sign. */
+  icon: IconName | 'chest';
   label: string;
   value?: string;
   onPress?: () => void;
@@ -54,7 +55,11 @@ export function SettingsRow({
 }) {
   const content = (
     <>
-      <Ionicons name={icon} size={20} color={colors['text-secondary']} />
+      {icon === 'chest' ? (
+        <ChestIcon filled={false} size={20} color={colors['text-secondary']} />
+      ) : (
+        <Ionicons name={icon} size={20} color={colors['text-secondary']} />
+      )}
       <Text className="flex-1">{label}</Text>
       {value ? (
         <Text tone="muted" variant="caption" numberOfLines={1} className="max-w-[50%]">

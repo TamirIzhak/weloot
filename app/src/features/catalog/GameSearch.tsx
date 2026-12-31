@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
@@ -21,12 +21,15 @@ export function GameSearch({
   onSelect,
   platform: fixedPlatform,
   autoFocus,
+  idle,
   testID = 'game-search',
 }: {
   onSelect?: (game: GameRecord) => void;
   /** Restrict to one platform (no filter chips then). */
   platform?: PlatformKey;
   autoFocus?: boolean;
+  /** What to show before anything is typed; a game it names can be searched for. */
+  idle?: (search: (title: string) => void) => ReactNode;
   testID?: string;
 }) {
   const { t } = useTranslation();
@@ -62,6 +65,7 @@ export function GameSearch({
       )}
       <Results
         state={search}
+        idle={idle?.(setQuery)}
         onSelect={onSelect}
         onSearch={setQuery}
         onAnyPlatform={chosenPlatform ? () => setChosenPlatform(undefined) : undefined}
@@ -73,12 +77,14 @@ export function GameSearch({
 
 function Results({
   state,
+  idle,
   onSelect,
   onSearch,
   onAnyPlatform,
   testID,
 }: {
   state: ReturnType<typeof useGameSearch>;
+  idle: ReactNode;
   onSelect?: (game: GameRecord) => void;
   onSearch: (query: string) => void;
   /** Drops the chosen console; absent when none is chosen. */
@@ -94,6 +100,7 @@ function Results({
         </Text>
       );
     case 'idle':
+      if (idle) return <>{idle}</>;
       return (
         <Text tone="muted" variant="caption">
           {t('catalog.search.hint')}

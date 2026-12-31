@@ -1,5 +1,6 @@
-import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react-native';
+import { act, fireEvent, render as rtlRender, screen, within } from '@testing-library/react-native';
 import type { ReactElement, ReactNode } from 'react';
+import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useGridDensity } from '@/features/listings/grid/density';
@@ -14,6 +15,7 @@ import {
   toListingFilters,
   toTile,
 } from '@/features/search/searchFilters';
+import { OTHER_LISTINGS_PAGE } from '@/features/search/useOtherListings';
 import {
   FILTER_COUNT_DELAY_MS,
   LISTING_SEARCH_DELAY_MS,
@@ -77,7 +79,13 @@ jest.mock('react-native-maps', () => {
 });
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
 jest.mock('@/features/profile/settingsApi', () => ({ useUserSettings: () => mockSettings }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return { useRouter: () => ({ push: mockPush }), useFocusEffect: useEffect };
+});
+jest.mock('@/features/auth/authGate', () => ({
+  useRequireAuth: () => (_reason: string, action: () => void) => action(),
+}));
 jest.mock('@/features/wantlist/wantlistApi', () => ({
   useWantlist: (uid?: string) => ({
     status: 'ready',
@@ -127,6 +135,11 @@ const page = (records: unknown[], extra: Record<string, unknown> = {}) => ({
 const facets = (counts: Record<string, number>) => ({
   results: [{ hits: [], facets: { gameTitle: counts } }],
 });
+/** Listings on screen, in order. */
+const tileIds = () =>
+  screen
+    .getAllByTestId(/^listing-tile-/)
+    .map((tile) => String(tile.props.testID).replace('listing-tile-', ''));
 /** The search's own queries (not the popular-games or suggestion ones, which have no page). */
 const listingRequests = () =>
   mockSearch.mock.calls
@@ -284,7 +297,7 @@ describe('Search tab', () => {
     mockWanted = new Set(['119133_ps5']);
     await render(<ListingSearchScreen />);
     await type('elden');
-    expect(screen.getByLabelText('Remove Elden Ring from my want list')).toBeTruthy();
+    expect(screen.getByLabelText('Take Elden Ring out of my stash')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-l1'));
     expect(mockToggleWant).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));
@@ -459,24 +472,96 @@ describe('Search tab', () => {
     expect(screen.queryByTestId('active-filters')).toBeNull();
   });
 
-  it('shows the results on a map, and lists the ones at a place', async () => {
-    mockSearch.mockResolvedValue(page([RECORD, { ...RECORD, objectID: 'l2', gameTitle: 'Zelda' }]));
+  it('shows the results on a map as covers: a place lists its games, one game opens', async () => {
+    const haifa = {
+      ...RECORD,
+      objectID: 'h1',
+      gameTitle: 'Halo',
+      _geoloc: { lat: 32.79, lng: 34.99 },
+    };
+    mockSearch.mockResolvedValue(
+      page([
+        RECORD,
+        { ...RECORD, objectID: 'l2', gameTitle: 'Zelda', coverImageId: 'co1zelda' },
+        haifa,
+      ]),
+    );
     await render(<ListingSearchScreen />);
     await fireEvent.press(screen.getByTestId('search-browse-all'));
     await settle();
     await fireEvent.press(screen.getByTestId('search-map-toggle'));
     await settle();
     expect(listingRequests().at(-1)).toMatchObject({ hitsPerPage: SORTED_RESULTS });
-    // Same area: one marker, with their number.
-    const marker = screen.getByTestId(/^map-point-/);
-    expect(screen.getByText('2')).toBeTruthy();
+    // The same area shares a marker: the covers, no numbers.
+    const [telAviv, north] = screen.getAllByTestId(/^map-point-/);
+    const covers = (marker: unknown) =>
+      JSON.stringify(marker, (key, value) => (key === 'parent' ? undefined : value));
+    expect(covers(screen.toJSON())).toContain('co4jni');
+    expect(covers(screen.toJSON())).toContain('co1zelda');
+    expect(within(telAviv!).queryByText(/\d/)).toBeNull();
+    await fireEvent.press(north!);
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/listings/[id]', params: { id: 'h1' } });
     expect(screen.queryByTestId('map-selection')).toBeNull();
-    await fireEvent.press(marker);
+    await fireEvent.press(screen.getAllByTestId(/^map-point-/)[0]!);
     await fireEvent.press(screen.getByTestId('listing-tile-l2'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l2' } });
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/listings/[id]', params: { id: 'l2' } });
+    // To the list and back: the map is where it was, with the same place open.
     await fireEvent.press(screen.getByTestId('search-list-toggle'));
     await settle();
     expect(screen.getByTestId('search-results')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('search-map-toggle'));
+    await settle();
+    expect(screen.getByTestId('map-selection')).toBeTruthy();
+  });
+
+  it('closes the map with the back button, not the search', async () => {
+    const add = jest.spyOn(BackHandler, 'addEventListener');
+    mockSearch.mockResolvedValue(page([RECORD]));
+    await render(<ListingSearchScreen />);
+    await type('elden');
+    expect(add).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('search-map-toggle'));
+    await settle();
+    const back = add.mock.calls.at(-1)![1];
+    await act(async () => {
+      expect((back as () => boolean)()).toBe(true);
+    });
+    await settle();
+    expect(screen.getByTestId('search-results')).toBeTruthy();
+    add.mockRestore();
+  });
+
+  it('goes on below the results with other listings, marked as such, in one extra search', async () => {
+    const other = (objectID: string, extra: object = {}) => ({
+      ...RECORD,
+      objectID,
+      gameTitle: `Other ${objectID}`,
+      ...extra,
+    });
+    mockSearch.mockImplementation(async ({ requests }: { requests: { hitsPerPage: number }[] }) =>
+      requests[0]!.hitsPerPage === OTHER_LISTINGS_PAGE
+        ? page([RECORD, other('far'), other('alike', { genres: ['rpg'] })])
+        : requests[0]!.hitsPerPage === 0
+          ? facets({})
+          : page([{ ...RECORD, genres: ['rpg'] }]),
+    );
+    const extra = () =>
+      listingRequests().filter((request) => request.hitsPerPage === OTHER_LISTINGS_PAGE);
+    await render(<ListingSearchScreen />);
+    await type('elden');
+    expect(extra()).toHaveLength(0);
+    await act(async () => screen.getByTestId('search-results').props.onEndReached());
+    await settle();
+    expect(screen.getByText('More games to swap')).toBeTruthy();
+    // What was found stays first and shows once; then what's like it.
+    expect(tileIds()).toEqual(['l1', 'alike', 'far']);
+    expect(screen.getByText('1 game')).toBeTruthy();
+    expect(screen.getByTestId('search-end')).toBeTruthy();
+    // The next search has them already.
+    await type('ring');
+    await settle();
+    expect(tileIds()).toEqual(['l1', 'alike', 'far']);
+    expect(extra()).toHaveLength(1);
   });
 
   it('explores by genre and by the want list', async () => {
@@ -503,11 +588,11 @@ describe('Search tab', () => {
     );
     await render(<ListingSearchScreen />);
     await type('chrono trigger');
-    expect(screen.getByTestId('search-empty')).toBeTruthy();
-    expect(mockLogEvent).toHaveBeenCalledWith({}, 'search_no_results', expect.anything());
-    await fireEvent.press(screen.getByText('Search all of Israel'));
     await settle();
-    expect(listingRequests().at(-1)).not.toHaveProperty('aroundRadius');
+    expect(screen.getByText(/^No .*chrono trigger.* listed yet$/)).toBeTruthy();
+    expect(mockLogEvent).toHaveBeenCalledWith({}, 'search_no_results', expect.anything());
+    await fireEvent.press(screen.getByTestId('search-end-quick-match'));
+    expect(mockPush).toHaveBeenCalledWith('/quick-match');
   });
 
   it('finds listed games by the middle of a word', async () => {
@@ -574,7 +659,8 @@ describe('Search tab', () => {
           if (r.hitsPerPage === 0 && r.aroundRadius !== 10_000)
             return { hits: [], nbHits: opts.wider ?? 0 };
           if (r.hitsPerPage === 0) return { hits: [], nbHits: opts.unfiltered ?? 0 };
-          if (r.page === undefined) return { hits: opts.available ?? [] };
+          if (r.hitsPerPage === OTHER_LISTINGS_PAGE)
+            return { hits: opts.available ?? [], nbHits: 0, nbPages: 1 };
           return { hits: [], nbHits: 0, nbPages: 0 };
         }),
       }));
@@ -590,13 +676,17 @@ describe('Search tab', () => {
       await render(<ListingSearchScreen />);
       await type(text);
       await act(async () => undefined);
-      await act(async () => undefined);
+      // The other listings below.
+      await settle();
+      await settle();
     }
 
     it('names the game and offers Notify me and the want list', async () => {
       answer({});
       await searchFor('zelda totk');
-      expect(screen.getByText('No one has Zelda: Tears of the Kingdom listed yet')).toBeTruthy();
+      expect(
+        screen.getByText(/^No one has .*Zelda: Tears of the Kingdom.* listed yet$/),
+      ).toBeTruthy();
       expect(screen.getByText('Add to my stash')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('empty-notify'));
       expect(mockNotifyToggle).toHaveBeenCalledWith({
@@ -628,11 +718,13 @@ describe('Search tab', () => {
       mockGameDoc.mockResolvedValue({ data: () => ({ similarGameIds: [1, 2] }) });
       answer({
         similar: [{ ...RECORD, objectID: 's1', igdbGameId: 1, gameTitle: 'Breath of the Wild' }],
+        available: [{ ...RECORD, objectID: 'a1' }],
       });
       await searchFor('zelda');
       expect(mockGameDoc).toHaveBeenCalledWith('games/119388');
-      expect(screen.getByText('Similar games that are listed')).toBeTruthy();
-      expect(screen.getByText('Breath of the Wild')).toBeTruthy();
+      expect(screen.getByText('More games to swap')).toBeTruthy();
+      // Before the nearest ones.
+      expect(tileIds()).toEqual(['s1', 'a1']);
     });
 
     it("doesn't guess when several games fit", async () => {
@@ -650,6 +742,8 @@ describe('Search tab', () => {
       await searchFor('elden rong disc');
       expect(screen.getByText('Did you mean')).toBeTruthy();
       expect(screen.queryByTestId('empty-notify')).toBeNull();
+      // One shared word isn't close.
+      expect(screen.queryByText('Ring Fit Adventure')).toBeNull();
       await fireEvent.press(screen.getByTestId('empty-did-you-mean-Elden Ring'));
       await settle();
       expect(listingRequests().at(-1)).toMatchObject({ query: 'Elden Ring' });
@@ -658,9 +752,8 @@ describe('Search tab', () => {
     it('shows whatever else is listed, nearest first', async () => {
       answer({ noGame: true, available: [{ ...RECORD, objectID: 'a1' }] });
       await searchFor('qwerty');
-      expect(screen.getByText('Available now, nearest first')).toBeTruthy();
-      expect(screen.getByText('Elden Ring')).toBeTruthy();
-      expect(screen.queryByTestId('suggested-games')).toBeNull();
+      expect(screen.getByText('More games to swap')).toBeTruthy();
+      expect(tileIds()).toEqual(['a1']);
     });
 
     it('suggests games to search for when nothing is listed at all', async () => {
@@ -680,8 +773,8 @@ describe('Search tab', () => {
       await type('zelda');
       await act(async () => undefined);
       await act(async () => undefined);
-      expect(screen.getByText('12 results if you widen to 50 km')).toBeTruthy();
-      expect(screen.getByText('5 results without filters')).toBeTruthy();
+      expect(screen.getByText('Within 50 km · 12')).toBeTruthy();
+      expect(screen.getByText('Without filters · 5')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('empty-wider'));
       await settle();
       expect(listingRequests().at(-1)).toMatchObject({ aroundRadius: 50_000 });

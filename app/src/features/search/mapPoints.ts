@@ -11,7 +11,7 @@ export type MapRegion = {
 };
 
 /** How many groups fit across the map before their markers touch. */
-const CELLS_ACROSS = 7;
+const CELLS_ACROSS = 5;
 /** Listings in one area share its point exactly, so nothing splits further than this (0.005\u00b0, about 500 m). */
 const MIN_CELL = 0.005;
 
@@ -39,6 +39,14 @@ export function groupByPlace<T extends Placed>(items: readonly T[], cell: number
     lng: average(group, (i) => i._geoloc.lng),
     items: group,
   }));
+}
+
+/** Whether a point is on the map or close by, so a small move already finds it drawn. */
+export function inView(point: { lat: number; lng: number }, region: MapRegion): boolean {
+  return (
+    Math.abs(point.lat - region.latitude) <= region.latitudeDelta &&
+    Math.abs(point.lng - region.longitude) <= region.longitudeDelta
+  );
 }
 
 const ISRAEL: MapRegion = {
