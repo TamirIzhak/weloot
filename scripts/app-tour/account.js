@@ -2,6 +2,7 @@
 // it makes are removed at the end.
 const { fillGallery, listGame, pickPhotos, sendOffer, signIn, start } = require('./actions');
 const {
+  adb,
   back,
   find,
   hideKeyboard,
