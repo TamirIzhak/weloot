@@ -12,7 +12,7 @@ import { Pressable, useWindowDimensions, View, type ListViewToken } from 'react-
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
-import { cn } from '@/components';
+import { cn, Text } from '@/components';
 import { colors } from '@/theme/tokens';
 
 import { DENSITIES, gridLayout, nextDensity, useGridDensity, type Density } from './density';
@@ -20,6 +20,25 @@ import { ListingTile, type ListingTileData } from './ListingTile';
 
 const GAP = 12;
 const SIDE_PADDING = 16;
+/** The line above `more`: its title and a line of text. */
+const LINE_HEIGHT = 76;
+
+type Row = { id: string; items: ListingTileData[]; line?: { title: string; body: string } };
+
+function toRows(
+  items: ListingTileData[],
+  more: { items: ListingTileData[]; title: string; body: string } | undefined,
+  density: Density,
+): Row[] {
+  const split = (list: ListingTileData[]) =>
+    Array.from({ length: Math.ceil(list.length / density) }, (_, i): Row => {
+      const row = list.slice(i * density, (i + 1) * density);
+      return { id: row[0]?.id ?? String(i), items: row };
+    });
+  if (!more || more.items.length === 0) return split(items);
+  const line: Row = { id: 'more', items: [], line: { title: more.title, body: more.body } };
+  return [...split(items), line, ...split(more.items)];
+}
 
 const DENSITY_ICONS: Record<Density, ComponentProps<typeof Ionicons>['name']> = {
   1: 'list-outline',
@@ -28,13 +47,14 @@ const DENSITY_ICONS: Record<Density, ComponentProps<typeof Ionicons>['name']> = 
 };
 
 /**
- * Remembers a grid's first visible item. FlatList reports items (not rows) even with several columns. Created once
- * per grid (FlatList doesn't allow a new callback on the fly).
+ * Remembers the first item of a grid's first visible row. Created once per grid (FlatList doesn't allow a new callback
+ * on the fly).
  */
 function anchorTracker(gridId: string) {
   return ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
-    const first = viewableItems[0]?.index;
-    if (typeof first === 'number') useGridDensity.getState().setAnchor(gridId, first);
+    const rows = viewableItems.map(({ item }) => item as Row);
+    const first = rows.find((row) => row.items.length > 0)?.items[0]?.id;
+    if (first) useGridDensity.getState().setAnchor(gridId, first);
   };
 }
 
@@ -72,7 +92,7 @@ export function DensityToggle() {
 
 /**
  * Adaptive listing grid (PRD §3.3, #57): 1, 2 or 3 tiles per row (default 2), changed with the toggle or a pinch (one
- * step per gesture). Virtualized with fixed row heights, so switching density reopens at the same row. Columns
+ * step per gesture). Virtualized by row with fixed row heights, so switching density reopens at the same row. Columns
  * fill start → end, which mirrors in RTL.
  */
 export function ListingGrid({
@@ -81,19 +101,23 @@ export function ListingGrid({
   renderAccessory,
   onScroll,
   onEndReached,
-  ListEmptyComponent,
+  header,
+  more,
   ListFooterComponent,
   bottomInset = 0,
   testID = 'listing-grid',
 }: {
   items: ListingTileData[];
   onPressItem?: (item: ListingTileData) => void;
-  /** A control on each tile (e.g. the want list heart). */
+  /** A control on each tile (e.g. the stash chest). */
   renderAccessory?: (item: ListingTileData) => ReactNode;
   /** E.g. `useHideOnScroll()` (the list is an `Animated.FlatList`). */
   onScroll?: ComponentProps<typeof Animated.FlatList>['onScroll'];
   onEndReached?: () => void;
-  ListEmptyComponent?: ReactElement;
+  /** Above the first row, scrolling with it. */
+  header?: ReactElement | undefined;
+  /** More listings under a line of their own, e.g. ones the search didn't ask for. */
+  more?: { items: ListingTileData[]; title: string; body: string } | undefined;
   ListFooterComponent?: ReactElement;
   /** Space after the last row, e.g. to clear the tab bar. */
   bottomInset?: number;
@@ -107,11 +131,16 @@ export function ListingGrid({
   useEffect(() => () => useGridDensity.getState().forgetAnchor(gridId), [gridId]);
   const layout = gridLayout(width - SIDE_PADDING * 2, density, GAP);
   // Used once per FlatList mount (it remounts on every density change): start at this grid's last first-visible row.
-  const rows = Math.ceil(items.length / density);
-  const startRow = Math.min(
-    Math.floor((useGridDensity.getState().anchors[gridId] ?? 0) / density),
-    Math.max(0, rows - 1),
+  const rows = toRows(items, more, density);
+  const anchor = useGridDensity.getState().anchors[gridId];
+  const startRow = Math.max(
+    0,
+    rows.findIndex((row) => row.items.some((item) => item.id === anchor)),
   );
+  // Rows are placed by their known heights, which start below the header.
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const above = header ? headerHeight + GAP : 0;
+  const lineAt = rows.findIndex((row) => row.line);
 
   const pinch = Gesture.Pinch()
     .runOnJS(true)
@@ -122,29 +151,53 @@ export function ListingGrid({
       <Animated.FlatList
         // A new list per density: FlatList can't change its column count in place.
         key={`density-${density}`}
-        data={items}
-        keyExtractor={(item) => item.id}
-        numColumns={density}
-        renderItem={({ item }) => (
-          <ListingTile
-            item={item}
-            density={density}
-            width={layout.tileWidth}
-            onPress={onPressItem}
-            accessory={renderAccessory?.(item)}
-          />
-        )}
-        columnWrapperStyle={density > 1 ? { gap: GAP } : undefined}
+        data={rows}
+        keyExtractor={(row) => row.id}
+        renderItem={({ item: row }) =>
+          row.line ? (
+            <View
+              className="justify-end border-t-[3px] border-border"
+              style={{ height: LINE_HEIGHT }}
+              testID="grid-more"
+            >
+              <Text variant="heading" numberOfLines={1}>
+                {row.line.title}
+              </Text>
+              <Text variant="caption" tone="secondary" numberOfLines={1}>
+                {row.line.body}
+              </Text>
+            </View>
+          ) : (
+            <View className="flex-row" style={{ gap: GAP }}>
+              {row.items.map((item) => (
+                <ListingTile
+                  key={item.id}
+                  item={item}
+                  density={density}
+                  width={layout.tileWidth}
+                  onPress={onPressItem}
+                  accessory={renderAccessory?.(item)}
+                />
+              ))}
+            </View>
+          )
+        }
         contentContainerStyle={{
           paddingHorizontal: SIDE_PADDING,
           gap: GAP,
           paddingBottom: bottomInset,
         }}
-        getItemLayout={(_, index) => ({
-          length: layout.rowHeight,
-          offset: layout.rowHeight * index,
-          index,
-        })}
+        getItemLayout={(_, index) => {
+          const pastLine = lineAt >= 0 && index > lineAt;
+          return {
+            length: index === lineAt ? LINE_HEIGHT + GAP : layout.rowHeight,
+            offset:
+              above +
+              layout.rowHeight * (pastLine ? index - 1 : index) +
+              (pastLine ? LINE_HEIGHT + GAP : 0),
+            index,
+          };
+        }}
         initialScrollIndex={startRow}
         onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ itemVisiblePercentThreshold: 50 }}
@@ -152,7 +205,14 @@ export function ListingGrid({
         scrollEventThrottle={16}
         onEndReached={onEndReached}
         onEndReachedThreshold={0.5}
-        ListEmptyComponent={ListEmptyComponent}
+        ListHeaderComponent={
+          header ? (
+            <View onLayout={(event) => setHeaderHeight(event.nativeEvent.layout.height)}>
+              {header}
+            </View>
+          ) : undefined
+        }
+        keyboardShouldPersistTaps="handled"
         ListFooterComponent={ListFooterComponent}
         windowSize={7}
         removeClippedSubviews

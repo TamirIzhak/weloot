@@ -1,5 +1,7 @@
 import type { ListingDoc } from './schemas';
 import {
+  bySimilarity,
+  closeTitles,
   listingFilters,
   listingRecordSchema,
   MAX_EXCLUDED_USERS,
@@ -218,5 +220,44 @@ describe('titlesContaining', () => {
     expect(titlesContaining(titles, 'Rio')).toEqual(titles.slice(0, 2));
     expect(titlesContaining(titles, 'rio kart')).toEqual(titles.slice(0, 1));
     expect(titlesContaining(titles, ' - ')).toEqual([]);
+  });
+});
+
+describe('closeTitles', () => {
+  it('forgives typos and extra words, closest first', () => {
+    const titles = ['Ring Fit Adventure', 'Elden Ring', 'Elden Rung Disc'];
+    expect(closeTitles(titles, 'elden rong disc')).toEqual(['Elden Rung Disc', 'Elden Ring']);
+    expect(closeTitles(['Riot: Civil Unrest', 'Zelda'], 'rio')).toEqual(['Riot: Civil Unrest']);
+  });
+
+  it('suggests nothing when only a small part fits', () => {
+    expect(closeTitles(['The Sims', 'FIFA 25'], 'the last of us')).toEqual([]);
+    // Only a typo of one word in two.
+    expect(closeTitles(['Ring Fit Adventure'], 'elden rong')).toEqual([]);
+    expect(closeTitles(['Elden Ring'], '')).toEqual([]);
+  });
+});
+
+describe('bySimilarity', () => {
+  const hit = (objectID: string, platform: string, genres: string[]) =>
+    ({ objectID, platform, genres }) as unknown as ListingRecord;
+  const order = (page: number) =>
+    bySimilarity(
+      [
+        hit('a', 'ps5', []),
+        hit('b', 'switch', ['rpg']),
+        hit('c', 'switch', []),
+        hit('d', 'ps5', ['rpg']),
+      ],
+      { genres: ['rpg'], platforms: ['switch'] },
+      page,
+    ).map((h) => h.objectID);
+
+  it('puts the same genre first, then the same console, then the nearest', () => {
+    expect(order(10)).toEqual(['b', 'd', 'c', 'a']);
+  });
+
+  it('never moves an earlier page when another loads', () => {
+    expect(order(2)).toEqual(['b', 'a', 'd', 'c']);
   });
 });

@@ -22,7 +22,17 @@ jest.mock('react-native-maps', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { __esModule: true, default: View, Marker: View, Circle: View, PROVIDER_GOOGLE: 'google' };
 });
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush, replace: mockReplace }) }));
+const mockBack = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack }),
+}));
+let mockNearby: unknown[] = [];
+jest.mock('@/features/search/useListingSearch', () => ({
+  useListingSearch: () => ({ status: 'ready', hits: mockNearby }),
+}));
+jest.mock('@/features/search/useViewer', () => ({
+  useViewer: () => ({ excludedUserIds: [], pending: false, radiusKm: 25 }),
+}));
 const mockToggleWant = jest.fn();
 let mockWanted = new Set<string>();
 jest.mock('@/features/wantlist/useWantToggle', () => ({
@@ -407,7 +417,7 @@ describe('ReportScreen', () => {
 describe('ListingMapScreen', () => {
   it('shows the area and the viewer, and says it is not an address', async () => {
     const view = await renderScreen(<ListingMapScreen listingId="l1" />);
-    expect(screen.getByTestId('map-game')).toBeTruthy();
+    expect(screen.getAllByTestId(/^map-point-/)).toHaveLength(1);
     expect(screen.queryByTestId('map-you')).toBeNull();
     await view.unmount();
 
@@ -418,5 +428,34 @@ describe('ListingMapScreen', () => {
     expect(screen.getByTestId('map-you')).toBeTruthy();
     expect(screen.getByText(/^Tel Aviv.* · ~\d+ km$/)).toBeTruthy();
     expect(screen.getByText(/not an address/)).toBeTruthy();
+  });
+
+  it('shows other games around, each opening its page, and this one going back', async () => {
+    useBrowsingLocation.setState({ location: null });
+    const { lat, lng } = LISTING.location;
+    mockNearby = [
+      {
+        objectID: 'n1',
+        igdbGameId: 5,
+        gameTitle: 'Near Game',
+        platform: 'ps5',
+        condition: 'good',
+        genres: [],
+        isForTrade: true,
+        isForSale: false,
+        hasPhotos: false,
+        areaName: 'Holon',
+        _geoloc: { lat: lat + 0.03, lng: lng + 0.03 },
+        createdAtMs: 1,
+      },
+    ];
+    await renderScreen(<ListingMapScreen listingId="l1" />);
+    const press = async (marker: { props: { onPress: (e: object) => void } }) =>
+      act(async () => marker.props.onPress({ stopPropagation: () => undefined }));
+    await press(screen.getAllByTestId(/^map-point-/)[1]! as never);
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/listings/[id]', params: { id: 'n1' } });
+    await press(screen.getAllByTestId(/^map-point-/)[0]! as never);
+    expect(mockBack).toHaveBeenCalled();
+    mockNearby = [];
   });
 });

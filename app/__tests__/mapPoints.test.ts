@@ -1,4 +1,4 @@
-import { cellSize, groupByPlace, startRegion } from '@/features/search/mapPoints';
+import { cellSize, groupByPlace, inView, startRegion } from '@/features/search/mapPoints';
 
 const at = (id: string, lat: number, lng: number) => ({ id, _geoloc: { lat, lng } });
 const TEL_AVIV = at('ta', 32.08, 34.78);
@@ -38,4 +38,10 @@ describe('startRegion', () => {
     expect(anywhere.latitudeDelta).toBeGreaterThan(0.71);
     expect(startRegion([], null).latitudeDelta).toBeGreaterThan(4);
   });
+});
+
+it('draws what is on the map and just around it', () => {
+  const region = { latitude: 32, longitude: 34.8, latitudeDelta: 0.2, longitudeDelta: 0.2 };
+  expect(inView({ lat: 32.15, lng: 34.8 }, region)).toBe(true);
+  expect(inView({ lat: 32.79, lng: 34.99 }, region)).toBe(false);
 });

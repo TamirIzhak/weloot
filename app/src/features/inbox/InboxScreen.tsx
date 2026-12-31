@@ -11,7 +11,7 @@ import { currentLanguage, formatNumber } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
 
-import { groupConversations, groupOf } from './groups';
+import { actionFor, groupConversations, groupOf } from './groups';
 
 /** Inbox (PRD §9-B4, #26): conversations grouped Needs action / Active deals / Chats / Completed, with unread counts. */
 export function InboxScreen({ me }: { me: string }) {
@@ -78,10 +78,10 @@ function Row({
   const name = profile.status === 'ready' ? profile.profile.username : t('chat.someone');
   const unread = conversation.unread[me] ?? 0;
   const group = groupOf(conversation, me);
-  const line =
-    group === 'needsAction'
-      ? t(conversation.pendingOfferTo === me ? 'inbox.line.answerOffer' : 'inbox.line.confirmSwap')
-      : conversation.lastMessagePreview || t(`inbox.line.${group}`);
+  const action = actionFor(conversation, me);
+  const line = action
+    ? t(`inbox.line.${action}`)
+    : conversation.lastMessagePreview || t(`inbox.line.${group}`);
 
   return (
     <Pressable
@@ -111,11 +111,7 @@ function Row({
         <Text variant="caption" tone="secondary" numberOfLines={1}>
           {conversation.listingTitle ?? t('inbox.aGame')}
         </Text>
-        <Text
-          variant="caption"
-          tone={group === 'needsAction' ? 'accent' : 'muted'}
-          numberOfLines={1}
-        >
+        <Text variant="caption" tone={action ? 'accent' : 'muted'} numberOfLines={1}>
           {line}
         </Text>
       </View>

@@ -3,6 +3,7 @@ import { Linking } from 'react-native';
 
 import { useAddDraft } from '@/features/listings/addDraft';
 import { IdentifyScreen } from '@/features/listings/IdentifyScreen';
+import { SuggestToList } from '@/features/listings/SuggestToList';
 
 const mockPush = jest.fn();
 const mockLookup = jest.fn();
@@ -47,6 +48,22 @@ jest.mock('@/features/catalog/GameSearch', () => {
   };
 });
 
+let mockLibrary: unknown[] = [];
+let mockMine: unknown[] = [];
+const mockOffer = jest.fn();
+jest.mock('@/features/auth/AuthProvider', () => ({
+  useAuth: () => ({ status: 'signedIn', user: { uid: 'me' } }),
+}));
+jest.mock('@/features/library/libraryApi', () => ({
+  useLibrary: () => ({ status: 'ready', games: mockLibrary }),
+  useOfferOwned: () => mockOffer,
+}));
+jest.mock('@/features/listings/myListings', () => ({
+  useMyListings: () => ({ status: 'ready', listings: mockMine }),
+}));
+let mockPopular: { title: string; count: number }[] = [];
+jest.mock('@/features/search/usePopularGames', () => ({ usePopularGames: () => mockPopular }));
+
 const EAN = '0711719541783';
 const ELDEN_RING = {
   objectID: '119133',
@@ -77,6 +94,37 @@ beforeEach(() => {
 async function scan(data: string) {
   await act(async () => mockScan?.({ data }));
 }
+
+describe('SuggestToList', () => {
+  const owned = (id: number, gameTitle: string) => ({
+    id: `${id}_ps5`,
+    igdbGameId: id,
+    platform: 'ps5',
+    gameTitle,
+  });
+
+  it('offers games from the library that aren’t listed yet, then popular ones', async () => {
+    mockLibrary = [owned(1, 'Elden Ring'), owned(2, 'Halo')];
+    mockMine = [{ igdbGameId: 2, platform: 'ps5', status: 'active' }];
+    mockPopular = [{ title: 'FIFA 25', count: 4 }];
+    const onSearch = jest.fn();
+    await render(<SuggestToList onSearch={onSearch} />);
+    expect(screen.queryByTestId('suggest-2_ps5')).toBeNull();
+    // Game and console are known: straight to the form.
+    await fireEvent.press(screen.getByTestId('suggest-1_ps5'));
+    expect(mockOffer).toHaveBeenCalledWith(mockLibrary[0]);
+    await fireEvent.press(screen.getByTestId('suggest-popular-FIFA 25'));
+    expect(onSearch).toHaveBeenCalledWith('FIFA 25');
+  });
+
+  it('names well-known games when there is nothing to go by', async () => {
+    mockLibrary = [];
+    mockPopular = [];
+    await render(<SuggestToList onSearch={jest.fn()} />);
+    expect(screen.queryByTestId('suggest-library')).toBeNull();
+    expect(screen.getByTestId('suggested-games')).toBeTruthy();
+  });
+});
 
 describe('IdentifyScreen', () => {
   it('goes straight to search when scanning is off (the default)', async () => {

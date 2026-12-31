@@ -118,7 +118,7 @@ describe('DensityToggle and ListingGrid', () => {
       }
     ).persist;
     expect(
-      persist.getOptions().partialize({ density: 3, anchors: { a: 40 }, setDensity: jest.fn() }),
+      persist.getOptions().partialize({ density: 3, anchors: { a: 'l40' }, setDensity: jest.fn() }),
     ).toEqual({
       density: 3,
     });
@@ -131,28 +131,54 @@ describe('DensityToggle and ListingGrid', () => {
         <ListingGrid items={items} />
       </>,
     );
-    // Scrolled so item 7 is the first visible one (row 3 at 2 per row).
+    // Scrolled to the row that starts with item 6 (row 3 at 2 per row).
     await act(() =>
       screen
         .getByTestId('listing-grid')
-        .props.onViewableItemsChanged({ viewableItems: [{ index: 7 }] }),
+        .props.onViewableItemsChanged({ viewableItems: [{ item: { items: items.slice(6, 8) } }] }),
     );
     await fireEvent.press(screen.getByTestId('density-3'));
     expect(screen.getByTestId('listing-grid').props.initialScrollIndex).toBe(2);
   });
 
+  it('puts more listings under a line of their own, each row at its place', async () => {
+    await render(
+      <ListingGrid
+        items={items.slice(0, 3)}
+        more={{ items: items.slice(3, 6), title: 'More games', body: 'Not what you searched for' }}
+      />,
+    );
+    const { data, getItemLayout } = screen.getByTestId('listing-grid').props as {
+      data: { items: { id: string }[] }[];
+      getItemLayout: (data: unknown, index: number) => { length: number; offset: number };
+    };
+    // Two rows found, the line, then two rows of the rest: they never share a row.
+    expect(data.map((row) => row.items.map((item) => item.id))).toEqual([
+      ['l0', 'l1'],
+      ['l2'],
+      [],
+      ['l3', 'l4'],
+      ['l5'],
+    ]);
+    expect(screen.getByText('More games')).toBeTruthy();
+    for (let i = 1; i < data.length; i++) {
+      const before = getItemLayout(data, i - 1);
+      expect(getItemLayout(data, i).offset).toBeCloseTo(before.offset + before.length);
+    }
+  });
+
   it("does not start a new grid at another grid's position, and forgets a closed grid", async () => {
-    useGridDensity.setState({ anchors: { other: 9 } });
+    useGridDensity.setState({ anchors: { other: 'l9' } });
     const { unmount } = await render(<ListingGrid items={items} />);
     expect(screen.getByTestId('listing-grid').props.initialScrollIndex).toBe(0);
     await act(() =>
       screen
         .getByTestId('listing-grid')
-        .props.onViewableItemsChanged({ viewableItems: [{ index: 4 }] }),
+        .props.onViewableItemsChanged({ viewableItems: [{ item: { items: items.slice(4, 6) } }] }),
     );
     expect(Object.keys(useGridDensity.getState().anchors)).toHaveLength(2);
     await unmount();
-    expect(useGridDensity.getState().anchors).toEqual({ other: 9 });
+    expect(useGridDensity.getState().anchors).toEqual({ other: 'l9' });
   });
 });
 

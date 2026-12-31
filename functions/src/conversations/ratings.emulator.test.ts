@@ -48,7 +48,11 @@ describe('rateUser', () => {
     });
     expect((await db.doc('users/owner').get()).data()).toMatchObject({ ratingCount: 2 });
 
+    const ratedBy = async () => (await db.doc('conversations/c1').get()).get('deal.ratedBy');
+    expect(await ratedBy()).toEqual(['buyer']);
+
     await rate('owner', { stars: 4 });
+    expect(await ratedBy()).toEqual(['buyer', 'owner']);
     expect((await db.doc('users/buyer').get()).data()).toMatchObject({
       ratingAvg: 4,
       ratingCount: 1,

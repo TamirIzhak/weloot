@@ -12,6 +12,7 @@ import { colors } from '@/theme/tokens';
 import { draftGameFrom, useAddDraft, type DraftGame } from './addDraft';
 import { confirmBarcode, lookupBarcode } from './barcodeApi';
 import { BarcodeScanner } from './BarcodeScanner';
+import { SuggestToList } from './SuggestToList';
 
 type Step =
   | { kind: 'scan'; attempt: number }
@@ -138,7 +139,8 @@ export function IdentifyScreen({ scanning = BARCODE_SCANNING }: { scanning?: boo
             </Text>
           ) : null}
           <GameSearch
-            autoFocus
+            // No keyboard at first: it would cover the games to pick from.
+            idle={(search) => <SuggestToList onSearch={search} />}
             onSelect={(record) =>
               setStep({
                 kind: 'platform',

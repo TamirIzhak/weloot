@@ -25,9 +25,11 @@ export function RateCard({
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
+  // The listener can't see a rating that didn't exist when it started (the rules refuse it, which ends it).
+  const [sent, setSent] = useState(false);
 
   if (rated === 'loading') return null;
-  if (rated) {
+  if (rated || sent) {
     return (
       <Text variant="caption" tone="muted" testID="rate-done">
         {t('chat.rate.thanks')}
@@ -43,9 +45,11 @@ export function RateCard({
         stars,
         ...(comment.trim() ? { comment: comment.trim() } : {}),
       });
+      setSent(true);
       toast.show(t('chat.rate.thanks'), 'success');
     } catch (error) {
       const already = error instanceof OfferError && error.reason === 'alreadyRated';
+      if (already) setSent(true);
       toast.show(
         t(already ? 'chat.rate.thanks' : 'offers.errors.failed'),
         already ? 'success' : 'error',

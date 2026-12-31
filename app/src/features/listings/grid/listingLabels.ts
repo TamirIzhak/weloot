@@ -26,8 +26,13 @@ export function useListingLabels(item: ListingTileData) {
   const worksOn = item.worksOn
     ? t('listings.tile.worksOn', { console: isolate(PLATFORMS[item.worksOn].label) })
     : undefined;
+  const copies =
+    (item.copies ?? 1) > 1
+      ? t('listings.tile.copies', { n: formatNumber(item.copies ?? 1, language) })
+      : undefined;
   const all = [
     item.gameTitle,
+    copies,
     PLATFORMS[item.platform].label,
     worksOn,
     t(`listings.condition.${item.condition}`),
@@ -39,5 +44,5 @@ export function useListingLabels(item: ListingTileData) {
   ]
     .filter(Boolean)
     .join(', ');
-  return { amount, distance, wantsYours, worksOn, all };
+  return { amount, distance, wantsYours, worksOn, copies, all };
 }

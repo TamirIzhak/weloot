@@ -206,6 +206,8 @@ export function writeConfirmation(
   }
   if (deal.status === 'completed') {
     update['deal.completedAt'] = now;
+    // The inbox asks for a rating until each side is in here.
+    update['deal.ratedBy'] = [];
     for (const participant of conversation.participants) {
       tx.set(
         read.ref.firestore.collection('users').doc(participant),

@@ -36,6 +36,8 @@ export type ListingTileData = {
   worksOn?: PlatformKey | undefined;
   /** The viewer's game this listing's owner wants (a perfect match). */
   wantsYours?: string;
+  /** How many copies of this game this card stands for, when more than one (Home). */
+  copies?: number;
 };
 
 function Fact({ icon, text }: { icon: GameIconName; text: string }) {

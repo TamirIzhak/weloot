@@ -175,6 +175,21 @@ export function useCategoryFeed(category: Category, platform?: PlatformKey) {
   return { search, pending, browsing };
 }
 
+const gameKey = (hit: { igdbGameId: number; platform: PlatformKey }) =>
+  `${hit.igdbGameId}_${hit.platform}`;
+
+/** Every copy of one game for one console, nearest first, from anywhere (a grouped card on Home). */
+export function useCopies(igdbGameId: number, platform: PlatformKey) {
+  const { excludeUserIds, pending } = useExcluded();
+  const browsing = useBrowsingLocation((s) => s.location);
+  const search = useListingSearch({
+    query: '',
+    filters: { platforms: [platform], gameIds: [igdbGameId], excludeUserIds },
+    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
+  });
+  return { search, pending, browsing };
+}
+
 /** Listings loaded to fill Home. */
 export const HOME_POOL = 100;
 /** Cards in a row Home scrolls sideways; "See all" has the rest. */
@@ -186,8 +201,8 @@ const BARGAIN_AGOROT = CATEGORIES.bargains.maxPriceAgorot;
 /**
  * What Home shows from the listings around: new ones nearby, bargains, and which genres there are. From **two**
  * searches however many rows and consoles there are, split on the phone: a search per row or per tap on a console
- * would use up Algolia's monthly allowance many times as fast (docs/COSTS.md). A listing shows once: `shown` are
- * already higher up. `null` while loading; a failed search shows nothing.
+ * would use up Algolia's monthly allowance many times as fast (docs/COSTS.md). A game shows once: `shown` are
+ * already higher up, and more copies of it are counted on its card. `null` while loading; a failed search shows nothing.
  */
 export function useHomeListings(platform: PlatformKey | null, shown: ReadonlySet<string>) {
   const { excludeUserIds, pending } = useExcluded();
@@ -212,13 +227,22 @@ export function useHomeListings(platform: PlatformKey | null, shown: ReadonlySet
     ...around.filter((hit) => hit.createdAtMs > since && near(hit)),
   ];
   const used = new Set(shown);
+  // Copies of the same game for the same console share one card: the nearest, with how many there are.
+  const games = new Set<string>();
+  const copies = new Map<string, Set<string>>();
+  for (const hit of [...latest, ...around]) {
+    const key = gameKey(hit);
+    copies.set(key, (copies.get(key) ?? new Set()).add(hit.objectID));
+  }
   const take = (hits: readonly ListingRecord[], max: number) => {
     const taken: ListingTileData[] = [];
     for (const hit of hits) {
       if (taken.length === max) break;
-      if (used.has(hit.objectID)) continue;
-      used.add(hit.objectID);
-      taken.push(toTile(hit, browsing, language));
+      const key = gameKey(hit);
+      if (used.has(hit.objectID) || games.has(key)) continue;
+      games.add(key);
+      const count = copies.get(key)?.size ?? 1;
+      taken.push({ ...toTile(hit, browsing, language), ...(count > 1 ? { copies: count } : {}) });
     }
     return taken;
   };

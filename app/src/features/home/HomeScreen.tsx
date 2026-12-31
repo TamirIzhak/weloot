@@ -15,7 +15,7 @@ import {
 } from '@/features/alerts/alertsApi';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { coverUrl } from '@/features/catalog/igdbImages';
-import { groupOf } from '@/features/inbox/groups';
+import { actionFor, waitingFor } from '@/features/inbox/groups';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { fitsConsole, onConsoles } from '@/features/listings/grid/worksOn';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
@@ -38,8 +38,8 @@ import { NameStageContext } from './ScrollingName';
 
 /**
  * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: what waits for the user, the best swap, games
- * for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each listing shows
- * once, at most five parts, and the console chosen on top applies to all of them.
+ * for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each game shows
+ * once (more copies of it are counted on its card, #204), at most five parts, and the console chosen on top applies to all of them.
  */
 export function HomeScreen() {
   const { t } = useTranslation();
@@ -72,6 +72,13 @@ export function HomeScreen() {
 
   const open = (item: ListingTileData) => {
     alerts.opened(item.id);
+    if ((item.copies ?? 1) > 1) {
+      router.push({
+        pathname: '/copies/[id]',
+        params: { id: String(item.igdbGameId), platform: item.platform, title: item.gameTitle },
+      });
+      return;
+    }
     router.push({ pathname: '/listings/[id]', params: { id: item.id } });
   };
   const seeAll = (kind: FeedKind) => () =>
@@ -259,11 +266,11 @@ function useAlertTiles(uid: string | undefined) {
   };
 }
 
-/** Offers to answer and swaps to confirm; hidden when there are none. */
+/** Offers to answer, swaps to confirm and swaps to rate; hidden when there are none. */
 function WaitingForYou({ me }: { me: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const waiting = (useMyConversations(me) ?? []).filter((c) => groupOf(c, me) === 'needsAction');
+  const waiting = waitingFor(useMyConversations(me) ?? [], me);
   const first = waiting[0];
   const profile = usePublicProfile(first?.participants.find((p) => p !== me));
   if (!first) return null;
@@ -271,7 +278,7 @@ function WaitingForYou({ me }: { me: string }) {
   const more = waiting.length - 1;
   return (
     <GoldLine
-      title={t(first.pendingOfferTo === me ? 'inbox.line.answerOffer' : 'inbox.line.confirmSwap')}
+      title={t(`inbox.line.${actionFor(first, me) ?? 'needsAction'}`)}
       body={
         more > 0
           ? t('home.waiting.more', { more: formatNumber(more, currentLanguage()) })

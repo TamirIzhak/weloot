@@ -92,6 +92,72 @@ export function titlesContaining(titles: readonly string[], query: string): stri
   return titles.filter((title) => words.every((word) => plain(title).includes(word)));
 }
 
+/** Letters to change, add or drop to turn one word into the other. */
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const swap = (row[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
+      next.push(Math.min(swap, (row[j] ?? 0) + 1, (next[j - 1] ?? 0) + 1));
+    }
+    row = next;
+  }
+  return row[b.length] ?? 0;
+}
+
+/**
+ * Titles near enough to the text to ask "did you mean", closest first: at least half of the typed words are in the
+ * title, whole, started or with a small typo. One shared word in a longer text isn't enough.
+ */
+export function closeTitles(titles: readonly string[], query: string): string[] {
+  const words = plain(query).split(' ').filter(Boolean);
+  if (words.length === 0) return [];
+  const typos = (word: string) => (word.length >= 8 ? 2 : word.length >= 4 ? 1 : 0);
+  /** 1 for the word itself or its start, less for a typo, 0 for another word. */
+  const near = (word: string, part: string) => {
+    if (word === part || (word.length >= 3 && part.startsWith(word))) return 1;
+    return part.length >= 3 && editDistance(word, part) <= typos(word) ? 0.75 : 0;
+  };
+  return titles
+    .map((title) => {
+      const parts = plain(title).split(' ');
+      const fits = words.map((word) => Math.max(...parts.map((part) => near(word, part))));
+      return {
+        title,
+        share: fits.reduce((sum, fit) => sum + fit, 0) / words.length,
+        real: words.some((word, i) => word.length >= 3 && (fits[i] ?? 0) > 0),
+      };
+    })
+    .filter(({ share, real }) => real && share >= 0.5)
+    .sort((a, b) => b.share - a.share)
+    .map(({ title }) => title);
+}
+
+/** What a search was about, to put similar games first among the ones it didn't ask for. */
+export type SearchTaste = {
+  genres: readonly string[];
+  platforms: readonly PlatformKey[];
+};
+
+/**
+ * Listings that weren't searched for, the more similar ones first (shared genre, then console), otherwise in the order
+ * given (nearest first). Sorted `page` by `page`, so loading more never moves what's already on screen.
+ */
+export function bySimilarity(
+  hits: readonly ListingRecord[],
+  taste: SearchTaste,
+  page: number,
+): ListingRecord[] {
+  const score = (hit: ListingRecord) =>
+    (hit.genres.some((genre) => taste.genres.includes(genre)) ? 2 : 0) +
+    ([hit.platform, ...(hit.playsOn ?? [])].some((key) => taste.platforms.includes(key)) ? 1 : 0);
+  const sorted: ListingRecord[] = [];
+  for (let i = 0; i < hits.length; i += page)
+    sorted.push(...hits.slice(i, i + page).sort((a, b) => score(b) - score(a)));
+  return sorted;
+}
+
 /** Algolia filter for one platform, e.g. `platforms:ps5`. */
 export function platformFilter(platform: PlatformKey): string {
   return `platforms:${platform}`;

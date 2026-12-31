@@ -1,9 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  BackHandler,
   Pressable,
   ScrollView,
   View,
@@ -11,27 +12,38 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { ListingFilters, ListingSort, PlatformKey } from '@weloot/shared';
+import type { ListingFilters, ListingRecord, ListingSort, PlatformKey } from '@weloot/shared';
 
-import { Button, Chip, cn, ErrorState, GameIcon, Input, Skeleton, Text } from '@/components';
+import {
+  Button,
+  ChestLoader,
+  Chip,
+  cn,
+  ErrorState,
+  GameIcon,
+  Input,
+  Skeleton,
+  Text,
+} from '@/components';
+import { useRequireAuth } from '@/features/auth/authGate';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
 import { onConsoles } from '@/features/listings/grid/worksOn';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
-import { useWantToggle } from '@/features/wantlist/useWantToggle';
+import { useChest } from '@/features/wantlist/useChest';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
-import { WantChest } from '@/features/wantlist/WantChest';
 import { currentLanguage } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
 
-import { EmptySearch } from './EmptySearch';
 import { FiltersScreen } from './FiltersScreen';
 import { useRecentSearches } from './recentSearches';
 import { ActiveFilters, ResultsBar } from './ResultsBar';
+import { GamesMap, type MapMemory } from './GamesMap';
+import { startRegion } from './mapPoints';
 import { MAP_AVAILABLE } from './mapStyle';
-import { ResultsMap } from './ResultsMap';
+import { NothingFound } from './NothingFound';
 import {
   activeFilters,
   EMPTY_FILTERS,
@@ -40,6 +52,8 @@ import {
   type SearchFilterState,
 } from './searchFilters';
 import { SuggestedGames } from './SuggestedGames';
+import { useEmptySuggestions } from './useEmptySuggestions';
+import { useOtherListings } from './useOtherListings';
 import { usePopularGames } from './usePopularGames';
 import {
   FILTER_COUNT_DELAY_MS,
@@ -77,6 +91,19 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [browseAll, setBrowseAll] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  /** Where the map was, for the search it showed. */
+  const [mapMemory, setMapMemory] = useState<{ search: string; memory: MapMemory } | null>(null);
+  // The map is a way to look at the results: Android's back button closes it, not the search.
+  useFocusEffect(
+    useCallback(() => {
+      if (!mapOpen) return;
+      const back = BackHandler.addEventListener('hardwareBackPress', () => {
+        setMapOpen(false);
+        return true;
+      });
+      return () => back.remove();
+    }, [mapOpen]),
+  );
 
   const radiusKm = filters.radiusKm === undefined ? viewer.radiusKm : filters.radiusKm;
   const area: SearchArea | null = browsing
@@ -105,6 +132,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
     params,
     filtersOpen ? FILTER_COUNT_DELAY_MS : LISTING_SEARCH_DELAY_MS,
   );
+  const searchKey = JSON.stringify({ query, listingFilters, area });
   const seen = !filtersOpen && state.status === 'ready' ? JSON.stringify(params) : '';
   const total = state.status === 'ready' ? state.total : 0;
   const logged = useRef('');
@@ -201,6 +229,8 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
           onSort={(next) => setFilters({ ...filters, sort: next === 'near' ? undefined : next })}
           map={mapOpen}
           onMap={setMapOpen}
+          mapMemory={mapMemory?.search === searchKey ? mapMemory.memory : null}
+          onMapMove={(memory) => setMapMemory({ search: searchKey, memory })}
           area={area}
           onClearFilters={() => setFilters(EMPTY_FILTERS)}
           onPlatform={(platform) => setFilters({ ...filters, platforms: [platform] })}
@@ -214,6 +244,11 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   );
 }
 
+/** Enough of the results to tell what they're like. */
+const TASTE_HITS = 3;
+const NO_HITS: ListingRecord[] = [];
+const NO_USERS: readonly string[] = [];
+
 function Results({
   state,
   query,
@@ -222,6 +257,8 @@ function Results({
   onSort,
   map,
   onMap,
+  mapMemory,
+  onMapMove,
   area,
   onClearFilters,
   onPlatform,
@@ -236,6 +273,9 @@ function Results({
   /** Show the results on the map instead of the grid. */
   map: boolean;
   onMap: (map: boolean) => void;
+  /** Where the map was when it last showed these results. */
+  mapMemory: MapMemory | null;
+  onMapMove: (memory: MapMemory) => void;
   area: SearchArea | null;
   onClearFilters: () => void;
   onPlatform: (platform: PlatformKey) => void;
@@ -247,7 +287,31 @@ function Results({
   const language = currentLanguage();
   const onScroll = useHideOnScroll();
   const bottomInset = useTabBarInset();
-  const want = useWantToggle();
+  const chest = useChest();
+  const hits = state.status === 'ready' ? state.hits : NO_HITS;
+  const nothing = state.status === 'ready' && hits.length === 0;
+  const suggestions = useEmptySuggestions(nothing ? { query, filters, area } : null);
+  // What the search was about: the games it found, or the one it meant.
+  const taste = {
+    genres: [
+      ...new Set([
+        ...(filters.genres ?? []),
+        ...hits.slice(0, TASTE_HITS).flatMap((hit) => hit.genres),
+        ...(suggestions?.game?.genres ?? []),
+      ]),
+    ],
+    platforms: filters.platforms ?? filters.playableOn ?? [],
+  };
+  // Other listings load when these run out, and stay for the next searches.
+  const [ranOut, setRanOut] = useState(false);
+  const similar = nothing ? (suggestions?.similar ?? NO_HITS) : NO_HITS;
+  const others = useOtherListings({
+    on: ranOut || nothing,
+    area,
+    excludeUserIds: filters.excludeUserIds ?? NO_USERS,
+    shown: [...hits, ...similar],
+    taste,
+  });
 
   switch (state.status) {
     case 'notConfigured':
@@ -257,7 +321,13 @@ function Results({
         </Text>
       );
     case 'loading':
-      return <SkeletonGrid />;
+      return map ? (
+        <View className="flex-1 items-center justify-center pb-20">
+          <ChestLoader label={t('search.map.loading')} testID="map-loading" />
+        </View>
+      ) : (
+        <SkeletonGrid />
+      );
     case 'error':
       return (
         <ErrorState
@@ -272,73 +342,77 @@ function Results({
       break;
   }
 
-  if (state.hits.length === 0) {
-    return (
-      <EmptySearch
-        query={query}
-        filters={filters}
-        area={area}
-        onPlatform={onPlatform}
-        onRadius={onRadius}
-        onClearFilters={onClearFilters}
-        onSearch={onSearch}
-      />
-    );
-  }
-
   const open = (item: ListingTileData) =>
     router.push({ pathname: '/listings/[id]', params: { id: item.id } });
-  const chest = (item: ListingTileData) => (
-    <WantChest
-      wanted={want.isWanted(item.igdbGameId, item.platform)}
-      title={item.gameTitle}
-      coverImageId={item.coverImageId}
-      onPress={() =>
-        want.toggle({
-          igdbGameId: item.igdbGameId,
-          platform: item.platform,
-          gameTitle: item.gameTitle,
-        })
-      }
-      testID={`want-${item.id}`}
-    />
-  );
+  const tile = (hit: ListingRecord) =>
+    onConsoles(toTile(hit, area, language), filters.playableOn ?? []);
+  // Below everything that was found, and never mixed with it.
+  const rest = state.hasMore ? [] : [...similar, ...(others.hits ?? [])];
+  const onMapNow = map && !nothing;
+  const loadingMore = state.loadingMore || others.loadingMore || (ranOut && others.hits === null);
+  const reachedEnd = () => {
+    if (state.hasMore) state.loadMore();
+    else if (others.loadMore) others.loadMore();
+    else setRanOut(true);
+  };
   return (
     <View className="flex-1 gap-2">
-      <ResultsBar
-        total={state.total}
-        sort={sort}
-        hasLocation={area !== null}
-        onSort={onSort}
-        {...(map ? { onList: () => onMap(false) } : {})}
-      />
-      {map ? (
-        <ResultsMap
-          hits={state.hits}
-          area={area}
+      {nothing ? null : (
+        <ResultsBar
+          total={state.total}
+          sort={sort}
+          hasLocation={area !== null}
+          onSort={onSort}
+          {...(map ? { onList: () => onMap(false) } : {})}
+        />
+      )}
+      {onMapNow ? (
+        <GamesMap
+          games={hits.map((hit) => ({ tile: tile(hit), _geoloc: hit._geoloc }))}
+          start={mapMemory ?? { region: startRegion(hits, area), selected: null }}
+          onMove={onMapMove}
           onPressItem={open}
-          renderAccessory={chest}
           bottomInset={bottomInset}
+          testID="results-map"
         />
       ) : (
         <ListingGrid
-          items={state.hits.map((hit) =>
-            onConsoles(toTile(hit, area, language), filters.playableOn ?? []),
-          )}
+          items={hits.map(tile)}
+          header={
+            nothing ? (
+              <NothingFound
+                query={query}
+                filters={filters}
+                area={area}
+                suggestions={suggestions}
+                onPlatform={onPlatform}
+                onRadius={onRadius}
+                onClearFilters={onClearFilters}
+                onSearch={onSearch}
+              />
+            ) : undefined
+          }
+          more={{
+            items: rest.map(tile),
+            title: t('search.others.title'),
+            body: t(area ? 'search.others.bodyNear' : 'search.others.body'),
+          }}
           onPressItem={open}
           renderAccessory={chest}
           onScroll={onScroll}
-          onEndReached={state.hasMore ? state.loadMore : undefined}
-          bottomInset={bottomInset + (MAP_AVAILABLE ? 56 : 0)}
+          onEndReached={reachedEnd}
+          bottomInset={bottomInset + (MAP_AVAILABLE && !nothing ? 56 : 0)}
           ListFooterComponent={
-            state.loadingMore ? (
+            loadingMore ? (
               <ActivityIndicator color={colors.primary} style={{ paddingVertical: 16 }} />
+            ) : others.hits && !others.loadMore && !state.hasMore ? (
+              <End onSearch={onSearch} />
             ) : undefined
           }
           testID="search-results"
         />
       )}
-      {MAP_AVAILABLE && !map ? (
+      {MAP_AVAILABLE && !map && !nothing ? (
         // Floating within the thumb's reach, clear of the tab bar and its plus.
         <View
           className="absolute inset-x-0 items-center"
@@ -359,6 +433,27 @@ function Results({
           </Pressable>
         </View>
       ) : null}
+    </View>
+  );
+}
+
+/** Every listing was shown: games to swipe through in Quick Match, which has thousands, or to search for. */
+function End({ onSearch }: { onSearch: (query: string) => void }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const requireAuth = useRequireAuth();
+  return (
+    <View className="gap-4 py-4" testID="search-end">
+      <Text tone="secondary" className="text-center">
+        {t('search.others.end')}
+      </Text>
+      <Button
+        variant="secondary"
+        label={t('quickMatch.title')}
+        onPress={() => requireAuth('wantlist', () => router.push('/quick-match'))}
+        testID="search-end-quick-match"
+      />
+      <SuggestedGames onSearch={onSearch} />
     </View>
   );
 }

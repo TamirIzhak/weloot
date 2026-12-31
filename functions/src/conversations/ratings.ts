@@ -1,4 +1,4 @@
-import { Timestamp, type Firestore } from 'firebase-admin/firestore';
+import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
@@ -60,6 +60,7 @@ export async function handleRateUser(
       ...(comment ? { comment } : {}),
       createdAt: now,
     });
+    tx.update(conversation.ref, { 'deal.ratedBy': FieldValue.arrayUnion(uid) });
     const average = (rateeProfile.get('ratingAvg') as number | undefined) ?? 0;
     const count = (rateeProfile.get('ratingCount') as number | undefined) ?? 0;
     tx.set(

@@ -162,9 +162,9 @@
       "emptyTitle": "No one has it yet",
       "emptyBody": "We'll let you know the moment someone near you lists it.",
       "notifyMe": "Notify me",
-      "addToWantList": "Add to want list",
+      "addToWantList": "Add to my stash",
       "alertCreated": "Alert created",
-      "added": "Added to your want list",
+      "added": "Added to your stash",
       "errorTitle": "Couldn't load games",
       "errorMessage": "Check your connection and try again.",
       "retrying": "Retrying…"
@@ -193,7 +193,7 @@
   },
   "placeholders": {
     "search": "Search games near you. Coming soon.",
-    "profile": "Your games, want list and settings. Coming soon.",
+    "profile": "Your games, stash and settings. Coming soon.",
     "gameTitle": "Game",
     "game": "Game details. Coming soon."
   },
@@ -237,7 +237,7 @@
     "reasons": {
       "offer": "Sign in to send your offer",
       "question": "Sign in to ask the owner",
-      "wantlist": "Sign in to save your want list",
+      "wantlist": "Sign in to save your stash",
       "alert": "Sign in to get alerts",
       "add": "Sign in to list your game",
       "inbox": "Sign in to see your offers and chats",
@@ -305,7 +305,7 @@
     "games": {
       "title": "Your games",
       "listings": "My listings",
-      "wantlist": "Want list",
+      "wantlist": "My stash",
       "alerts": "Alerts",
       "library": "My library",
       "consoles": "My consoles"
@@ -491,7 +491,9 @@
         "blocked": "Camera access is off for WeLoot. Turn it on in your phone’s settings, or search instead.",
         "allow": "Allow camera",
         "openSettings": "Open settings"
-      }
+      },
+      "fromLibrary": "From your library",
+      "popular": "Often listed on WeLoot"
     },
     "condition": {
       "new_sealed": "New, sealed",
@@ -597,7 +599,8 @@
     "tile": {
       "distance": "~{{km}} km",
       "wantsYours": "Wants your {{title}}",
-      "worksOn": "Works on {{console}}"
+      "worksOn": "Works on {{console}}",
+      "copies": "{{n}} copies"
     },
     "detail": {
       "title": "Game",
@@ -694,24 +697,18 @@
       "one": "1 game"
     },
     "empty": {
-      "title": "No listings match",
-      "body": "Try another spelling, fewer filters or a wider distance.",
-      "everywhere": "Search all of Israel",
-      "chooseLocation": "Choose your location",
+      "title": "No “{{query}}” listed yet",
       "noOneHas": "No one has {{title}} listed yet",
-      "noOneHasBody": "Add it to your stash: we’ll match you as soon as someone lists it.",
+      "noOneHasBody": "Save it, and we’ll tell you when someone lists it.",
       "toStash": "Add to my stash",
       "inStash": "In your stash ✓",
-      "otherPlatforms": "Listed on other consoles",
       "platformCount": "{{platform}} · {{count}}",
-      "similar": "Similar games that are listed",
-      "wider": "{{count}} results if you widen to {{km}} km",
-      "widerAnywhere": "{{count}} results anywhere in Israel",
-      "unfiltered": "{{count}} results without filters",
-      "nothingYet": "Nothing like it is listed yet",
+      "wider": "Within {{km}} km · {{count}}",
+      "widerAnywhere": "All of Israel · {{count}}",
+      "unfiltered": "Without filters · {{count}}",
       "didYouMean": "Did you mean",
-      "availableNear": "Available now, nearest first",
-      "available": "Available now"
+      "titleFilters": "Nothing fits these filters yet",
+      "change": "Or look a little wider"
     },
     "error": "Search isn’t working right now. Try again.",
     "notConfigured": "Listing search isn’t set up yet (Algolia keys missing).",
@@ -721,7 +718,14 @@
       "list": "List",
       "showMap": "Show results on a map",
       "showList": "Show results as a list",
-      "point": "Games here: {{count}}"
+      "point": "Games here: {{count}}",
+      "loading": "Opening the map…"
+    },
+    "others": {
+      "title": "More games to swap",
+      "bodyNear": "Not what you searched for. Similar and nearest first.",
+      "body": "Not what you searched for. Similar ones first.",
+      "end": "That’s every game listed right now."
     }
   },
   "safety": {
@@ -777,18 +781,18 @@
     "removeAsk": "Remove {{title}} from your stash?",
     "removeHint": "We’ll stop looking for it for you. You can add it again any time.",
     "removeYes": "Remove",
-    "add": "Add {{title}} to my want list",
-    "remove": "Remove {{title}} from my want list",
+    "add": "Put {{title}} in my stash",
+    "remove": "Take {{title}} out of my stash",
     "added": "{{title}} is in your stash ({{total}})",
     "anyConsole": "Any console",
     "count": "{{count}} of {{max}} games",
-    "emptyTitle": "Your want list is empty",
+    "emptyTitle": "Your stash is empty",
     "emptyBody": "Tap the chest on a game in search or on a game page. We’ll match you with people who have it.",
     "findGames": "Find games",
-    "loadFailed": "Couldn’t load your want list. Check your connection.",
+    "loadFailed": "Couldn’t load your stash. Check your connection.",
     "errors": {
-      "saveFailed": "Couldn’t update your want list. Try again.",
-      "full": "Your want list is full ({{max}} games). Remove one to add another."
+      "saveFailed": "Couldn’t update your stash. Try again.",
+      "full": "Your stash is full ({{max}} games). Take one out to add another."
     },
     "toStash": "Stash it",
     "inStash": "In stash",
@@ -798,9 +802,9 @@
     "notifyMe": "Notify me when it’s listed",
     "on": "We’ll let you know ✓",
     "created": "We’ll tell you when {{title}} is listed",
-    "wantlistNote": "Games on your want list alert you too: when someone nearby lists one, it shows up under New for you on Home.",
+    "wantlistNote": "Games in your stash alert you too: when someone nearby lists one, it shows up under For you on Home.",
     "limitsNote": "At most one push per alert every 6 hours and 5 a day; everything else waits in New for you.",
-    "openWantlist": "Open my want list",
+    "openWantlist": "Open my stash",
     "emptyTitle": "No alerts yet",
     "emptyBody": "Search for a game no one has listed yet and tap “Notify me”.",
     "anywhere": "Anywhere in Israel",
@@ -989,12 +993,13 @@
       "activeDeals": "Deal agreed: meet and swap",
       "chats": "Chat",
       "completed": "Done",
-      "needsAction": "Needs your answer"
+      "needsAction": "Needs your answer",
+      "rateSwap": "Rate the swap"
     }
   },
   "share": {
     "listing": "Share",
-    "wantlist": "Share my want list",
+    "wantlist": "Share my stash",
     "listingText": "{{game}} ({{platform}}) is up for grabs on WeLoot: {{link}}",
     "mineText": "I’m offering {{game}} ({{platform}}) on WeLoot. Want it? {{link}}",
     "wantlistText": "Looking for: {{games}}. Got one? Let’s swap on WeLoot: {{link}}"

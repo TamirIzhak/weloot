@@ -18,6 +18,7 @@ import { colors } from '@/theme/tokens';
 import { MATCHES_SHOWN } from './homeData';
 import {
   useCategoryFeed,
+  useCopies,
   useMatchFeed,
   useNewNearYou,
   type Category,
@@ -87,6 +88,17 @@ function Grid({
       />
     </View>
   );
+}
+
+/** Every copy of a game, from its card on Home. */
+export function CopiesScreen({
+  igdbGameId,
+  platform,
+}: {
+  igdbGameId: number;
+  platform: PlatformKey;
+}) {
+  return <SearchFeed {...useCopies(igdbGameId, platform)} platform={undefined} />;
 }
 
 function MatchList({ kind }: { kind: MatchFeed }) {

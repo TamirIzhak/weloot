@@ -11,6 +11,7 @@ import {
   type ListingFilters,
   type ListingRecord,
   type PlatformKey,
+  closeTitles,
   meantGame,
   rankGames,
 } from '@weloot/shared';
@@ -22,14 +23,12 @@ import type { ListingSearchParams, SearchArea } from './useListingSearch';
 export type EmptySuggestions = {
   /** The catalog game the text means, when only one fits (for "Add to my want list" and "Notify me"). */
   game: GameRecord | null;
-  /** Other catalog games with a similar title, also when some of the words match nothing. */
+  /** A few catalog games with nearly the same title. */
   didYouMean: string[];
   /** The same game listed on other consoles, with counts. */
   otherPlatforms: { platform: PlatformKey; count: number }[];
   /** Similar games (IGDB) that are listed. */
   similar: ListingRecord[];
-  /** Any other listings, nearest first (newest first without a location): never an empty screen. */
-  available: ListingRecord[];
   /** Results with a wider radius, when that finds some. */
   wider: { radiusKm: number | null; count: number } | null;
   /** Results with no filters (same text and distance), when that finds some. */
@@ -44,17 +43,16 @@ export function widerRadius(radiusKm: number | null): number | null | undefined 
 
 const SIMILAR_LISTINGS = 10;
 const SIMILAR_GAMES = 12;
-const DID_YOU_MEAN = 5;
+/** Few enough to read at a glance. */
+const DID_YOU_MEAN = 3;
 /** Read from the catalog, so the exact title is found behind newer editions. */
 const CATALOG_HITS = 40;
-const AVAILABLE_LISTINGS = 12;
 
 const NO_SUGGESTIONS: EmptySuggestions = {
   game: null,
   didYouMean: [],
   otherPlatforms: [],
   similar: [],
-  available: [],
   wider: null,
   unfiltered: 0,
 };
@@ -108,7 +106,12 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
     : [];
   const game = meantGame(rankGames(toGames(catalog[0]?.hits), text), text);
   const typed = text.toLowerCase();
-  const didYouMean = [...new Set(rankGames(toGames(catalog[1]?.hits), text).map((g) => g.title))]
+  const titles = (hits: unknown[] | undefined) =>
+    rankGames(toGames(hits), text).map((g) => g.title);
+  // Titles that match every word come first (also by another name); of the partial ones, only the close.
+  const didYouMean = [
+    ...new Set([...titles(catalog[0]?.hits), ...closeTitles(titles(catalog[1]?.hits), text)]),
+  ]
     .filter((title) => title !== game?.title && title.toLowerCase() !== typed)
     .slice(0, DID_YOU_MEAN);
   const igdbGameId = game ? Number(game.objectID) : null;
@@ -174,26 +177,18 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
           ...around(area, area?.radiusKm),
         }
       : null,
-    // Whatever is listed, nearest first.
-    {
-      indexName: SEARCH_INDEXES.listings,
-      query: '',
-      hitsPerPage: AVAILABLE_LISTINGS,
-      ...withFilters(exclude),
-      ...around(area, null),
-    },
   ];
   const sent = requests.flatMap((r) => (r ? [r] : []));
-  const { results } = await client.searchForHits<Record<string, unknown>>({ requests: sent });
+  const { results } =
+    sent.length > 0
+      ? await client.searchForHits<Record<string, unknown>>({ requests: sent })
+      : { results: [] };
   let i = 0;
   const take = (request: unknown) => (request ? results[i++] : undefined);
-  const [sameGame, similarResult, widerResult, unfilteredResult, availableResult] =
-    requests.map(take);
+  const [sameGame, similarResult, widerResult, unfilteredResult] = requests.map(take);
 
   const chosen = filters.platforms ?? filters.playableOn ?? [];
   const counts = (sameGame?.facets?.platform ?? {}) as Record<string, number>;
-  const similar = toListings(similarResult?.hits);
-  const shown = new Set(similar.map((hit) => hit.objectID));
   return {
     game,
     didYouMean,
@@ -201,8 +196,7 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
       const count = counts[platform] ?? 0;
       return count > 0 && !chosen.includes(platform) ? [{ platform, count }] : [];
     }),
-    similar,
-    available: toListings(availableResult?.hits).filter((hit) => !shown.has(hit.objectID)),
+    similar: toListings(similarResult?.hits),
     wider:
       next !== undefined && (widerResult?.nbHits ?? 0) > 0
         ? { radiusKm: next, count: widerResult?.nbHits ?? 0 }
@@ -213,13 +207,14 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
 
 /**
  * Suggestions for a search that found nothing (PRD W4, #48), loaded once per search. `null` while loading; on
- * failure, empty suggestions (the screen still offers its fixed actions).
+ * failure, empty suggestions (other listings still show below). Without `params` it waits.
  */
-export function useEmptySuggestions(params: ListingSearchParams): EmptySuggestions | null {
-  const key = JSON.stringify(params);
+export function useEmptySuggestions(params: ListingSearchParams | null): EmptySuggestions | null {
+  const key = params ? JSON.stringify(params) : '';
   const [result, setResult] = useState<{ key: string; value: EmptySuggestions } | null>(null);
 
   useEffect(() => {
+    if (key === '') return;
     let cancelled = false;
     suggestionsFor(JSON.parse(key) as ListingSearchParams).then(
       (value) => {

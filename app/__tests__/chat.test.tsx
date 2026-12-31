@@ -454,6 +454,9 @@ describe('ConversationScreen', () => {
         stars: 4,
         comment: 'On time',
       });
+      // At once: the listener that said "not rated" has ended.
+      expect(screen.queryByTestId('rate-card')).toBeNull();
+      expect(screen.getByTestId('rate-done')).toBeTruthy();
 
       mockRated = true;
       await renderChat();

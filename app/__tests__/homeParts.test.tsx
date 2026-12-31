@@ -89,9 +89,9 @@ describe('WantChest', () => {
     });
     expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
     await fireEvent.press(screen.getByRole('button'));
-    expect(screen.getByRole('button', { name: /Remove Zelda from/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Take Zelda out of/ })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));
-    expect(screen.getByRole('button', { name: /Add Zelda to/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Put Zelda in/ })).toBeTruthy();
     expect(screen.queryByTestId('chest-opening', { includeHiddenElements: true })).toBeNull();
   });
 

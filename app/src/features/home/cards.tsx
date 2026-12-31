@@ -50,7 +50,7 @@ function Price({ item }: { item: ListingTileData }) {
 
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, chest }: CardProps) {
-  const { all, distance, worksOn } = useListingLabels(item);
+  const { all, distance, worksOn, copies } = useListingLabels(item);
   return (
     <View style={{ width: COVER_WIDTH }}>
       <Pressable
@@ -72,7 +72,16 @@ export function CoverCard({ item, onPress, chest }: CardProps) {
             dots="end"
             empty={<NoPicture item={item} size={44} />}
           />
-          {item.hasPhotos ? (
+          {copies ? (
+            <View
+              className="absolute start-1.5 top-1.5 h-7 min-w-7 items-center justify-center rounded-[9px] bg-primary px-1.5"
+              testID={`copies-${item.id}`}
+            >
+              <Text variant="caption" className="font-bold text-on-primary">
+                {`×${item.copies}`}
+              </Text>
+            </View>
+          ) : item.hasPhotos ? (
             <View className="absolute start-1.5 top-1.5 h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
               <GameIcon name="photos" size={17} />
             </View>
@@ -121,7 +130,7 @@ const facts = (parts: readonly (string | undefined)[]) =>
     .join(' · ');
 
 function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
-  const { all, distance, wantsYours, worksOn } = useListingLabels(item);
+  const { all, distance, wantsYours, worksOn, copies } = useListingLabels(item);
   return (
     <View className={`flex-row items-center gap-3 px-3 ${first ? '' : 'border-t-2 border-border'}`}>
       <Pressable
@@ -149,9 +158,9 @@ function Line({ item, onPress, chest, first }: CardProps & { first: boolean }) {
               distance,
             ])}
           </Text>
-          {(wantsYours ?? worksOn) ? (
+          {(copies ?? wantsYours ?? worksOn) ? (
             <Text variant="caption" tone="accent" numberOfLines={1}>
-              {[worksOn, wantsYours].filter(Boolean).join(' · ')}
+              {[copies, worksOn, wantsYours].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
         </View>

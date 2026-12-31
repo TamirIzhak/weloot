@@ -103,7 +103,7 @@ function ProfileScreen({ profile }: { profile: UserProfile }) {
             testID="my-listings"
           />
           <SettingsRow
-            icon="heart-outline"
+            icon="chest"
             label={t('profile.games.wantlist')}
             onPress={() =>
               router.push({ pathname: '/me/[section]', params: { section: 'wantlist' } })

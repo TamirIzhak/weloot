@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
 import { HOME_POOL, useMatchFeed } from '@/features/home/feeds';
-import { FeedScreen } from '@/features/home/FeedScreen';
+import { CopiesScreen, FeedScreen } from '@/features/home/FeedScreen';
 import { HomeScreen } from '@/features/home/HomeScreen';
 import { useHomeConsole } from '@/features/home/homeConsole';
 import { useListingsByIds } from '@/features/home/homeData';
@@ -189,6 +189,7 @@ describe('Home feed', () => {
   const hit = (objectID: string, extra: Record<string, unknown> = {}) => ({
     ...RECORD,
     objectID,
+    igdbGameId: 100 + objectID.charCodeAt(0),
     gameTitle: `Game ${objectID}`,
     ...extra,
   });
@@ -228,6 +229,39 @@ describe('Home feed', () => {
     expect(screen.getAllByTestId(/^home-genre-/)).toHaveLength(2);
     await fireEvent.press(screen.getByTestId('home-genre-rpg'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'rpg' } });
+  });
+
+  it('shows copies of one game as one card, which opens them all', async () => {
+    const zelda = { igdbGameId: 7346, gameTitle: 'Zelda' };
+    answer(
+      [hit('a', zelda), hit('b', zelda), hit('c', { ...zelda, platform: 'ps5' }), hit('d')],
+      [hit('a', zelda), hit('e', zelda)],
+    );
+    await renderHome();
+    await settle();
+    // Another console is another game to swap.
+    expect(tiles('home-new')).toEqual(['a', 'c', 'd']);
+    expect(within(screen.getByTestId('copies-a')).getByText('×3')).toBeTruthy();
+    expect(screen.queryByTestId('copies-c')).toBeNull();
+    await fireEvent.press(screen.getByTestId('listing-tile-a'));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: '/copies/[id]',
+      params: { id: '7346', platform: 'switch', title: 'Zelda' },
+    });
+    await fireEvent.press(screen.getByTestId('listing-tile-d'));
+    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/listings/[id]', params: { id: 'd' } });
+  });
+
+  it('lists every copy of a game', async () => {
+    mockSearch.mockResolvedValue({
+      results: [{ hits: [hit('a'), hit('b', { igdbGameId: 197 })], nbHits: 2, nbPages: 1 }],
+    });
+    await renderHome(<CopiesScreen igdbGameId={197} platform="switch" />);
+    await settle();
+    expect(mockSearch.mock.calls[0]?.[0].requests[0]).toMatchObject({
+      filters: 'platform:switch AND igdbGameId:197',
+    });
+    expect(screen.getAllByTestId(/^listing-tile-/)).toHaveLength(2);
   });
 
   it('filters the whole page by console without searching again', async () => {
