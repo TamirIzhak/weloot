@@ -1178,7 +1178,7 @@
     "skipped": "Swap skipped",
     "sending": "Sending your offer in a moment",
     "sent": "Offer sent",
-    "waiting": "{{n}} swaps",
-    "waitingOne": "A swap"
+    "swaps": "Swaps",
+    "none": "No swaps right now"
   }
 }

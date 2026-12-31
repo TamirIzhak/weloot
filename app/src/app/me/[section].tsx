@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { cn, SwipeBetween, Text } from '@/components';
+import { PageTabs, SwipeBetween, Text } from '@/components';
 import { AlertsScreen } from '@/features/alerts/AlertsScreen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { StashList } from '@/features/library/AddGamesScreen';
@@ -25,37 +25,23 @@ function GameTabs({ open, uid }: { open: StashList; uid: string }) {
   const router = useRouter();
   const counts = useStashCounts(uid);
   return (
-    <View className="flex-row border-b-2 border-text-primary/20" accessibilityRole="tablist">
-      {TABS.map((tab) => {
-        const selected = tab === open;
-        const name = t(`profile.games.${tab}`);
-        const count = counts[tab];
-        return (
-          <Pressable
-            key={tab}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            // Changes this page, so Back leaves it at once.
-            onPress={() => router.setParams({ section: tab })}
-            className={cn(
-              '-mb-0.5 min-h-12 flex-1 items-center justify-center border-b-4 px-1 active:opacity-80',
-              selected ? 'border-primary' : 'border-transparent',
-            )}
-            testID={`games-tab-${tab}`}
-          >
-            <Text
-              variant="subheading"
-              numberOfLines={1}
-              className={cn('text-[23px]', selected ? 'text-accent' : 'text-text-primary')}
-            >
-              {count === null
-                ? name
-                : t('stash.count', { list: name, n: formatNumber(count, currentLanguage()) })}
-            </Text>
-          </Pressable>
-        );
+    <PageTabs
+      tabs={TABS.map((key) => {
+        const name = t(`profile.games.${key}`);
+        const count = counts[key];
+        return {
+          key,
+          label:
+            count === null
+              ? name
+              : t('stash.count', { list: name, n: formatNumber(count, currentLanguage()) }),
+        };
       })}
-    </View>
+      open={open}
+      // Changes this page, so Back leaves it at once.
+      onOpen={(section) => router.setParams({ section })}
+      testID="games-tab"
+    />
   );
 }
 

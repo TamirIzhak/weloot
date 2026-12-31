@@ -24,7 +24,7 @@ export type LimitedAction = keyof typeof LIMITS;
 
 /** Accounts younger than this count as new (PRD §12: new accounts get fewer new conversations per day). */
 export const NEW_ACCOUNT_MS = 7 * DAY;
-export const DEFAULT_NEW_ACCOUNT_CONVERSATIONS_PER_DAY = 5;
+export const DEFAULT_NEW_ACCOUNT_CONVERSATIONS_PER_DAY = 15;
 
 /**
  * Records one use of `action` by `uid` at `now`, or throws `rateLimited` when the window is full. Timestamps outside

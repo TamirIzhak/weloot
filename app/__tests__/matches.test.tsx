@@ -129,7 +129,8 @@ describe('Matches', () => {
     mockPerfect = [swap('a', 'Elden Ring')];
     await render(page());
     await tap('swap-offer');
-    expect(screen.getByText('games to answer')).toBeTruthy();
+    // Nothing jumps: the page stays on the swaps.
+    expect(screen.getByTestId('matches-none')).toBeTruthy();
     await tap('toast-action');
     expect(screen.getByTestId('swap-a')).toBeTruthy();
     await wait(OFFER_WAITS_MS * 2);
@@ -165,22 +166,36 @@ describe('Matches', () => {
     expect(screen.getByText('games to answer')).toBeTruthy();
   });
 
-  it('goes on with games when there is no swap, without jumping when one turns up', async () => {
+  it('opens on Quick Match without a swap, and stays there when one turns up', async () => {
     mockPerfect = [];
     const view = await render(page());
     expect(screen.getByText('games to answer')).toBeTruthy();
     mockPerfect = [swap('a', 'Elden Ring')];
     await view.rerender(page());
     expect(screen.getByText('games to answer')).toBeTruthy();
-    expect(screen.getByText('A swap')).toBeTruthy();
-    // The next visit starts with it.
+    expect(screen.getByText('Swaps · 1')).toBeTruthy();
+    // Not seen yet: the dot stays, and coming back for it shows the swap.
+    expect(useNews.getState().noticed.me?.swaps).toBeUndefined();
+    await act(async () => useNews.setState({ matches: true }));
     mockFocused = false;
     await view.rerender(page());
     mockFocused = true;
     await view.rerender(page());
     expect(screen.getByTestId('swap-a')).toBeTruthy();
-    await tap('matches-quick');
-    await tap('matches-waiting');
+    expect(useNews.getState().noticed.me?.swaps).toEqual(['a:mine1']);
+  });
+
+  it('changes between the two pages, and keeps the chosen one after a visit elsewhere', async () => {
+    useNews.setState({ matches: false });
+    const view = await render(page());
+    await tap('matches-tab-quick');
+    expect(screen.getByText('games to answer')).toBeTruthy();
+    mockFocused = false;
+    await view.rerender(page());
+    mockFocused = true;
+    await view.rerender(page());
+    expect(screen.getByText('games to answer')).toBeTruthy();
+    await tap('matches-tab-swaps');
     expect(screen.getByTestId('swap-a')).toBeTruthy();
   });
 });

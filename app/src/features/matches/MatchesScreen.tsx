@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button, Text, useToast } from '@/components';
+import { EmptyState, PageTabs, Text, useToast } from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { SHELF_SIZE, useMatchFeed } from '@/features/home/feeds';
 import { useNews } from '@/features/news/news';
@@ -21,9 +21,12 @@ import { sendLater } from './laterOffer';
 import { swapKey, useOpenSwaps, useSwapChoices, type Swap } from './openSwaps';
 import { SwapCard } from './SwapCard';
 
+type Page = 'swaps' | 'quick';
+
 /**
- * The Matches tab (owner, 2026-12-31): swaps both sides want, one at a time. Without any, Quick Match's games right
- * away: every answer makes a swap more likely, so the tab is never empty.
+ * The Matches tab (owner, 2026-12-31): swaps both sides want, one at a time, and next to them Quick Match, whose
+ * answers make swaps possible. It opens on the swaps when there are any, else on Quick Match, and from there only the
+ * user changes the page.
  */
 export function MatchesScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
@@ -33,20 +36,21 @@ export function MatchesScreen({ uid }: { uid: string }) {
   const focused = useIsFocused();
   const swaps = useOpenSwaps(uid, useMatchFeed('perfect', SHELF_SIZE));
   const { skip, offer } = useSwapChoices();
-  const [playing, setPlaying] = useState(false);
+  const [page, setPage] = useState<Page | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [wasFocused, setWasFocused] = useState(focused);
+  const isNew = useNews((s) => s.matches);
   const swap = swaps?.[0];
-  // Out of swaps: on to the games. One that turns up meanwhile waits in the corner, and is shown on the next visit.
-  if (swaps && !swap && !playing) setPlaying(true);
+  if (swaps && page === null) setPage(swap ? 'swaps' : 'quick');
   if (focused !== wasFocused) {
     setWasFocused(focused);
-    if (focused && swap) setPlaying(false);
+    // Came for the dot on the tab.
+    if (focused && isNew && swap) setPage('swaps');
   }
 
   const ready = useNews((s) => s.ready);
   const noticeSwaps = useNews((s) => s.noticeSwaps);
-  const shown = focused && ready ? (swaps ?? []).map(swapKey).join() : '';
+  const shown = focused && ready && page === 'swaps' ? (swaps ?? []).map(swapKey).join() : '';
   useEffect(() => {
     if (shown) noticeSwaps(uid, shown.split(','));
   }, [uid, shown, noticeSwaps]);
@@ -84,7 +88,7 @@ export function MatchesScreen({ uid }: { uid: string }) {
         undo: () => {
           cancel();
           offer(key, false);
-          setPlaying(false);
+          setPage('swaps');
         },
       });
     });
@@ -95,46 +99,52 @@ export function MatchesScreen({ uid }: { uid: string }) {
       title: chosen.gameTitle,
       undo: () => {
         skip(key, false);
-        // Back to it, also when it was the last one and the games came up.
-        setPlaying(false);
+        setPage('swaps');
       },
     });
   };
 
   return (
     <View className="flex-1 bg-bg" testID="matches-screen">
-      <View
-        className="min-h-[60px] flex-row items-center gap-3 rounded-b-3xl bg-header px-4 pb-3"
-        style={{ paddingTop: insets.top + 8 }}
-      >
-        <Text variant="title" className="flex-1">
-          {t(playing ? 'quickMatch.title' : 'matches.title')}
-        </Text>
-        {playing && swaps && swap ? (
-          <Button
-            label={t(swaps.length === 1 ? 'matches.waitingOne' : 'matches.waiting', {
-              n: formatNumber(swaps.length, currentLanguage()),
-            })}
-            onPress={() => setPlaying(false)}
-            testID="matches-waiting"
-          />
-        ) : null}
-        {playing && !choosing ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('quickMatch.consoles')}
-            onPress={() => setChoosing(true)}
-            hitSlop={8}
-            className="h-11 w-11 items-center justify-center active:opacity-80"
-            testID="quick-match-consoles"
-          >
-            <Ionicons name="game-controller-outline" size={26} color={colors['text-primary']} />
-          </Pressable>
-        ) : null}
+      <View className="rounded-b-3xl bg-header px-4 pb-4" style={{ paddingTop: insets.top + 8 }}>
+        <View className="min-h-11 flex-row items-center gap-3">
+          <Text variant="heading" className="flex-1">
+            {t('matches.title')}
+          </Text>
+          {page === 'quick' && !choosing ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('quickMatch.consoles')}
+              onPress={() => setChoosing(true)}
+              hitSlop={8}
+              className="h-11 w-11 items-center justify-center active:opacity-80"
+              testID="quick-match-consoles"
+            >
+              <Ionicons name="game-controller-outline" size={26} color={colors['text-primary']} />
+            </Pressable>
+          ) : null}
+        </View>
+        <PageTabs<Page>
+          tabs={[
+            {
+              key: 'swaps',
+              label: swap
+                ? t('stash.count', {
+                    list: t('matches.swaps'),
+                    n: formatNumber(swaps.length, currentLanguage()),
+                  })
+                : t('matches.swaps'),
+            },
+            { key: 'quick', label: t('quickMatch.title') },
+          ]}
+          open={page ?? 'swaps'}
+          onOpen={setPage}
+          testID="matches-tab"
+        />
       </View>
       {/* Clear of the tab bar and the chest that stands out of it. */}
       <View className="flex-1" style={{ paddingBottom: TAB_BAR_HEIGHT + 20 }}>
-        {playing ? (
+        {page === 'quick' ? (
           <View className="flex-1 pt-3">
             <QuickMatchScreen
               uid={uid}
@@ -143,20 +153,22 @@ export function MatchesScreen({ uid }: { uid: string }) {
             />
           </View>
         ) : swap ? (
-          <ScrollView contentContainerClassName="gap-3 px-4 py-4">
+          <ScrollView contentContainerClassName="px-4 py-4">
             <SwapCard
               key={swapKey(swap)}
               swap={swap}
               onSkip={() => onSkip(swap)}
               onOffer={() => onOffer(swap)}
             />
-            <Button
-              variant="ghost"
-              label={t('quickMatch.title')}
-              onPress={() => setPlaying(true)}
-              testID="matches-quick"
-            />
           </ScrollView>
+        ) : swaps ? (
+          <View className="p-4">
+            <EmptyState
+              title={t('matches.none')}
+              primaryAction={{ label: t('quickMatch.title'), onPress: () => setPage('quick') }}
+              testID="matches-none"
+            />
+          </View>
         ) : (
           <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
         )}
