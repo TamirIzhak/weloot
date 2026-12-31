@@ -1,8 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, I18nManager, Pressable, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -16,6 +16,7 @@ import {
 
 import { Button, cn, EmptyState, ErrorState, Text, useToast } from '@/components';
 import { addOwned, removeOwned, useOfferOwned } from '@/features/library/libraryApi';
+import { dropInChest } from '@/features/wantlist/chestDrop';
 import { addWant, removeWant, useWantlist } from '@/features/wantlist/wantlistApi';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -109,6 +110,7 @@ function Deck({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const calm = useReducedMotion();
   const wantlist = useWantlist(uid);
   const wants = wantlist.status === 'ready' ? wantlist.items.length : 0;
   const [given, setGiven] = useState<Given[]>([]);
@@ -135,6 +137,8 @@ function Deck({
       return;
     }
     const entry = { card, answer };
+    // Kept: it falls into the bar's chest, as when it's added anywhere else.
+    if (answer !== 'skip' && !calm) dropInChest(card.coverImageId);
     setGiven((now) => [...now, entry]);
     track('quick_match_answered', { answer, igdb_game_id: card.igdbGameId });
     const saving = save(entry).catch(() => {
@@ -223,7 +227,7 @@ function Feedback({
   const offer = useOfferOwned();
   if (!last) {
     return (
-      <View className="mx-4 my-3 h-[62px] flex-row items-center gap-2.5">
+      <View className="mx-4 my-3 h-[72px] flex-row items-center gap-2.5">
         <Text variant="caption" tone="secondary" className="flex-1 text-center">
           {hasPlace
             ? remaining === 1
@@ -246,7 +250,7 @@ function Feedback({
   const title = isolate(card.title);
   const said = {
     want: [
-      t('quickMatch.said.want', { title }),
+      t('quickMatch.said.want'),
       card.offered === 0
         ? t('quickMatch.said.wantNone')
         : card.offered === 1
@@ -254,7 +258,7 @@ function Feedback({
           : t('quickMatch.said.offered', { people: card.offered }),
     ],
     have: [
-      t('quickMatch.said.have', { title }),
+      t('quickMatch.said.have'),
       card.wanted === 0
         ? t('quickMatch.said.haveNone')
         : card.wanted === 1
@@ -263,17 +267,25 @@ function Feedback({
     ],
     skip: [t('quickMatch.said.skip', { title })],
   }[answer].join(' ');
+  const kept = answer !== 'skip';
   return (
-    <View className="mx-4 my-3 min-h-[62px] flex-row items-center gap-2.5">
-      <Text
-        variant="caption"
-        tone="secondary"
-        className="flex-1"
-        accessibilityLiveRegion="polite"
-        testID="quick-match-said"
-      >
-        {said}
-      </Text>
+    // Looks like the app's messages, but in its own place: one over the buttons would hold up the next answer.
+    <View
+      className={cn(
+        'mx-4 my-3 h-[72px] flex-row items-center gap-2.5 rounded-2xl',
+        kept && 'bg-notice ps-4 pe-2',
+      )}
+    >
+      <View className="flex-1" accessibilityLiveRegion="polite" testID="quick-match-said">
+        {kept ? (
+          <Text className="font-semibold text-on-notice" numberOfLines={1}>
+            {title}
+          </Text>
+        ) : null}
+        <Text variant="label" className={kept ? 'text-on-notice' : ''} numberOfLines={2}>
+          {said}
+        </Text>
+      </View>
       {answer === 'have' && card.wanted > 0 ? (
         <Button
           label={t('library.offer')}
@@ -290,12 +302,16 @@ function Feedback({
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={t('quickMatch.undo')}
         onPress={onUndo}
-        className="h-12 w-12 items-center justify-center active:opacity-80"
+        className={cn(
+          'min-h-12 items-center justify-center rounded-button px-3.5 active:opacity-80',
+          kept ? 'bg-header' : 'border-2 border-border',
+        )}
         testID="quick-match-undo"
       >
-        <Ionicons name="arrow-undo" size={24} color={colors['text-primary']} />
+        <Text variant="subheading" className="text-[20px]">
+          {t('quickMatch.undo')}
+        </Text>
       </Pressable>
     </View>
   );

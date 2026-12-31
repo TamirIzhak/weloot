@@ -14,6 +14,7 @@ export { ErrorState, type ErrorStateProps } from './ErrorState';
 export { GameIcon, mediumIcon, type GameIconName } from './GameIcon';
 export { Input, type InputProps } from './Input';
 export { KeyboardView } from './KeyboardView';
+export { PageTabs } from './PageTabs';
 export { Segments } from './Segments';
 export { SwipeBetween } from './SwipeBetween';
 export { Skeleton, type SkeletonProps } from './Skeleton';

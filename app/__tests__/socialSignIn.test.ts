@@ -165,6 +165,7 @@ describe('Facebook', () => {
       redirectUri: PAGE,
       responseType: 'token',
       scopes: ['public_profile', 'email'],
+      extraParams: { display: 'touch' },
     });
     expect(mockBrowser).toHaveBeenCalledWith(
       expect.stringMatching(/^https:\/\/www\.facebook\.com\//),

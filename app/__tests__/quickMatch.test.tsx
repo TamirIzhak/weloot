@@ -6,6 +6,7 @@ import { MAX_WANTLIST_ITEMS, type QuickMatchCard } from '@weloot/shared';
 import { ToastProvider } from '@/components';
 import { QuickMatchScreen } from '@/features/quickMatch/QuickMatchScreen';
 import { swiped } from '@/features/quickMatch/SwipeCard';
+import { useChestDrop } from '@/features/wantlist/chestDrop';
 
 const mockSetDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
@@ -154,6 +155,7 @@ describe('Quick Match', () => {
       platforms: ['ps5'],
       near: { lat: 32, lng: 34, radiusKm: 25 },
     });
+    useChestDrop.setState({ ready: true, drop: null });
     await press('want');
     expect(mockSetDoc).toHaveBeenLastCalledWith(
       'wantlist/me/items/1_ps5',
@@ -167,7 +169,11 @@ describe('Quick Match', () => {
       gameTitle: 'Game 2',
       createdAt: 'SERVER_TIME',
     });
-    expect(screen.getByTestId('quick-match-said')).toHaveTextContent(/Someone near you wants it/);
+    expect(screen.getByTestId('quick-match-said')).toHaveTextContent(
+      /Game 2.*Added to your library.*Someone near you wants it/,
+    );
+    // Both fell into the chest; one that's not for them doesn't.
+    expect(useChestDrop.getState().drop?.id).toBe(2);
     expect(screen.getByTestId('quick-match-offer')).toBeTruthy();
     await press('skip');
     expect(mockSetDoc).toHaveBeenLastCalledWith(
@@ -175,6 +181,7 @@ describe('Quick Match', () => {
       { hidden: { add: 3 } },
       { merge: true },
     );
+    expect(useChestDrop.getState().drop?.id).toBe(2);
     await waitFor(() => expect(screen.getByTestId('quick-match-end')).toBeTruthy());
     expect(mockCall).toHaveBeenLastCalledWith('quickMatchSwaps', {
       near: { lat: 32, lng: 34, radiusKm: 25 },
