@@ -38,11 +38,9 @@ export async function chooseCharacter(
 
 /** A photo from the camera or the gallery, cropped by the user to a circle; undefined when canceled, null without permission. */
 export async function pickProfilePhoto(source: PhotoSource): Promise<string | null | undefined> {
-  const permission =
-    source === 'camera'
-      ? await ImagePicker.requestCameraPermissionsAsync()
-      : await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) return null;
+  // The phone's own gallery screen hands over only what was picked, so it needs no permission.
+  if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted)
+    return null;
   const options: ImagePicker.ImagePickerOptions = {
     mediaTypes: ['images'],
     quality: 1,

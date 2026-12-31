@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 
-import { Badge, Button, ErrorState, Text } from '@/components';
+import { ActionSheet, Badge, Button, ErrorState, Text } from '@/components';
 import { colors } from '@/theme/tokens';
 
 import {
@@ -31,6 +31,8 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
   const [uploads, setUploads] = useState<Record<number, Upload>>({});
   const [removed, setRemoved] = useState<string[]>([]);
   const [error, setError] = useState<string | undefined>();
+  const [refused, setRefused] = useState(false);
+  const [choosing, setChoosing] = useState(false);
 
   // A removed photo goes at once; the listing (updated by a function) follows.
   const listed = listing.status === 'ready' ? listing.listing.photoPaths : [];
@@ -73,9 +75,11 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
 
   const add = async (source: PhotoSource) => {
     setError(undefined);
+    setRefused(false);
     const assets = await pickPhotos(source, remaining);
     if (!assets) {
       setError(t('listings.photos.permissionDenied'));
+      setRefused(true);
       return;
     }
     const taken = [...usedPaths];
@@ -101,6 +105,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
 
   const remove = async (slot: number, path: string) => {
     setError(undefined);
+    setRefused(false);
     discard(slot);
     setRemoved((r) => [...r, path]);
     try {
@@ -119,7 +124,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
         {stored.length > 0 ? <Badge tone="accent" label={t('listings.photos.badge')} /> : null}
       </View>
 
-      <View className="flex-row flex-wrap gap-3">
+      <View className="flex-row flex-wrap justify-between gap-y-3">
         {Array.from({ length: MAX_PHOTOS }, (_, slot) => {
           const path = photoPath(listingId, slot);
           const pending = pendingAt(slot);
@@ -127,7 +132,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
             return (
               <View
                 key={slot}
-                className="h-28 w-28 overflow-hidden rounded-card bg-surface"
+                className="aspect-square w-[31%] overflow-hidden rounded-card bg-surface"
                 testID={`photo-uploading-${slot}`}
               >
                 <Image
@@ -171,7 +176,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
             return (
               <View
                 key={slot}
-                className="h-28 w-28 overflow-hidden rounded-card bg-surface"
+                className="aspect-square w-[31%] overflow-hidden rounded-card bg-surface"
                 testID={`photo-${slot}`}
               >
                 <RemotePhoto path={path} />
@@ -189,12 +194,17 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
             );
           }
           return (
-            <View
+            <Pressable
               key={slot}
-              className="h-28 w-28 items-center justify-center rounded-card border border-dashed border-border"
+              accessibilityRole="button"
+              accessibilityLabel={t('listings.photos.add')}
+              disabled={remaining <= 0}
+              onPress={() => setChoosing(true)}
+              className="aspect-square w-[31%] items-center justify-center rounded-card border border-dashed border-border active:bg-surface"
+              testID={`photo-add-${slot}`}
             >
-              <Ionicons name="image-outline" size={24} color={colors['text-muted']} />
-            </View>
+              <Ionicons name="add" size={32} color={colors.primary} />
+            </Pressable>
           );
         })}
       </View>
@@ -211,6 +221,16 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
         <Text tone="secondary" accessibilityLiveRegion="polite" testID="photos-uploading">
           {t('listings.photos.uploading')}
         </Text>
+      ) : null}
+
+      {refused ? (
+        <Button
+          variant="secondary"
+          fullWidth
+          label={t('listings.identify.camera.openSettings')}
+          onPress={() => void Linking.openSettings()}
+          testID="photos-settings"
+        />
       ) : null}
 
       <View className="gap-3">
@@ -242,6 +262,30 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
           testID="photos-done"
         />
       </View>
+      <ActionSheet
+        sheet={
+          choosing
+            ? {
+                title: t('listings.photos.add'),
+                actions: [
+                  {
+                    label: t('listings.photos.camera'),
+                    icon: 'camera-outline',
+                    onPress: () => void add('camera'),
+                    testID: 'photo-add-camera',
+                  },
+                  {
+                    label: t('listings.photos.library'),
+                    icon: 'images-outline',
+                    onPress: () => void add('library'),
+                    testID: 'photo-add-library',
+                  },
+                ],
+              }
+            : null
+        }
+        onClose={() => setChoosing(false)}
+      />
     </View>
   );
 }
