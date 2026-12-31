@@ -125,9 +125,11 @@ describe('Matches', () => {
     expect(screen.getByText('Offer sent')).toBeTruthy();
   });
 
-  it('does not send an offer that was taken back', async () => {
+  it('does not send an offer that was taken back, and shows it again', async () => {
+    mockPerfect = [swap('a', 'Elden Ring')];
     await render(page());
     await tap('swap-offer');
+    expect(screen.getByText('games to answer')).toBeTruthy();
     await tap('toast-action');
     expect(screen.getByTestId('swap-a')).toBeTruthy();
     await wait(OFFER_WAITS_MS * 2);

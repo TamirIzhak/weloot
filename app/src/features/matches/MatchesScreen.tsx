@@ -84,6 +84,7 @@ export function MatchesScreen({ uid }: { uid: string }) {
         undo: () => {
           cancel();
           offer(key, false);
+          setPlaying(false);
         },
       });
     });
@@ -92,7 +93,11 @@ export function MatchesScreen({ uid }: { uid: string }) {
     skip(key, true);
     toast.show(t('matches.skipped'), 'success', {
       title: chosen.gameTitle,
-      undo: () => skip(key, false),
+      undo: () => {
+        skip(key, false);
+        // Back to it, also when it was the last one and the games came up.
+        setPlaying(false);
+      },
     });
   };
 
