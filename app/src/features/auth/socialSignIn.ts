@@ -109,6 +109,8 @@ async function facebookCredential() {
     redirectUri: `https://${shareDomain()}/auth/facebook.html`,
     responseType: ResponseType.Token,
     usePKCE: false,
+    // The page for phones: without it the buttons are too small to press (owner, 2026-12-31).
+    extraParams: { display: 'touch' },
   });
   const url = await request.makeAuthUrlAsync({
     authorizationEndpoint: 'https://www.facebook.com/v21.0/dialog/oauth',
