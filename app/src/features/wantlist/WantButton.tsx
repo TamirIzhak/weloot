@@ -35,6 +35,7 @@ export function WantButton({
   wanted,
   title,
   onPress,
+  ask = true,
   labelled = false,
   className,
   testID,
@@ -43,6 +44,8 @@ export function WantButton({
   /** The game, for the screen-reader label. */
   title: string;
   onPress: () => void;
+  /** Asks before taking off; not when the game stays on the list. */
+  ask?: boolean;
   /** Shows words under a larger sign, for the game page. */
   labelled?: boolean;
   className?: string;
@@ -67,11 +70,11 @@ export function WantButton({
         accessibilityLabel={t(wanted ? 'wantlist.remove' : 'wantlist.add', { title })}
         accessibilityState={{ selected: wanted }}
         onPress={() => {
-          if (wanted) {
+          if (wanted && ask) {
             setAsking(true);
             return;
           }
-          setTapped(true);
+          setTapped(!wanted);
           onPress();
         }}
         hitSlop={8}

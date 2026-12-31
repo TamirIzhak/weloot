@@ -13,6 +13,7 @@ import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
 const mockSetDoc = jest.fn();
 const mockGetDoc = jest.fn();
 const mockDeleteDoc = jest.fn();
+const mockUpdateDoc = jest.fn();
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
 const mockRequireAuth = jest.fn();
@@ -38,6 +39,7 @@ jest.mock('@react-native-firebase/firestore', () => ({
     return () => undefined;
   },
   setDoc: (...args: unknown[]) => mockSetDoc(...args),
+  updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
 }));
 jest.mock('@react-native-firebase/auth', () => ({
@@ -109,6 +111,7 @@ beforeEach(() => {
     data: () => (path === 'games/119133' ? { coverImageId: 'co4jni' } : {}),
   }));
   mockDeleteDoc.mockResolvedValue(undefined);
+  mockUpdateDoc.mockResolvedValue(undefined);
 });
 
 describe('useWantToggle', () => {
@@ -183,6 +186,63 @@ describe('useWantToggle', () => {
       pending?.();
     });
     expect(mockSetDoc).toHaveBeenCalledWith('wantlist/new_user/items/1942_any', expect.anything());
+  });
+
+  describe('one offer at a time (#260)', () => {
+    const offer = (id: string, more: object = {}) => ({
+      id,
+      igdbGameId: 119133,
+      platform: 'ps5' as const,
+      gameTitle: 'Elden Ring',
+      ...more,
+    });
+    const marked = (...listingIds: string[]) => {
+      mockDocs = [{ ...ELDEN, data: { ...ELDEN.data, listingIds } }];
+    };
+    const hook = async () =>
+      (await renderHook(() => useWantToggle(), { wrapper: Providers })).result;
+
+    it('marks only the offer that was tapped', async () => {
+      marked('dan');
+      const result = await hook();
+      expect(result.current.isMarked(offer('dan'))).toBe(true);
+      expect(result.current.isMarked(offer('noa'))).toBe(false);
+      // A card for several copies stands for the game.
+      expect(result.current.isMarked(offer('noa', { copies: 3 }))).toBe(true);
+    });
+
+    it('puts the game on Wanted with the first, and adds the next to it', async () => {
+      mockDocs = [];
+      const first = await hook();
+      await act(async () => first.current.toggleOffer(offer('dan')));
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        'wantlist/me/items/119133_ps5',
+        expect.objectContaining({ listingIds: ['dan'] }),
+      );
+      marked('dan');
+      const next = await hook();
+      await act(async () => next.current.toggleOffer(offer('noa')));
+      expect(mockUpdateDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5', {
+        listingIds: ['dan', 'noa'],
+      });
+      expect(mockDeleteDoc).not.toHaveBeenCalled();
+    });
+
+    it('takes one mark off, and the game with the last', async () => {
+      marked('dan', 'noa');
+      const two = await hook();
+      expect(two.current.isLastMark(offer('dan'))).toBe(false);
+      await act(async () => two.current.toggleOffer(offer('dan')));
+      expect(mockUpdateDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5', {
+        listingIds: ['noa'],
+      });
+      expect(mockDeleteDoc).not.toHaveBeenCalled();
+      marked('noa');
+      const one = await hook();
+      expect(one.current.isLastMark(offer('noa'))).toBe(true);
+      await act(async () => one.current.toggleOffer(offer('noa')));
+      expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
+    });
   });
 
   it('refuses to grow past the limit', async () => {

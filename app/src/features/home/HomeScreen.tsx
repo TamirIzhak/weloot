@@ -27,8 +27,8 @@ import { useMyConversations } from '@/features/offers/offersApi';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
+import { useWantButton } from '@/features/wantlist/useWantButton';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
-import { WantButton } from '@/features/wantlist/WantButton';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
@@ -53,6 +53,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   const router = useRouter();
   const viewer = useViewer();
   const want = useWantToggle();
+  const wantButton = useWantButton();
   const stage = useContext(NameStageContext);
   const { uid } = viewer;
   const hasArea = useBrowsingLocation((s) => s.location !== null);
@@ -123,21 +124,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     onPressItem: open,
     onMove: () => stage?.hush(),
     onStill: () => stage?.settled(),
-    renderWantButton: (item: ListingTileData) => (
-      <WantButton
-        wanted={want.isWanted(item.igdbGameId, item.platform)}
-        title={item.gameTitle}
-        onPress={() =>
-          want.toggle({
-            igdbGameId: item.igdbGameId,
-            platform: item.platform,
-            gameTitle: item.gameTitle,
-            coverImageId: item.coverImageId,
-          })
-        }
-        testID={`want-${item.id}`}
-      />
-    ),
+    renderWantButton: wantButton,
   };
   const matchesLeft = (wanted ?? []).some(fits) ? 'wanted' : perfect?.some(fits) ? 'perfect' : null;
   const nothing = around !== null && around.latest.length === 0 && around.bargains.length === 0;

@@ -123,6 +123,13 @@ describe('matching', () => {
     expect(await match('carol', 'bob')).toBeUndefined();
   });
 
+  it('recomputes nothing when only an offer is marked (#260)', async () => {
+    await putListing('b1', listingData('bob', ELDEN));
+    const want = { igdbGameId: ELDEN, platform: 'ps5', gameTitle: 'Game', createdAt: now };
+    expect(await matchOnWantWrite(db, 'alice', undefined, want)).toBe(1);
+    expect(await matchOnWantWrite(db, 'alice', want, { ...want, listingIds: ['b1'] })).toBe(0);
+  });
+
   it('respects the console on the want list', async () => {
     await putWant('alice', ELDEN, 'ps4');
     await putListing('b1', listingData('bob', ELDEN));

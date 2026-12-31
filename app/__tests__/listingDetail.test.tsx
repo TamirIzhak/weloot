@@ -35,10 +35,14 @@ jest.mock('@/features/search/useViewer', () => ({
 }));
 const mockToggleWant = jest.fn();
 let mockWanted = new Set<string>();
+let mockMarked = new Set<string>();
 jest.mock('@/features/wantlist/useWantToggle', () => ({
   useWantToggle: () => ({
     isWanted: (id: number, platform?: string) => mockWanted.has(`${id}_${platform ?? 'any'}`),
     toggle: (...args: unknown[]) => mockToggleWant(...args),
+    isMarked: (o: { id: string }) => mockMarked.has(o.id),
+    isLastMark: () => true,
+    toggleOffer: (...args: unknown[]) => mockToggleWant(...args),
   }),
 }));
 let mockConversation: string = 'none';
@@ -134,6 +138,7 @@ const renderScreen = (ui: ReactElement) =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockWanted = new Set();
+  mockMarked = new Set();
   mockTheyWant = null;
   mockConversation = 'none';
   mockAuthState = { status: 'signedOut' };
@@ -290,14 +295,18 @@ describe('ListingDetailScreen', () => {
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.getByText('Want it')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('listing-want'));
-    expect(mockToggleWant).toHaveBeenCalledWith({
-      igdbGameId: 119133,
-      platform: 'ps5',
-      gameTitle: 'Elden Ring',
-      coverImageId: 'co4jni',
-    });
+    expect(mockToggleWant).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'l1', igdbGameId: 119133, platform: 'ps5' }),
+    );
+    // Another copy of the game was marked: this one says so in words, unmarked (#260).
     mockWanted = new Set(['119133_ps5']);
+    const other = await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.getAllByText('Want it').length).toBeGreaterThan(0);
+    expect(screen.getByTestId('listing-game-wanted')).toBeTruthy();
+    await other.unmount();
+    mockMarked = new Set(['l1']);
     await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.queryByTestId('listing-game-wanted')).toBeNull();
     expect(screen.getByText('Wanted')).toBeTruthy();
   });
 

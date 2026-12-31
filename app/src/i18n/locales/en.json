@@ -833,7 +833,9 @@
       "none": "None right now. We’ll tell you when there is."
     },
     "which": "Which game are you looking for?",
-    "already": "Already in Wanted: {{title}}"
+    "already": "Already in Wanted: {{title}}",
+    "marked": "Marked: {{title}}",
+    "gameWanted": "This game is already in your Wanted list."
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",

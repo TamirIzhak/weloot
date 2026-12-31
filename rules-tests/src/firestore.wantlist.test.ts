@@ -114,4 +114,17 @@ describe('wantlist', () => {
     });
     await assertFails(updateDoc(item(db, 'alice', '119133_ps4'), { gameTitle: 'Elden Ring' }));
   });
+
+  it('lets the owner mark offers of a wanted game, and change nothing else with them (#260)', async () => {
+    const db = as('alice');
+    const mine = item(db, 'alice', '119133_ps5');
+    await assertSucceeds(setDoc(mine, want({ listingIds: ['l1'] })));
+    await assertSucceeds(updateDoc(mine, { listingIds: ['l1', 'l2'] }));
+    await assertFails(updateDoc(item(as('bob'), 'alice', '119133_ps5'), { listingIds: [] }));
+    await assertFails(updateDoc(mine, { listingIds: ['l1'], gameTitle: 'Free money' }));
+    await assertFails(updateDoc(mine, { listingIds: 'l1' }));
+    await assertFails(
+      updateDoc(mine, { listingIds: Array.from({ length: 21 }, (_, i) => `l${i}`) }),
+    );
+  });
 });

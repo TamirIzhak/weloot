@@ -55,7 +55,13 @@ jest.mock('@/features/profile/usePublicProfile', () => ({
     uid ? { status: 'ready', profile: { username: uid } } : { status: 'loading' },
 }));
 jest.mock('@/features/wantlist/useWantToggle', () => ({
-  useWantToggle: () => ({ isWanted: () => false, wishFor: () => undefined, toggle: jest.fn() }),
+  useWantToggle: () => ({
+    isWanted: () => false,
+    wishFor: () => undefined,
+    isMarked: () => false,
+    isLastMark: () => true,
+    toggleOffer: jest.fn(),
+  }),
 }));
 jest.mock('@/features/search/algolia', () => ({
   isSearchConfigured: () => true,

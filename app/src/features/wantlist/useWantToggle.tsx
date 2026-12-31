@@ -11,7 +11,16 @@ import { useStill } from '@/features/home/still';
 import { registerForPush } from '@/features/notifications/push';
 
 import { StashDrop } from './StashDrop';
-import { addWant, removeWant, useWantlist, type NewWant } from './wantlistApi';
+import { addWant, removeWant, setMarks, useWantlist, type NewWant } from './wantlistApi';
+
+/** A listing as its card or page has it. */
+export type Offer = NewWant & {
+  id: string;
+  platform: PlatformKey;
+  coverImageId?: string | undefined;
+  /** More than one: the card stands for the game, not for one offer (Home). */
+  copies?: number;
+};
 
 /**
  * Want list hearts for a screen (search results, game page): one listener for the whole screen. Guests get the
@@ -41,7 +50,44 @@ export function useWantToggle() {
   const isWanted = (igdbGameId: number, platform?: PlatformKey) =>
     wishFor(igdbGameId, platform) !== undefined;
 
-  const toggle = (want: NewWant & { coverImageId?: string | undefined }) => {
+  const marksOf = (offer: Offer) => wishFor(offer.igdbGameId, offer.platform)?.listingIds ?? [];
+  /** This very offer was tapped, not another copy of its game (#260). */
+  const isMarked = (offer: Offer) =>
+    (offer.copies ?? 1) > 1
+      ? isWanted(offer.igdbGameId, offer.platform)
+      : marksOf(offer).includes(offer.id);
+  /** Taking this mark off takes the game off Wanted: no other offer of it is marked. */
+  const isLastMark = (offer: Offer) => (offer.copies ?? 1) > 1 || marksOf(offer).length < 2;
+
+  /** Marks an offer, with its game on Wanted; or takes the mark off, and the game with the last one. */
+  const toggleOffer = (offer: Offer) => {
+    const wish = wishFor(offer.igdbGameId, offer.platform);
+    if (!uid || !wish || (isMarked(offer) && isLastMark(offer))) {
+      toggle(offer, (offer.copies ?? 1) > 1 ? undefined : offer.id);
+      return;
+    }
+    const marks = marksOf(offer);
+    const marked = marks.includes(offer.id);
+    useStill.getState().hold();
+    setMarks(
+      uid,
+      wish.id,
+      marked ? marks.filter((id) => id !== offer.id) : [...marks, offer.id],
+    ).then(
+      () => {
+        if (marked) return;
+        toast.show(
+          t('wantlist.marked', { title: offer.gameTitle }),
+          'success',
+          undefined,
+          calm ? undefined : <StashDrop coverImageId={offer.coverImageId} />,
+        );
+      },
+      () => toast.show(t('wantlist.errors.saveFailed'), 'error'),
+    );
+  };
+
+  const toggle = (want: NewWant & { coverImageId?: string | undefined }, listingId?: string) => {
     requireAuth('wantlist', () => {
       // Runs right after sign-in too, when this render still has the guest state: ask Auth for the user.
       const signedIn = getAuth().currentUser?.uid;
@@ -58,7 +104,7 @@ export function useWantToggle() {
         toast.show(t('wantlist.errors.full', { max: MAX_WANTLIST_ITEMS }), 'error');
         return;
       }
-      addWant(signedIn, want).then(
+      addWant(signedIn, want, listingId).then(
         () => {
           toast.show(
             t('wantlist.added', { title: want.gameTitle, total: count + 1 }),
@@ -74,5 +120,5 @@ export function useWantToggle() {
     });
   };
 
-  return { isWanted, wishFor, toggle };
+  return { isWanted, wishFor, toggle, isMarked, isLastMark, toggleOffer };
 }

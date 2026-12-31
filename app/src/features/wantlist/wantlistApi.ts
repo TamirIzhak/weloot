@@ -9,10 +9,17 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
 } from '@react-native-firebase/firestore';
 import { useEffect, useState } from 'react';
 
-import { wantKey, wantlistItemSchema, type PlatformKey, type WantlistItem } from '@weloot/shared';
+import {
+  MAX_MARKED_OFFERS,
+  wantKey,
+  wantlistItemSchema,
+  type PlatformKey,
+  type WantlistItem,
+} from '@weloot/shared';
 
 // `wantlist/{uid}/items/{wantKey}` (PRD W3): owner only. Security Rules check each item is a real catalog game, on
 // one of its consoles (or any), with its catalog title.
@@ -49,11 +56,13 @@ export function useWantlist(uid: string | undefined): WantlistState {
 
 export type NewWant = { igdbGameId: number; platform?: PlatformKey; gameTitle: string };
 
-export async function addWant(uid: string, want: NewWant): Promise<void> {
+/** `listingId`: the offer that was tapped, when it was one. */
+export async function addWant(uid: string, want: NewWant, listingId?: string): Promise<void> {
   await setDoc(doc(items(uid), wantKey(want.igdbGameId, want.platform)), {
     igdbGameId: want.igdbGameId,
     ...(want.platform ? { platform: want.platform } : {}),
     gameTitle: want.gameTitle,
+    ...(listingId ? { listingIds: [listingId] } : {}),
     createdAt: serverTimestamp(),
   });
   try {
@@ -64,6 +73,11 @@ export async function addWant(uid: string, want: NewWant): Promise<void> {
   } catch {
     // Analytics never blocks the change.
   }
+}
+
+/** Which offers of a wanted game are marked. */
+export function setMarks(uid: string, id: string, listingIds: readonly string[]): Promise<void> {
+  return updateDoc(doc(items(uid), id), { listingIds: listingIds.slice(-MAX_MARKED_OFFERS) });
 }
 
 export function removeWant(uid: string, id: string): Promise<void> {
