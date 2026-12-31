@@ -56,7 +56,7 @@ step "3/9 Turning on the Google services WeLoot uses"
 gcloud services enable cloudfunctions.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com \
   run.googleapis.com eventarc.googleapis.com pubsub.googleapis.com cloudscheduler.googleapis.com \
   secretmanager.googleapis.com cloudbilling.googleapis.com firebasestorage.googleapis.com \
-  firebaserules.googleapis.com firestore.googleapis.com
+  firebaserules.googleapis.com firestore.googleapis.com iamcredentials.googleapis.com
 
 step "4/9 Automatic shutoff at about \$5 a month"
 if ! bash "$(dirname "${BASH_SOURCE[0]}")/billing-shutoff/setup.sh"; then
@@ -127,6 +127,10 @@ for role in firebase.admin cloudfunctions.admin run.admin cloudscheduler.admin s
 done
 number=$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')
 grant "$number-compute@developer.gserviceaccount.com" cloudbuild.builds.builder
+# Discord sign-in signs its own tokens. Only for this account on itself, not for the whole project.
+gcloud iam service-accounts add-iam-policy-binding "$number-compute@developer.gserviceaccount.com" \
+  --member "serviceAccount:$number-compute@developer.gserviceaccount.com" \
+  --role roles/iam.serviceAccountTokenCreator --condition=None --quiet >/dev/null
 # Photo rules read the listing (its owner, whether it's open) from Firestore. Without this every photo is refused, and
 # a deploy from GitHub skips it without a word.
 grant "service-$number@gcp-sa-firebasestorage.iam.gserviceaccount.com" firebaserules.firestoreServiceAgent

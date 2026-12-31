@@ -22,7 +22,8 @@ All steps are for the **dev** Firebase project (`development-1c64a`) unless note
 1. [discord.com/developers/applications](https://discord.com/developers/applications) → **New Application** → "WeLoot".
 2. **OAuth2** → **Redirects** → add `weloot://auth/discord` → Save. Copy the **Client ID** (public) and **Client Secret** (secret; "Reset Secret" if hidden).
 3. Set the secret for deployed functions: `npx firebase functions:secrets:set DISCORD_CLIENT_SECRET -P dev`
-4. For the emulator: add `DISCORD_CLIENT_SECRET=<secret>` to `functions/.secret.local` (git-ignored).
+4. The functions' own account needs **Service Account Token Creator** on itself, to sign people in (`scripts/cloud-setup.sh` does it). Without it sign-in fails after Discord said yes.
+5. For the emulator: add `DISCORD_CLIENT_SECRET=<secret>` to `functions/.secret.local` (git-ignored).
 5. Tell Claude the **Client ID** (public).
 
 ## Catalog and search (#12, #13)
