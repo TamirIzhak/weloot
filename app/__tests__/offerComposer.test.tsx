@@ -260,6 +260,18 @@ describe('OfferComposer', () => {
     expect(screen.getByText('One of these games isn’t available anymore.')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
   });
+
+  it('says that the daily limit of new chats is reached', async () => {
+    const { OfferError } = jest.requireMock('@/features/offers/offersApi') as {
+      OfferError: new (reason: string) => Error;
+    };
+    mockStart.mockRejectedValue(new OfferError('rateLimited'));
+    await renderComposer(<OfferComposer me="me" listingId="theirs1" />);
+    await fireEvent.press(screen.getByTestId('give-mine1'));
+    await fireEvent.press(screen.getByTestId('offer-send'));
+    expect(screen.getByText(/today’s limit for new chats/)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
 });
 
 describe('QuestionComposer', () => {

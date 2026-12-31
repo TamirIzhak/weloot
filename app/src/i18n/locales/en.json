@@ -861,6 +861,7 @@
       "dealExists": "You already have a deal here. Finish or cancel it first.",
       "blocked": "You can’t message this person.",
       "ownListing": "This is your own listing.",
+      "newChatsLimit": "You’ve reached today’s limit for new chats. Try again tomorrow; chats you already have still work.",
       "rateLimited": "You’re doing that a lot. Take a short break and try again."
     }
   },
