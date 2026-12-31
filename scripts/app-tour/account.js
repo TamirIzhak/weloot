@@ -136,6 +136,13 @@ module.exports = async function account() {
     }
     await find('quick-match-end', 40);
   });
+  await step('back out of Quick Match', async () => {
+    // Leaving it once crashed the app; starting the app again, as the next step does, hid that.
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
+    await sleep(1500);
+    if (await isOpen('app-error-boundary', 2)) throw new Error('the error screen');
+    await find('tab-bar');
+  });
   await step('my library', async () => {
     await launch();
     await tap('tab-profile');
