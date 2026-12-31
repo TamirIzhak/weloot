@@ -171,7 +171,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockFocused = true;
   useStill.setState({ atHome: true, still: false });
-  useNews.setState({ ready: true, noticed: {}, home: false, fresh: [], quickMatch: true });
+  useNews.setState({ ready: true, noticed: {}, home: false, fresh: [] });
   mockViewer = { uid: undefined, excludedUserIds: [], radiusKm: 25, pending: false };
   mockMatches = [];
   mockNewForYou = [];
@@ -319,15 +319,6 @@ describe('Home feed', () => {
       await settle();
       expect(mockUpdateDoc).toHaveBeenCalled();
       expect(screen.getByTestId('new-w1')).toBeTruthy();
-    });
-
-    it('points at Quick Match until it was opened', async () => {
-      useNews.setState({ quickMatch: false });
-      await renderHome();
-      await settle();
-      expect(screen.getByTestId('new-quick-match')).toBeTruthy();
-      await act(async () => useNews.getState().noticeQuickMatch());
-      expect(screen.queryByTestId('new-quick-match')).toBeNull();
     });
   });
 
@@ -555,9 +546,6 @@ describe('Home feed', () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
     const first = await renderHome();
     await settle();
-    await fireEvent.press(screen.getByTestId('close-quickMatch'));
-    expect(screen.queryByTestId('home-quick-match')).toBeNull();
-    expect(mockPush).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('close-add'));
     expect(screen.queryByTestId('home-next-step')).toBeNull();
     await first.unmount();
@@ -567,13 +555,13 @@ describe('Home feed', () => {
     await renderHome();
     await settle();
     expect(screen.getByTestId('home-next-step')).toBeTruthy();
-    expect(screen.queryByTestId('home-quick-match')).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
     expect(useSuggestions.getState().close('want')).toBeUndefined();
 
     const { merge } = useSuggestions.persist.getOptions();
-    const closed = { add: Date.now() - CLOSED_MS - 1, quickMatch: Date.now() - 1000 };
+    const closed = { add: Date.now() - CLOSED_MS - 1, want: Date.now() - 1000 };
     const read = merge?.({ closed }, useSuggestions.getState());
-    expect(Object.keys(read?.closed ?? {})).toEqual(['quickMatch']);
+    expect(Object.keys(read?.closed ?? {})).toEqual(['want']);
   });
 
   it('says what waits for the user, only when something does', async () => {

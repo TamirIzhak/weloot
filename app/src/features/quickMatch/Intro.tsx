@@ -5,11 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PLATFORM_KEYS, PLATFORMS, type PlatformKey } from '@weloot/shared';
 
-import { Button, Chip, cn, mediumIcon, Text } from '@/components';
+import { Button, Chip, mediumIcon, Text } from '@/components';
 
-const ANSWERS = ['want', 'have', 'skip'] as const;
-
-/** What Quick Match is for, what each answer does, which consoles to ask about, and how the games are chosen. */
+/** Which consoles Quick Match asks about. Nothing to explain: the games and their buttons speak for themselves. */
 export function Intro({
   chosen,
   onStart,
@@ -24,41 +22,8 @@ export function Intro({
   return (
     <View className="flex-1" testID="quick-match-intro">
       <ScrollView className="flex-1" contentContainerClassName="gap-5 px-5 pb-5 pt-2">
-        <View className="gap-1.5">
-          <Text variant="title" tone="accent">
-            {t('quickMatch.intro.title')}
-          </Text>
-          <Text tone="secondary">{t('quickMatch.intro.body')}</Text>
-        </View>
-        <View className="gap-2.5">
-          {ANSWERS.map((answer) => (
-            <View key={answer} className="flex-row items-center gap-3.5">
-              <View
-                className={cn(
-                  'w-[108px] items-center rounded-button border-[3px] px-1 py-2',
-                  answer === 'want' ? 'border-primary bg-primary' : 'border-border bg-surface',
-                )}
-              >
-                <Text
-                  variant="subheading"
-                  className={answer === 'want' ? 'text-on-primary' : 'text-text-primary'}
-                >
-                  {t(`quickMatch.${answer}`)}
-                </Text>
-              </View>
-              <Text variant="caption" tone="secondary" className="flex-1">
-                {t(`quickMatch.intro.${answer}`)}
-              </Text>
-            </View>
-          ))}
-        </View>
         <View className="gap-2">
-          <View>
-            <Text variant="subheading">{t('quickMatch.intro.which')}</Text>
-            <Text variant="caption" tone="secondary">
-              {t('quickMatch.intro.once')}
-            </Text>
-          </View>
+          <Text variant="heading">{t('quickMatch.intro.which')}</Text>
           <View className="flex-row flex-wrap gap-2">
             {PLATFORM_KEYS.map((key) => (
               <Chip
@@ -75,12 +40,6 @@ export function Intro({
               />
             ))}
           </View>
-        </View>
-        <View className="gap-1 border-t-2 border-surface-raised pt-3.5">
-          <Text variant="subheading">{t('quickMatch.intro.how')}</Text>
-          <Text variant="caption" tone="secondary">
-            {t('quickMatch.intro.howBody')}
-          </Text>
         </View>
       </ScrollView>
       <View className="px-5 pt-3" style={{ paddingBottom: insets.bottom + 16 }}>

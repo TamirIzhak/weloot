@@ -11,6 +11,8 @@ import Animated, {
 
 import { cn, Text, WantedIcon } from '@/components';
 
+import { tappedAt } from './chestDrop';
+
 const STAMP_MS = 260;
 
 /** The poster is stamped: it lands a little larger, and settles. */
@@ -29,7 +31,7 @@ function Stamped({ onDone, children }: { onDone: () => void; children: ReactNode
   );
 }
 
-/** Puts a game on the Wanted list (PRD W3) or takes it off (the message can put it back): an outlined poster, or a filled one. It's stamped as the game goes in; the chest opens on the message (StashDrop). */
+/** Puts a game on the Wanted list (PRD W3) or takes it off (the message can put it back): an outlined poster, or a filled one. It's stamped as the game goes in; it then falls into the chest (BarChest, or StashDrop where there's no bar). */
 export function WantButton({
   wanted,
   title,
@@ -63,8 +65,10 @@ export function WantButton({
       accessibilityRole="button"
       accessibilityLabel={t(wanted ? 'wantlist.remove' : 'wantlist.add', { title })}
       accessibilityState={{ selected: wanted }}
-      onPress={() => {
+      onPress={(event) => {
         setTapped(!wanted);
+        const { pageX: x, pageY: y } = event.nativeEvent;
+        tappedAt(wanted ? null : { x, y });
         onPress();
       }}
       hitSlop={8}

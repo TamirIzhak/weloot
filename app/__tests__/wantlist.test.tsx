@@ -16,6 +16,7 @@ const mockDeleteDoc = jest.fn();
 const mockUpdateDoc = jest.fn();
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
+const mockDismissTo = jest.fn();
 const mockRequireAuth = jest.fn();
 const mockRegisterForPush = jest.fn();
 const mockSearch = jest.fn();
@@ -63,7 +64,9 @@ jest.mock('@/features/search/useListingSearch', () => ({
   SORTED_RESULTS: 1000,
   useListingSearch: (params: unknown) => mockSearch(params),
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, dismissTo: mockDismissTo }),
+}));
 
 const at = (ms: number) => ({ toMillis: () => ms });
 const ELDEN = {
@@ -364,6 +367,6 @@ describe('WantlistScreen', () => {
     mockDocs = [];
     await renderScreen(<WantlistScreen uid="me" />);
     await fireEvent.press(screen.getByText('Quick Match'));
-    expect(mockPush).toHaveBeenCalledWith('/quick-match');
+    expect(mockDismissTo).toHaveBeenCalledWith('/matches');
   });
 });

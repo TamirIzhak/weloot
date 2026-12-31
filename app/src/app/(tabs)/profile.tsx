@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -11,6 +11,7 @@ import { Button, Card, Dot, Text } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { useNews } from '@/features/news/news';
+import { useRatingNews } from '@/features/news/useRatingNews';
 import { Avatar } from '@/features/profile/Avatar';
 import { SettingsRow, SettingsSection } from '@/features/profile/SettingsRow';
 import { currentLanguage, formatNumber } from '@/i18n';
@@ -19,7 +20,7 @@ import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
 import { colors } from '@/theme/tokens';
 
 /**
- * Profile tab (PRD §9-B5). Signed-in users see their trust signals and their games (listings, want list, alerts) and
+ * The profile (PRD §9-B5), from the picture on Home; the tab bar stays, with nothing chosen in it. Signed-in users see their trust signals and their games (listings, want list, alerts) and
  * reach Settings. Guests get a "Join WeLoot" card; users who left profile setup unfinished get a card to finish it.
  * Both can still open Settings (language, support, legal).
  */
@@ -27,6 +28,7 @@ export default function ProfileTab() {
   const { t } = useTranslation();
   const router = useRouter();
   const auth = useAuth();
+  useRatingNews(useIsFocused());
   const requireAuth = useRequireAuth();
   const settingsButton = (
     <Button

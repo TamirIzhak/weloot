@@ -14,7 +14,7 @@ import { Round } from './Round';
 
 /**
  * Quick Match (#181): games to say "want it", "have it" or "not for me" about, for swaps with people nearby. The first
- * time, and from the info button (`explaining`), it says what it's for and asks which consoles to show.
+ * time, and from the button for it (`explaining`), it asks which consoles to show.
  */
 export function QuickMatchScreen({
   uid,

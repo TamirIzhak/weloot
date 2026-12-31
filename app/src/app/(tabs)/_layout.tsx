@@ -18,6 +18,7 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" />
         <Tabs.Screen name="search" />
+        <Tabs.Screen name="matches" />
         <Tabs.Screen name="inbox" />
         <Tabs.Screen name="profile" />
       </Tabs>

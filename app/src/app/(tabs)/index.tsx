@@ -13,12 +13,11 @@ import { FirebaseStatus } from '@/features/dev/FirebaseStatus';
 import { SampleFeed } from '@/features/dev/SampleFeed';
 import { HomeScreen, type HomeHandle } from '@/features/home/HomeScreen';
 import { NameStage } from '@/features/home/nameStage';
+import { ProfileButton } from '@/features/home/ProfileButton';
 import { NameStageContext } from '@/features/home/ScrollingName';
-import { StashButton } from '@/features/home/StashButton';
 import { LocationChip } from '@/features/location/LocationChip';
 import { PullArea } from '@/features/refresh/PullArea';
 import { usePull } from '@/features/refresh/usePull';
-import { useViewer } from '@/features/search/useViewer';
 import { initFirebase } from '@/lib/firebase';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 
@@ -29,13 +28,12 @@ const nameArea = () => {
 };
 
 /**
- * Home tab: one row with the name, the area and the stash, a search box that stays while scrolling, then the feed
+ * Home tab: one row with the name, the area and the profile, a search box that stays while scrolling, then the feed
  * (#22), plus development tools in dev builds.
  */
 export default function Home() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { uid } = useViewer();
   const home = useRef<HomeHandle>(null);
   const { list, ...pull } = usePull({
     load: async () => home.current?.load(),
@@ -76,7 +74,7 @@ export default function Home() {
                 <View className="flex-1">
                   <LocationChip />
                 </View>
-                {uid ? <StashButton /> : null}
+                <ProfileButton />
               </View>
               <View className="bg-bg px-4 pb-3 pt-2">
                 <Pressable

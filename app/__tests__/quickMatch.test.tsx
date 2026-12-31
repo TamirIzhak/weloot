@@ -123,7 +123,7 @@ describe('swiped', () => {
 });
 
 describe('Quick Match', () => {
-  it('explains itself first and starts only with a console', async () => {
+  it('asks for the consoles first and starts only with a console', async () => {
     mockState = undefined;
     const onExplained = await open([card(1)]);
     expect(screen.getByTestId('quick-match-intro')).toBeTruthy();

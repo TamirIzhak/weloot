@@ -118,7 +118,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
           }}
           secondaryAction={{
             label: t('quickMatch.title'),
-            onPress: () => router.push('/quick-match'),
+            onPress: () => router.dismissTo('/matches'),
           }}
           testID="library-empty"
         />
