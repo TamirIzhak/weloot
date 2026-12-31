@@ -46,12 +46,14 @@ function badge(filled) {
     const angle = (turn * Math.PI) / 5 - Math.PI / 2;
     return [12 + far * Math.cos(angle), 12.6 + far * Math.sin(angle)].map((v) => v.toFixed(2));
   };
-  const line = Array.from({ length: 10 }, (_, i) => at(i, i % 2 ? 4.8 : 9.4).join(' ')).join('L');
+  const line = Array.from({ length: 10 }, (_, i) => at(i, i % 2 ? 5.4 : 9.4).join(' ')).join('L');
   const tips = [0, 2, 4, 6, 8].map((i) => at(i, 9.5));
   const balls = tips.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8"/>`).join('');
-  const ring = '<circle cx="12" cy="12.6" r="3.2" fill="none" stroke="#000" stroke-width="1.3"/>';
+  // W for WeLoot, and for Wanted: the same as on the chest.
+  const letter =
+    '<path d="M8.5 10.2L10.1 15.6L12 11.7L13.9 15.6L15.5 10.2" fill="none" stroke="#000" stroke-width="1.5"/>';
   return filled
-    ? `<mask id="ring"><rect width="24" height="24" fill="#fff"/>${ring}</mask><g mask="url(#ring)" fill="#fff"><path d="M${line}Z" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>${balls}</g>`
+    ? `<mask id="letter"><rect width="24" height="24" fill="#fff"/>${letter}</mask><g mask="url(#letter)" fill="#fff"><path d="M${line}Z" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>${balls}</g>`
     : `<path d="M${line}Z" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><g fill="#fff">${balls}</g>`;
 }
 const SHARP_LINE = 'stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"';
