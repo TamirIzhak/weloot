@@ -15,6 +15,7 @@ import {
   ErrorState,
   Text,
   useSave,
+  IconButton,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { isLive, MyListing } from '@/features/listings/MyListing';
@@ -158,8 +159,8 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
               />
             </View>
             <View className="flex-row gap-2">
-              <Button
-                variant="secondary"
+              <IconButton
+                sign="remove"
                 label={t('library.remove')}
                 onPress={() => owned.remove(game)}
                 testID={`owned-remove-${game.id}`}

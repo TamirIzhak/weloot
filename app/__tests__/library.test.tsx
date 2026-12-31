@@ -107,8 +107,20 @@ describe('a listed game', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });
     expect(screen.queryByTestId('listing-actions')).toBeNull();
     await fireEvent.press(screen.getByTestId('manage-l1'));
-    for (const id of ['photos', 'swapped', 'sold', 'remove'])
+    for (const id of ['share', 'swapped', 'sold', 'remove'])
       expect(screen.getByTestId(`action-${id}`)).toBeTruthy();
+  });
+
+  it('is corrected from its card, unless it is promised to someone', async () => {
+    await show();
+    await fireEvent.press(screen.getByTestId('edit-l1'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/listings/[id]/edit',
+      params: { id: 'l1' },
+    });
+    mockState = { status: 'ready', listings: [listing({ status: 'reserved' })] };
+    await screen.rerender(wrap(<LibraryScreen uid="u1" />));
+    expect(screen.queryByTestId('edit-l1')).toBeNull();
   });
 
   it('opens the listing the user came to manage', async () => {

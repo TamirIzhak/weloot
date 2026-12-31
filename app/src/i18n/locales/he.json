@@ -655,8 +655,6 @@
       "aboutMore": "לקרוא עוד",
       "aboutLess": "פחות",
       "trustLine": "עסקאות שהושלמו: {{trades}} · ב־WeLoot מאז {{since}}",
-      "yours": "זו המודעה שלך.",
-      "manage": "ניהול המודעה",
       "report": "דיווח על המודעה",
       "coverLabel": "עטיפה של {{title}}",
       "photoLabel": "תמונה {{n}} מתוך {{total}}",
@@ -1133,7 +1131,6 @@
     "listed": "מפורסם: {{terms}}",
     "either": "{{a}} או {{b}}",
     "toListing": "למודעה",
-    "manage": "ניהול",
     "closed": "מודעות שנסגרו ({{n}})",
     "got": "השגתם את {{title}}!",
     "gotBody": "הוא נכנס לספרייה. להוריד אותו מהמבוקשים?",
@@ -1148,7 +1145,8 @@
     "stillWanted": "המשחק גם במבוקשים שלך. להסיר אותו משם?",
     "stillWantedYes": "כן, להסיר",
     "stillWantedNo": "להשאיר",
-    "stillWantedMistake": "לחצתי בטעות, לא להוסיף"
+    "stillWantedMistake": "לחצתי בטעות, לא להוסיף",
+    "more": "עוד אפשרויות"
   },
   "stash": {
     "title": "הסטאש",

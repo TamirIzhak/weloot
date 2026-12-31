@@ -168,7 +168,16 @@ export function ListingForm({ uid, editing }: { uid: string; editing?: Listing }
         </View>
       </Card>
 
-      {editing ? null : (
+      {editing ? (
+        <Button
+          variant="secondary"
+          label={t('listings.mine.photos')}
+          onPress={() =>
+            router.push({ pathname: '/listings/[id]/photos', params: { id: editing.id } })
+          }
+          testID="edit-photos"
+        />
+      ) : (
         <Section title={t('listings.form.location')} hint={t('listings.form.locationHint')}>
           <LocationPicker
             uid={uid}

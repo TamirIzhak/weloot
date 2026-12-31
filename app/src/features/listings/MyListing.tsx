@@ -11,7 +11,16 @@ import {
   type ManageListingAction,
 } from '@weloot/shared';
 
-import { Badge, Button, Card, CaseStrip, Text, type BadgeTone, useToast } from '@/components';
+import {
+  Badge,
+  Button,
+  Card,
+  CaseStrip,
+  IconButton,
+  Text,
+  type BadgeTone,
+  useToast,
+} from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { addOwned } from '@/features/library/libraryApi';
 import { ListedSwitch } from '@/features/library/ListedSwitch';
@@ -40,7 +49,7 @@ const STATUS_TONE: Record<ListingStatus, BadgeTone> = {
 
 /**
  * A game of the user's that's listed, in their library (#17, #233): the switch that lists it or not, its page, and what can be done
- * with it now (from the state machine): photos, Swapped/Sold ("Who with?") and taking it down.
+ * with it now (from the state machine): correcting it, and behind the dots sharing, Swapped/Sold ("Who with?") and taking it down.
  */
 export function MyListing({ listing, managing = false }: { listing: Listing; managing?: boolean }) {
   const { t } = useTranslation();
@@ -55,6 +64,7 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
   const terms =
     trade && price ? t('library.either', { a: trade, b: price }) : (trade ?? price ?? '');
   const closed = !isLive(listing);
+  const editable = listing.status === 'active' || listing.status === 'paused';
   const photo = useThumbUrl(listing.photoPaths[0]);
   const toast = useToast();
   // The switch moves at once: it shows what was asked for until the listing itself changes.
@@ -95,14 +105,14 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
               {listing.gameTitle}
             </Text>
             <View className="flex-row flex-wrap items-center gap-1.5">
-              {listing.status === 'active' || listing.status === 'paused' ? null : (
+              {editable ? null : (
                 <Badge
                   tone={STATUS_TONE[listing.status]}
                   label={t(`listings.status.${listing.status}`)}
                 />
               )}
             </View>
-            {listing.status === 'active' || listing.status === 'paused' ? (
+            {editable ? (
               <ListedSwitch
                 title={listing.gameTitle}
                 on={waiting ? asked.on : listing.status === 'active'}
@@ -126,9 +136,20 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
                 className="flex-1"
                 testID={`to-listing-${listing.id}`}
               />
-              <Button
-                variant="secondary"
-                label={t('library.manage')}
+              {editable ? (
+                <IconButton
+                  sign="edit"
+                  label={t('listings.mine.edit')}
+                  onPress={() =>
+                    router.push({ pathname: '/listings/[id]/edit', params: { id: listing.id } })
+                  }
+                  testID={`edit-${listing.id}`}
+                />
+              ) : null}
+              <IconButton
+                sign="more"
+                label={t('library.more')}
+                expanded={open}
                 onPress={() => setOpen(!open)}
                 testID={`manage-${listing.id}`}
               />
@@ -145,7 +166,6 @@ type Pending = 'closeTraded' | 'closeSold' | 'remove' | null;
 
 function ListingActions({ listing }: { listing: Listing }) {
   const { t } = useTranslation();
-  const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState<ManageListingAction | null>(null);
   const [confirming, setConfirming] = useState<Pending>(null);
@@ -155,7 +175,6 @@ function ListingActions({ listing }: { listing: Listing }) {
     sold: listing.isForSale && can('closeSold'),
     remove: can('remove'),
   };
-  const open = listing.status === 'active' || listing.status === 'paused';
 
   const run = async (action: ManageListingAction, partner?: WhoWith) => {
     setBusy(action);
@@ -227,29 +246,9 @@ function ListingActions({ listing }: { listing: Listing }) {
 
   return (
     <View className="flex-row flex-wrap gap-2 border-t border-border p-3" testID="listing-actions">
-      {open ? (
-        <Button
-          variant="secondary"
-          label={t('listings.mine.edit')}
-          onPress={() =>
-            router.push({ pathname: '/listings/[id]/edit', params: { id: listing.id } })
-          }
-          testID="action-edit"
-        />
-      ) : null}
-      {open ? (
-        <Button
-          variant="secondary"
-          label={t('listings.mine.photos')}
-          onPress={() =>
-            router.push({ pathname: '/listings/[id]/photos', params: { id: listing.id } })
-          }
-          testID="action-photos"
-        />
-      ) : null}
       {listing.status === 'active' ? (
-        <Button
-          variant="secondary"
+        <IconButton
+          sign="share"
           label={t('share.listing')}
           onPress={() => void shareListing(listing, (v) => t('share.mineText', v), 'my_listings')}
           testID="action-share"

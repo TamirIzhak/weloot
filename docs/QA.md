@@ -118,8 +118,8 @@ Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
 
 ## Listed games in My library (#17)
 - [ ] The stash → My library: each listed game has its switch on, with "Listed: Trade or ₪…"; one in a deal says Reserved and has no switch. "Listing" opens its page; that page's "Manage this listing" comes back with it open.
-- [ ] Manage: Edit opens the listing's own answers (not the game, console or address); Save goes back with "Changes saved" and Undo. Not offered while it's in a deal.
-- [ ] Manage: Photos, Share (while listed), Swapped (trade listings), Sold (sale listings), Take it down.
+- [ ] The pencil opens the listing's own answers (not the game, console or address) and its photos; Save goes back with "Changes saved" and Undo. Not offered while it's in a deal.
+- [ ] The dots: Share (while listed), Swapped (trade listings), Sold (sale listings), Take it down.
 - [ ] Switch off → "Only you see it" at once, and the listing is hidden from others (Emulator UI status); on brings it back as it was. Offline: it goes back and says so.
 - [ ] Swapped → "Who with?" → "Someone outside WeLoot" → it moves to "Closed listings" at the end, and the game leaves the library.
 - [ ] Take it down asks first; then the game is in the library as "Only you see it".
@@ -152,7 +152,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Search → tap a result: the game page opens with photos (swipe; "2/3" counter) or the cover, title, console, Real photos badge, Trade/price, condition, case, area with distance, listed date and the owner's notes.
 - [ ] Signed out, the page shows everything (nothing hidden for guests).
 - [ ] Owner card: username, ★ rating (or "No ratings yet"), completed trades, member since (month and year).
-- [ ] Your own listing: "This is your listing" with Manage my listings, and no Report button. Paused listings still open for you, with a Paused badge.
+- [ ] Your own listing: a pencil (edit) and dots (opens it in My library) beside the title, and no Report button. Someone else's: a share sign beside the title. Paused listings still open for you, with a Paused badge.
 - [ ] Another user pauses or closes a listing while you have it open → "This listing isn't available anymore" → Search for other copies.
 - [ ] Report listing as a guest → sign-in sheet ("Sign in to report it"), then the report screen. No phone verification is asked.
 - [ ] Report: Send stays disabled until a reason is picked; sending shows "Thanks. We'll look into it." and closes. The report appears in Firestore `reports` (console). Reporting the same listing again updates that report.
@@ -275,8 +275,8 @@ Two accounts after an accepted offer.
 - [ ] A taps Swapped → A's game closes at once; B sees "Did you swap … with A?" Yes / No. A sees "Waiting for B to confirm".
 - [ ] B taps Yes → "Swap completed!"; B's game closes too; both profiles show one more completed trade.
 - [ ] Instead, B taps No → "reported as not happening"; a report appears in Firestore `reports`; no trade counted.
-- [ ] My library → Manage → Swapped → "Who with?" lists the deal partner first ("your deal"), then people you chatted with about it in the last 30 days, then "Someone outside WeLoot". Choosing a person does the same as Swapped in the chat.
-- [ ] Agreed in chat without an accepted offer: My library → Manage → Swapped → pick the chat partner → they get "Did you swap…?".
+- [ ] My library → ⋯ → Swapped → "Who with?" lists the deal partner first ("your deal"), then people you chatted with about it in the last 30 days, then "Someone outside WeLoot". Choosing a person does the same as Swapped in the chat.
+- [ ] Agreed in chat without an accepted offer: My library → ⋯ → Swapped → pick the chat partner → they get "Did you swap…?".
 - [ ] After 2 days with the deal still agreed: "Did the swap happen?" in the chat. Waiting for a confirmation: reminders after 1 and 3 days, and after 7 days "wasn't confirmed… doesn't count".
 
 ## Inbox (#26)
@@ -310,7 +310,7 @@ Needs a new dev build only if messaging wasn't in the last one (it is, since #63
 
 ## Sharing (#50)
 Needs a new dev build (link config changed) and Hosting deployed (`npx firebase deploy --only hosting,functions -P dev`).
-- [ ] Game page → Share → the share sheet with "<game> (<console>) is up for grabs on WeLoot: https://…/l/<id>"; your own listing says "I'm offering…". My library → Manage → Share too.
+- [ ] Game page → Share → the share sheet with "<game> (<console>) is up for grabs on WeLoot: https://…/l/<id>"; your own listing says "I'm offering…". My library → ⋯ → Share too.
 - [ ] Want list → Share my want list → "Looking for: …".
 - [ ] Open the link on a phone with the app: it goes straight to the game page (after OWNER-TODO §10; before that, the landing page's "Open in WeLoot").
 - [ ] Open it in a desktop browser: cover, title, console, condition, "Listed by <username> · <area>", in Hebrew for a Hebrew browser; no notes, phone, address or photos.

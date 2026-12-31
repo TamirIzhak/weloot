@@ -16,6 +16,7 @@ import {
   EmptyState,
   ErrorState,
   GameIcon,
+  IconButton,
   mediumIcon,
   Skeleton,
   Text,
@@ -104,6 +105,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const auth = useAuth();
   const requireAuth = useRequireAuth();
   const own = auth.status === 'signedIn' && auth.user.uid === listing.userId;
+  const editable = listing.status === 'active' || listing.status === 'paused';
   const want = useWantToggle();
   const details = useGameDetails(listing.igdbGameId);
   const marked = want.isMarked(listing);
@@ -132,14 +134,48 @@ function ListingDetail({ listing }: { listing: Listing }) {
               <Text variant="title" className="flex-1">
                 {listing.gameTitle}
               </Text>
-              {own ? null : (
-                <WantButton
-                  labelled
-                  wanted={marked}
-                  title={listing.gameTitle}
-                  onPress={() => want.toggleOffer(listing)}
-                  testID="listing-want"
-                />
+              {own ? (
+                <View className="flex-row gap-2" testID="listing-own">
+                  {editable ? (
+                    <IconButton
+                      sign="edit"
+                      label={t('listings.mine.edit')}
+                      onPress={() =>
+                        router.push({ pathname: '/listings/[id]/edit', params: { id: listing.id } })
+                      }
+                      testID="listing-edit"
+                    />
+                  ) : null}
+                  <IconButton
+                    sign="more"
+                    label={t('library.more')}
+                    onPress={() =>
+                      router.push({
+                        pathname: '/me/[section]',
+                        params: { section: 'library', manage: listing.id },
+                      })
+                    }
+                    testID="listing-more"
+                  />
+                </View>
+              ) : (
+                <>
+                  <IconButton
+                    sign="share"
+                    label={t('share.listing')}
+                    onPress={() =>
+                      void shareListing(listing, (v) => t('share.listingText', v), 'game_page')
+                    }
+                    testID="listing-share"
+                  />
+                  <WantButton
+                    labelled
+                    wanted={marked}
+                    title={listing.gameTitle}
+                    onPress={() => want.toggleOffer(listing)}
+                    testID="listing-want"
+                  />
+                </>
               )}
             </View>
             <View className="flex-row flex-wrap items-center gap-1.5">
@@ -264,38 +300,9 @@ function ListingDetail({ listing }: { listing: Listing }) {
             </View>
           ) : null}
 
-          {listing.status === 'active' ? (
-            <Button
-              variant="ghost"
-              label={t('share.listing')}
-              onPress={() =>
-                void shareListing(
-                  listing,
-                  (v) => t(own ? 'share.mineText' : 'share.listingText', v),
-                  'game_page',
-                )
-              }
-              testID="listing-share"
-            />
-          ) : null}
-
           <OwnerCard uid={listing.userId} />
 
-          {own ? (
-            <Card className="gap-3 p-4" testID="listing-own">
-              <Text tone="secondary">{t('listings.detail.yours')}</Text>
-              <Button
-                variant="secondary"
-                label={t('listings.detail.manage')}
-                onPress={() =>
-                  router.push({
-                    pathname: '/me/[section]',
-                    params: { section: 'library', manage: listing.id },
-                  })
-                }
-              />
-            </Card>
-          ) : (
+          {own ? null : (
             <Button
               variant="ghost"
               label={t('listings.detail.report')}
