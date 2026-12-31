@@ -6,13 +6,22 @@ import {
   type ComponentProps,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, useWindowDimensions, View, type ListViewToken } from 'react-native';
+import {
+  Pressable,
+  useWindowDimensions,
+  View,
+  type FlatList,
+  type ListViewToken,
+} from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import { cn, Text } from '@/components';
+import { PullArea } from '@/features/refresh/PullArea';
+import type { Pull } from '@/features/refresh/usePull';
 import { colors } from '@/theme/tokens';
 
 import { DENSITIES, gridLayout, nextDensity, useGridDensity, type Density } from './density';
@@ -20,6 +29,8 @@ import { ListingTile, type ListingTileData } from './ListingTile';
 
 const GAP = 12;
 const SIDE_PADDING = 16;
+/** The list moves itself when it's pulled down. */
+const NO_STRETCH = 'never' as const;
 /** The line above `more`: its title and a line of text. */
 const LINE_HEIGHT = 76;
 
@@ -101,6 +112,7 @@ export function ListingGrid({
   renderAccessory,
   onScroll,
   onEndReached,
+  pull,
   header,
   more,
   ListFooterComponent,
@@ -114,6 +126,8 @@ export function ListingGrid({
   /** E.g. `useHideOnScroll()` (the list is an `Animated.FlatList`). */
   onScroll?: ComponentProps<typeof Animated.FlatList>['onScroll'];
   onEndReached?: () => void;
+  /** Pulling it down for other games. `onScroll` has to keep its `scrollY`. */
+  pull?: Pull | undefined;
   /** Above the first row, scrolling with it. */
   header?: ReactElement | undefined;
   /** More listings under a line of their own, e.g. ones the search didn't ask for. */
@@ -146,9 +160,20 @@ export function ListingGrid({
     .runOnJS(true)
     .onEnd((event) => setDensity(nextDensity(density, event.scale)));
 
-  return (
-    <GestureDetector gesture={pinch}>
+  const grid = (
+    <GestureDetector gesture={pull ? Gesture.Simultaneous(pinch, pull.gesture) : pinch}>
       <Animated.FlatList
+        {...(pull
+          ? {
+              ref: pull.list as unknown as Ref<FlatList<Row>>,
+              // A new list starts without a scroll event.
+              onLayout: () => {
+                if (startRow === 0) pull.scrollY.set(0);
+              },
+              overScrollMode: NO_STRETCH,
+              bounces: false,
+            }
+          : {})}
         // A new list per density: FlatList can't change its column count in place.
         key={`density-${density}`}
         data={rows}
@@ -220,4 +245,5 @@ export function ListingGrid({
       />
     </GestureDetector>
   );
+  return pull ? <PullArea pull={pull}>{grid}</PullArea> : grid;
 }

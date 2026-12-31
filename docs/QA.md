@@ -180,6 +180,13 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] After a swap both people see "Rate the swap" at the top of the inbox and on Home; it goes once rated.
 - [ ] + with games in the library: they come first, and a tap opens the form.
 
+## Pull down (#208)
+- [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the chest hops, slams shut, and "New near you" and the bargains are other games.
+- [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump. Rows still scroll sideways.
+- [ ] List a game on another phone, wait a minute, pull → it's first in "New near you".
+- [ ] Search → Browse all, pull → other games, still nearest first. Type a name, pull → the results stay, the other games below change.
+- [ ] Pull with no internet: the games are shuffled and no error shows.
+
 ## Matching (#21)
 Background only (Home shows matches with #22). Check in the Firestore console (`matches/{uid}/items/{otherUid}`), with two accounts A and B.
 - [ ] A wants Elden Ring (PS5); B lists Elden Ring PS5 → within seconds A has a match doc about B (`perfect: false`); B has none.

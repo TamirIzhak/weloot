@@ -29,6 +29,20 @@ type MarkerProps = {
   children: ReactNode;
 };
 const mockSearch = jest.fn();
+/** What pulling the list down does; the touch itself is tested in pull.test. */
+const mockPull: { current?: { load: () => Promise<unknown>; deal: () => void } } = {};
+jest.mock('@/features/refresh/usePull', () => {
+  const actual = jest.requireActual<typeof import('@/features/refresh/usePull')>(
+    '@/features/refresh/usePull',
+  );
+  return {
+    ...actual,
+    usePull: (options: { load: () => Promise<unknown>; deal: () => void }) => {
+      mockPull.current = options;
+      return actual.usePull(options);
+    },
+  };
+});
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
 let mockConfigured = true;
@@ -37,7 +51,8 @@ let mockSettings: unknown = { status: 'loading' };
 
 jest.mock('@/features/search/algolia', () => ({
   isSearchConfigured: () => mockConfigured,
-  searchClient: () => (mockConfigured ? { searchForHits: mockSearch } : null),
+  searchClient: () =>
+    mockConfigured ? { searchForHits: mockSearch, clearCache: async () => undefined } : null,
 }));
 jest.mock('@react-native-firebase/analytics', () => ({
   getAnalytics: () => ({}),
@@ -562,6 +577,42 @@ describe('Search tab', () => {
     await settle();
     expect(tileIds()).toEqual(['l1', 'alike', 'far']);
     expect(extra()).toHaveLength(1);
+  });
+
+  it('deals the other listings again when pulled down, and leaves what was typed as it was', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ ...RECORD, objectID: `o${i}` }));
+    const found = ['r1', 'r2', 'r3'].map((objectID) => ({ ...RECORD, objectID }));
+    mockSearch.mockImplementation(async ({ requests }: { requests: { hitsPerPage: number }[] }) =>
+      page(requests[0]!.hitsPerPage === OTHER_LISTINGS_PAGE ? many : found),
+    );
+    await render(<ListingSearchScreen />);
+    await type('elden');
+    await act(async () => screen.getByTestId('search-results').props.onEndReached());
+    await settle();
+    const before = tileIds();
+    await act(async () => {
+      await mockPull.current!.load();
+      mockPull.current!.deal();
+    });
+    const after = tileIds();
+    expect(after.slice(0, 3)).toEqual(['r1', 'r2', 'r3']);
+    expect(after.slice(3, 6).some((id) => before.slice(3, 9).includes(id))).toBe(false);
+  });
+
+  it('deals the results again when looking around', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => ({ ...RECORD, objectID: `o${i}` }));
+    mockSearch.mockResolvedValue(page(many));
+    await render(<ListingSearchScreen />);
+    await fireEvent.press(screen.getByTestId('search-browse-all'));
+    await settle();
+    const before = tileIds();
+    await act(async () => mockPull.current!.deal());
+    expect(tileIds()).not.toEqual(before);
+    expect(
+      tileIds()
+        .slice(0, 4)
+        .some((id) => before.slice(0, 9).includes(id)),
+    ).toBe(false);
   });
 
   it('explores by genre and by the want list', async () => {

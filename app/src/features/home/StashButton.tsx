@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +6,7 @@ import Animated, {
   Easing,
   interpolate,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withDelay,
@@ -14,14 +14,12 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Text } from '@/components';
-import { CHEST_OPENING_MS, lidFromFront, lidOpen, slam } from '@/features/wantlist/ChestOpening';
+import { CHEST_OPENING_MS, lidOpen, slam } from '@/features/wantlist/ChestOpening';
+import { GoldChest } from '@/features/wantlist/GoldChest';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber } from '@/i18n';
 
-const LID = require('../../../assets/images/chest-lid.png') as number;
-const BODY = require('../../../assets/images/chest-body.png') as number;
 const SIZE = 52;
-const LID_HEIGHT = SIZE * 0.31;
 /** After the game's own small chest has closed on it. */
 const WAIT_MS = 450;
 
@@ -47,13 +45,7 @@ export function StashButton({ uid }: { uid: string }) {
       withDelay(WAIT_MS, withTiming(1, { duration: CHEST_OPENING_MS, easing: Easing.linear })),
     );
   }, [openings, calm, progress]);
-  const lid = useAnimatedStyle(() => {
-    const { inside, front } = lidFromFront(lidOpen(progress.get()));
-    return { transform: [{ translateY: -inside * LID_HEIGHT }, { scaleY: front }] };
-  });
-  const inside = useAnimatedStyle(() => ({
-    height: SIZE * 0.08 + lidFromFront(lidOpen(progress.get())).inside * LID_HEIGHT,
-  }));
+  const lid = useDerivedValue(() => lidOpen(progress.get()));
   const chest = useAnimatedStyle(() => ({ transform: slam(progress.get()) }));
   const number = useAnimatedStyle(() => ({
     transform: [{ scale: interpolate(progress.get(), [0.6, 0.75, 1], [1, 1.5, 1], 'clamp') }],
@@ -74,18 +66,7 @@ export function StashButton({ uid }: { uid: string }) {
       testID="home-wantlist"
     >
       <Animated.View style={[image, { transformOrigin: '50% 86%' }, chest]}>
-        {/* The dark inside: under the lid, and all of the lid's inside when it stands open behind the box. */}
-        <Animated.View
-          className="border-x-2 border-border bg-on-primary"
-          style={[
-            { position: 'absolute', left: SIZE * 0.13, bottom: SIZE * 0.46, width: SIZE * 0.74 },
-            inside,
-          ]}
-        />
-        <Animated.View style={[image, { transformOrigin: '50% 47%' }, lid]}>
-          <Image source={LID} style={{ width: SIZE, height: SIZE }} accessible={false} />
-        </Animated.View>
-        <Image source={BODY} style={image} accessible={false} />
+        <GoldChest size={SIZE} open={lid} />
       </Animated.View>
       {count ? (
         <Animated.View style={[{ position: 'absolute', bottom: 0, right: -4 }, number]}>

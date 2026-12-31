@@ -1,8 +1,10 @@
 import { useState } from 'react';
 
 import {
+  dealt,
   distanceKm,
   GENRE_KEYS,
+  type Deal,
   type ListingFilters,
   type ListingRecord,
   type PlatformKey,
@@ -202,9 +204,14 @@ const BARGAIN_AGOROT = CATEGORIES.bargains.maxPriceAgorot;
  * What Home shows from the listings around: new ones nearby, bargains, and which genres there are. From **two**
  * searches however many rows and consoles there are, split on the phone: a search per row or per tap on a console
  * would use up Algolia's monthly allowance many times as fast (docs/COSTS.md). A game shows once: `shown` are
- * already higher up, and more copies of it are counted on its card. `null` while loading; a failed search shows nothing.
+ * already higher up, and more copies of it are counted on its card. After a pull `deal` picks others. `around` is
+ * `null` while loading; a failed search shows nothing.
  */
-export function useHomeListings(platform: PlatformKey | null, shown: ReadonlySet<string>) {
+export function useHomeListings(
+  platform: PlatformKey | null,
+  shown: ReadonlySet<string>,
+  deal: Deal | null,
+) {
   const { excludeUserIds, pending } = useExcluded();
   const fresh = useNewNearYou();
   const { browsing, since, radiusKm } = fresh;
@@ -214,7 +221,22 @@ export function useHomeListings(platform: PlatformKey | null, shown: ReadonlySet
     area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
     perPage: HOME_POOL,
   });
-  if (pending || pool.status === 'loading' || fresh.search.status === 'loading') return null;
+  const loaded = [
+    ...(fresh.search.status === 'ready' ? fresh.search.hits : []),
+    ...(pool.status === 'ready' ? pool.hits : []),
+  ];
+  const source = {
+    reload: () => Promise.all([fresh.search.reload(), pool.reload()]),
+    /** All that could be shown. */
+    known: loaded.map((hit) => hit.objectID),
+    /** `tiles` and the other copies of their games. */
+    copiesOf: (tiles: readonly ListingTileData[]) => {
+      const games = new Set(tiles.map(gameKey));
+      return loaded.filter((hit) => games.has(gameKey(hit))).map((hit) => hit.objectID);
+    },
+  };
+  if (pending || pool.status === 'loading' || fresh.search.status === 'loading')
+    return { around: null, ...source };
 
   const language = currentLanguage();
   const fits = (hit: ListingRecord) =>
@@ -236,7 +258,7 @@ export function useHomeListings(platform: PlatformKey | null, shown: ReadonlySet
   }
   const take = (hits: readonly ListingRecord[], max: number) => {
     const taken: ListingTileData[] = [];
-    for (const hit of hits) {
+    for (const hit of dealt(hits, deal, (h) => h.objectID)) {
       if (taken.length === max) break;
       const key = gameKey(hit);
       if (used.has(hit.objectID) || games.has(key)) continue;
@@ -251,8 +273,11 @@ export function useHomeListings(platform: PlatformKey | null, shown: ReadonlySet
   // Bargains choose first: otherwise the row above takes them all while there are few listings.
   const bargains = take(around.filter(isBargain), BARGAINS_SHOWN);
   return {
-    latest: take(latest, SHELF_SIZE),
-    bargains,
-    genres: GENRE_KEYS.filter((genre) => around.some((hit) => hit.genres.includes(genre))),
+    around: {
+      latest: take(latest, SHELF_SIZE),
+      bargains,
+      genres: GENRE_KEYS.filter((genre) => around.some((hit) => hit.genres.includes(genre))),
+    },
+    ...source,
   };
 }

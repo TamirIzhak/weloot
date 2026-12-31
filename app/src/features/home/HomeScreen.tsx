@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useImperativeHandle, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
+import { dealt, PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
 
 import { Button, Card, Chip, GameIcon, Skeleton, Text } from '@/components';
 import {
@@ -24,6 +24,7 @@ import { listingToTile } from '@/features/listings/tileData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { useMyConversations } from '@/features/offers/offersApi';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
+import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { WantChest } from '@/features/wantlist/WantChest';
@@ -36,12 +37,15 @@ import { useHomeConsole } from './homeConsole';
 import { useListingsByIds, useWantedNearYou } from './homeData';
 import { NameStageContext } from './ScrollingName';
 
+/** Pulling Home down (#208): asks for new listings, then shows other ones. */
+export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
+
 /**
  * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: what waits for the user, the best swap, games
  * for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each game shows
  * once (more copies of it are counted on its card, #204), at most five parts, and the console chosen on top applies to all of them.
  */
-export function HomeScreen() {
+export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   const { t } = useTranslation();
   const router = useRouter();
   const viewer = useViewer();
@@ -58,17 +62,32 @@ export function HomeScreen() {
   const perfect = useMatchFeed('perfect', SHELF_SIZE);
   const wanted = useMatchFeed('wanted', SHELF_SIZE);
   const alerts = useAlertTiles(uid);
+  const { deal, next } = useDeal();
   const best = perfect?.find((tile) => fits(tile) && tile.mine) ?? null;
   const forYou =
     perfect && wanted && alerts.tiles
-      ? unique([...alerts.tiles, ...perfect, ...wanted])
+      ? unique([...alerts.tiles, ...dealt([...perfect, ...wanted], deal, (tile) => tile.id)])
           .filter((tile) => fits(tile) && tile.id !== best?.id)
           .slice(0, SHELF_SIZE)
       : null;
-  const around = useHomeListings(
+  const { around, reload, known, copiesOf } = useHomeListings(
     platform,
     new Set([...(best ? [best.id] : []), ...(forYou ?? []).map((tile) => tile.id)]),
+    deal,
   );
+  useImperativeHandle(ref, () => ({
+    load: reload,
+    deal: () => {
+      const mine = forYou ?? [];
+      next(
+        [
+          ...mine.map((tile) => tile.id),
+          ...copiesOf([...(around?.latest ?? []), ...(around?.bargains ?? [])]),
+        ],
+        [...known, ...[...(perfect ?? []), ...(wanted ?? [])].map((tile) => tile.id)],
+      );
+    },
+  }));
 
   const open = (item: ListingTileData) => {
     alerts.opened(item.id);
