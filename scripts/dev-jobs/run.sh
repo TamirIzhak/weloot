@@ -32,7 +32,8 @@ games() {
 
 # Server build time used this month. Google gives 2,500 minutes a month free (docs/COSTS.md).
 build_minutes() {
-  gcloud builds list --region "$REGION" --filter "createTime>=$(date -u +%Y-%m-01T00:00:00Z)" --format json |
+  # Without a limit of its own, gcloud stops at 50 builds: about one deploy.
+  gcloud builds list --region "$REGION" --limit 100000 --page-size 100 --filter "createTime>=$(date -u +%Y-%m-01T00:00:00Z)" --format json |
     node "$HERE/build-minutes.js"
 }
 
