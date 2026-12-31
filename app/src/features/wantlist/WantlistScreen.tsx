@@ -57,7 +57,13 @@ export function WantlistScreen({ uid }: { uid: string }) {
         const igdbGameId = Number(game.objectID);
         if (want.isWanted(igdbGameId, platform))
           toast.show(t('wantlist.already', { title: game.title }));
-        else want.toggle({ igdbGameId, gameTitle: game.title, ...(platform ? { platform } : {}) });
+        else
+          want.toggle({
+            igdbGameId,
+            gameTitle: game.title,
+            coverImageId: game.coverImageId,
+            ...(platform ? { platform } : {}),
+          });
       }}
       onClose={() => setSearching(false)}
       testID="want-new"
@@ -124,16 +130,18 @@ export function WantlistScreen({ uid }: { uid: string }) {
                   <CopiesLine want={item} copies={copies.get(item.id)} near={near} />
                 ) : null}
               </View>
-              <WantButton
-                wanted
-                title={item.gameTitle}
-                onPress={() =>
-                  removeWant(uid, item.id).catch(() =>
-                    toast.show(t('wantlist.errors.saveFailed'), 'error'),
-                  )
-                }
-                testID={`want-remove-${item.id}`}
-              />
+              <View className="self-start">
+                <WantButton
+                  wanted
+                  title={item.gameTitle}
+                  onPress={() =>
+                    removeWant(uid, item.id).catch(() =>
+                      toast.show(t('wantlist.errors.saveFailed'), 'error'),
+                    )
+                  }
+                  testID={`want-remove-${item.id}`}
+                />
+              </View>
             </View>
             {item.platform && PLAYS_OLDER[item.platform] ? (
               <View className="flex-row items-center justify-between gap-3">

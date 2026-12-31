@@ -170,9 +170,12 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
             </Text>
           ) : null}
         </View>
-        <Price item={item} />
+        {/* Under the Wanted sign, which stands in the corner. */}
+        <View className="min-w-9 items-end self-end">
+          <Price item={item} />
+        </View>
       </Pressable>
-      {wantButton}
+      <View className="absolute end-2 top-2">{wantButton}</View>
     </View>
   );
 }

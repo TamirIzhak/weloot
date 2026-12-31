@@ -320,6 +320,7 @@ describe('Search tab', () => {
       igdbGameId: 119133,
       platform: 'ps5',
       gameTitle: 'Elden Ring',
+      coverImageId: 'co4jni',
     });
     await fireEvent.press(screen.getByTestId('listing-tile-l1'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });

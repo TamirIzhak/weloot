@@ -1,4 +1,5 @@
 import { Image } from 'expo-image';
+import type { ReactNode } from 'react';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
 import { colors } from '@/theme/tokens';
@@ -9,7 +10,16 @@ const LID = require('../../../assets/images/chest-lid.png') as number;
 const BODY = require('../../../assets/images/chest-body.png') as number;
 
 /** The app's gold chest, with a lid on a hinge at its back: `open` is 0 when shut and 1 when open. */
-export function GoldChest({ size, open }: { size: number; open: SharedValue<number> }) {
+export function GoldChest({
+  size,
+  open,
+  children,
+}: {
+  size: number;
+  open: SharedValue<number>;
+  /** Goes in: in front of the lid, behind the box. */
+  children?: ReactNode;
+}) {
   const lidHeight = size * 0.31;
   const lid = useAnimatedStyle(() => {
     const { inside, front } = lidFromFront(open.get());
@@ -40,6 +50,7 @@ export function GoldChest({ size, open }: { size: number; open: SharedValue<numb
       <Animated.View style={[image, { transformOrigin: '50% 47%' }, lid]}>
         <Image source={LID} style={{ width: size, height: size }} accessible={false} />
       </Animated.View>
+      {children}
       <Image source={BODY} style={image} accessible={false} />
     </>
   );

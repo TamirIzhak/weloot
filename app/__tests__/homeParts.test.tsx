@@ -2,8 +2,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import { NameStage, type LongName } from '@/features/home/nameStage';
-import { CHEST_OPENING_MS, lidOpen } from '@/features/wantlist/ChestOpening';
+import { CHEST_OPENING_MS, lidOpen } from '@/features/wantlist/chestMotion';
 import { lidFromFront } from '@/features/wantlist/lid';
+import { StashDrop } from '@/features/wantlist/StashDrop';
 import { WantButton } from '@/features/wantlist/WantButton';
 
 const mockFeel = jest.fn();
@@ -83,21 +84,31 @@ describe('WantButton', () => {
     return <WantButton wanted={wanted} title="Zelda" onPress={() => setWanted(!wanted)} />;
   }
 
-  it('opens the chest once when a game goes in, and asks before it removes', async () => {
+  it('fills when a game goes in, stays a poster, and asks before it removes', async () => {
     await render(<Sign initially={false} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Add Zelda to Wanted' }));
-    const chest = () => screen.queryByTestId('chest-opening', { includeHiddenElements: true });
-    expect(chest()).toBeTruthy();
-    expect(mockFeel).not.toHaveBeenCalled();
+    expect(screen.getByTestId('want-stamp')).toBeTruthy();
     await act(async () => {
-      jest.advanceTimersByTime(CHEST_OPENING_MS + 10);
+      jest.advanceTimersByTime(1000);
     });
-    expect(chest()).toBeNull();
-    // As the lid shuts on it.
-    expect(mockFeel.mock.calls).toEqual([['thud']]);
+    expect(screen.queryByTestId('want-stamp')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Zelda from Wanted' }));
     expect(screen.getByRole('button', { name: 'Remove Zelda from Wanted' })).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-confirm'));
     expect(screen.getByRole('button', { name: 'Add Zelda to Wanted' })).toBeTruthy();
+  });
+});
+
+describe('StashDrop', () => {
+  it('is felt once, as the lid shuts on the game', async () => {
+    await render(<StashDrop coverImageId="co1" />);
+    await act(async () => {
+      jest.advanceTimersByTime(CHEST_OPENING_MS / 2);
+    });
+    expect(mockFeel).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(CHEST_OPENING_MS);
+    });
+    expect(mockFeel.mock.calls).toEqual([['thud']]);
   });
 });

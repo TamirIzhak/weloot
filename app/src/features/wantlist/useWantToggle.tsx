@@ -1,5 +1,6 @@
 import { getAuth } from '@react-native-firebase/auth';
 import { useTranslation } from 'react-i18next';
+import { useReducedMotion } from 'react-native-reanimated';
 
 import { alsoPlaysOn, MAX_WANTLIST_ITEMS, wantKey, type PlatformKey } from '@weloot/shared';
 
@@ -8,6 +9,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { registerForPush } from '@/features/notifications/push';
 
+import { StashDrop } from './StashDrop';
 import { addWant, removeWant, useWantlist, type NewWant } from './wantlistApi';
 
 /**
@@ -17,6 +19,7 @@ import { addWant, removeWant, useWantlist, type NewWant } from './wantlistApi';
 export function useWantToggle() {
   const { t } = useTranslation();
   const toast = useToast();
+  const calm = useReducedMotion();
   const auth = useAuth();
   const requireAuth = useRequireAuth();
   const uid = auth.status === 'signedIn' ? auth.user.uid : undefined;
@@ -38,7 +41,7 @@ export function useWantToggle() {
   const isWanted = (igdbGameId: number, platform?: PlatformKey) =>
     wishFor(igdbGameId, platform) !== undefined;
 
-  const toggle = (want: NewWant) => {
+  const toggle = (want: NewWant & { coverImageId?: string | undefined }) => {
     requireAuth('wantlist', () => {
       // Runs right after sign-in too, when this render still has the guest state: ask Auth for the user.
       const signedIn = getAuth().currentUser?.uid;
@@ -56,7 +59,12 @@ export function useWantToggle() {
       }
       addWant(signedIn, want).then(
         () => {
-          toast.show(t('wantlist.added', { title: want.gameTitle, total: count + 1 }), 'success');
+          toast.show(
+            t('wantlist.added', { title: want.gameTitle, total: count + 1 }),
+            'success',
+            undefined,
+            calm ? undefined : <StashDrop coverImageId={want.coverImageId} />,
+          );
           // A push when the game shows up nearby is the point of the list: ask with the first one.
           if (count === 0) void registerForPush(true);
         },
