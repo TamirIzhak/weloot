@@ -2,9 +2,8 @@ import { act, render, screen } from '@testing-library/react-native';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
-import { HOP_MS } from '@/components';
 import { PullArea } from '@/features/refresh/PullArea';
-import { LID_SHUT_MS, PULL_REST, usePull } from '@/features/refresh/usePull';
+import { SETTLE_MS, LID_SHUT_MS, PULL_REST, usePull } from '@/features/refresh/usePull';
 
 const mockHandlers: Record<string, (event: { absoluteY: number }) => void> = {};
 jest.mock('react-native-gesture-handler', () => {
@@ -52,13 +51,13 @@ beforeEach(() => {
 afterEach(() => jest.useRealTimers());
 
 describe('pulling a list down', () => {
-  it('asks for more, and deals once the chest has hopped', async () => {
+  it('asks for more, and deals as soon as they are here', async () => {
     await render(<List />);
     await drag(PULL_REST * 2);
     expect(load).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('refreshing')).toBeTruthy();
     expect(deal).not.toHaveBeenCalled();
-    await pass(HOP_MS);
+    await pass(SETTLE_MS);
     expect(deal).toHaveBeenCalledTimes(1);
     await pass(LID_SHUT_MS);
     expect(screen.queryByTestId('refreshing')).toBeNull();
@@ -87,7 +86,7 @@ describe('pulling a list down', () => {
     await drag(PULL_REST * 2);
     await drag(PULL_REST * 2);
     expect(load).toHaveBeenCalledTimes(1);
-    await pass(HOP_MS + LID_SHUT_MS);
+    await pass(SETTLE_MS + LID_SHUT_MS);
     expect(deal).toHaveBeenCalledTimes(1);
     await drag(PULL_REST * 2);
     expect(load).toHaveBeenCalledTimes(2);

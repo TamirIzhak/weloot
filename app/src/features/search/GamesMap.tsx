@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
 
-import { ChestLoader } from '@/components';
 import { ListingTile, type ListingTileData } from '@/features/listings/grid/ListingTile';
+import { ChestLoader } from '@/features/wantlist/ChestLoader';
 import { useChest } from '@/features/wantlist/useChest';
 
 import { CoverMarker, FAN_MAX } from './CoverMarker';

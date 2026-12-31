@@ -174,14 +174,14 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 ## UX round 2 (#204)
 - [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end Quick Match and games to search for.
 - [ ] Search nonsense → one message, at most three "Did you mean" titles, then the other games.
-- [ ] Map: covers, no numbers; the chest hops until the map is there. One game → its page; Back → the same place on the map. Several → listed below. Android's Back closes the map, not the app.
+- [ ] Map: covers, no numbers; the chest's lid opens and shuts until the map is there. One game → its page; Back → the same place on the map. Several → listed below. Android's Back closes the map, not the app.
 - [ ] Game page → Show on map: its cover and others around; each opens its page.
 - [ ] Home: two copies of a game on one console are one card with "×2"; it opens both.
 - [ ] After a swap both people see "Rate the swap" at the top of the inbox and on Home; it goes once rated.
 - [ ] + with games in the library: they come first, and a tap opens the form.
 
 ## Pull down (#208)
-- [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the chest hops, slams shut, and "New near you" and the bargains are other games.
+- [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "New near you" and the bargains are other games.
 - [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump. Rows still scroll sideways.
 - [ ] List a game on another phone, wait a minute, pull → it's first in "New near you".
 - [ ] Search → Browse all, pull → other games, still nearest first. Type a name, pull → the results stay, the other games below change.
