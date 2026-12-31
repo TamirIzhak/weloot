@@ -51,7 +51,7 @@ To check or repair it: `bash weloot/scripts/billing-shutoff/setup.sh` in Cloud S
 
 GitHub → **Actions → Dev jobs → Run workflow**, also from a phone:
 
-- `check`: billing and the last spending report, functions, game counts, and problems in the last day.
+- `check`: billing and the last spending report, functions, server build minutes used this month, game counts, and problems in the last day.
 - `load-games`: loads new and changed games now instead of at 03:00, and reports how many there are.
 - `photo-access`: lets the photo rules read listings, as `scripts/cloud-setup.sh` does. Without it every photo is refused. Once is enough.
 - `app-build`: the last Android build on Expo: status, error and the end of the failed step.

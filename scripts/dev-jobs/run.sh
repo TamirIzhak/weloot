@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The jobs of the "Dev jobs" workflow: run.sh check | load-games | photo-access. Output is public: counts and error types only.
+# The jobs of the "Dev jobs" workflow: run.sh check | load-games | photo-access. "Deliver to dev" uses build-minutes. Output is public: counts and error types only.
 set -euo pipefail
 
 PROJECT=development-1c64a
@@ -30,12 +30,18 @@ games() {
   fi
 }
 
+# Server build time used this month. Google gives 2,500 minutes a month free (docs/COSTS.md).
+build_minutes() {
+  gcloud builds list --region "$REGION" --filter "createTime>=$(date -u +%Y-%m-01T00:00:00Z)" --format json |
+    node "$HERE/build-minutes.js"
+}
+
 unavailable() { # keeps the other checks going
   echo "Couldn't check this (see the error above)."
   failed=1
 }
 check() {
-  local failed=0 billing
+  local failed=0 billing minutes
   echo "== Billing"
   # Off means the automatic shutoff fired, or the owner went back to the free plan.
   if billing=$(gcloud billing projects describe "$PROJECT" --format='value(billingEnabled)'); then
@@ -47,6 +53,8 @@ check() {
     --limit 1 --format='value(timestamp,textPayload,jsonPayload.message)' || unavailable
   echo "== Functions"
   gcloud functions list --regions "$REGION" --format='value(state)' | sort | uniq -c || unavailable
+  echo "== Server builds"
+  if minutes=$(build_minutes); then echo "Minutes this month: $minutes of 2500 free"; else unavailable; fi
   echo "== Game list"
   echo "Last loaded: $(last_sync)"
   games || unavailable
@@ -96,6 +104,7 @@ case "${1:-}" in
   check) check ;;
   load-games) load_games ;;
   photo-access) photo_access ;;
+  build-minutes) build_minutes ;;
   *)
     echo "Unknown job" >&2
     exit 2

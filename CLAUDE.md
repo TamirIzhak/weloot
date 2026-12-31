@@ -40,7 +40,7 @@ Before building something the owner asks for, check it: does it do what they wan
 - Without a doubt, just build; don't invent one. Never keep a disagreement to yourself, also when you notice it later.
 
 ### When to stop and ask instead of deciding
-- **Anything that can cost the owner money** (owner decision, 2026-12-30): a new paid service or plan, going past a free allowance, or a change that raises usage noticeably. Say what it could cost and how it is limited, *before* doing it, and keep `docs/COSTS.md` current.
+- **Anything that can cost the owner money** (owner decision, 2026-12-30): a new paid service or plan, going past a free allowance, or a change that raises usage noticeably. Say what it could cost and how it is limited, *before* doing it, and keep `docs/COSTS.md` current. Put server changes (`functions/`, `packages/shared/`) together, at most one or two merges a day: each rebuilds every function.
 - Anything listed as **[OPEN-x]** in PRD §14 — build behind config/an interface with a `TODO(OPEN-x)` and say so; never invent business rules, fees, legal flows or vendor behavior.
 - Changing a decided stack item (PRD §2), the data model beyond what the issue needs, or a state machine (PRD §7).
 - Adding a dependency the PRD stack (§2) doesn't name that is native (needs a new dev build), large, unmaintained, or duplicates one we already have.
