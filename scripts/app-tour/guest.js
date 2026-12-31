@@ -29,6 +29,15 @@ module.exports = async function guest() {
     await tap(/^browse-city.*-5000$/);
     await find('tab-bar');
   });
+  await step('pull home down', async () => {
+    // Slowly, so the picture is likely taken while the chest hops.
+    adb('shell', 'input', 'swipe', '540', '900', '540', '1900', '900');
+  });
+  await step('other games after the pull', async () => {
+    await sleep(3000);
+    // A pull isn't a tap: Home is still in front.
+    await find('home-search');
+  });
   await step('home further down', () => scrollTo(/^home-(bargains|genres)$/));
   await step('whole category', async () => {
     await press(/^home-(bargains|new)-all$/);
