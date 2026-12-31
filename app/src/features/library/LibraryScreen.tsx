@@ -10,7 +10,7 @@ import {
   ActionSheet,
   Button,
   Card,
-  ConsoleName,
+  CaseStrip,
   EmptyState,
   ErrorState,
   Text,
@@ -169,11 +169,12 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
       ))}
       {unlisted.map((game) => (
         <Card key={game.id} className="flex-row items-center gap-3 p-3" testID={`owned-${game.id}`}>
-          <View className="h-[88px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
+          <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
+            <CaseStrip label={PLATFORMS[game.platform].label} />
             {game.coverImageId ? (
               <Image
                 source={coverUrl(game.coverImageId, 'cover_big')}
-                style={{ width: '100%', height: '100%' }}
+                style={{ width: '100%', flex: 1 }}
                 contentFit="cover"
               />
             ) : null}
@@ -183,7 +184,6 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
               <Text className="font-medium" numberOfLines={2}>
                 {game.gameTitle}
               </Text>
-              <ConsoleName label={PLATFORMS[game.platform].label} />
               {/* Listing it takes its condition and area: the form opens, and the switch turns on once it's published. */}
               <ListedSwitch
                 title={game.gameTitle}

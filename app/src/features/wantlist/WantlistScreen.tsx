@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   Chip,
-  ConsoleName,
+  CaseStrip,
   EmptyState,
   ErrorState,
   GameIcon,
@@ -103,27 +103,26 @@ export function WantlistScreen({ uid }: { uid: string }) {
         return (
           <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
             <View className="flex-row items-center gap-3">
-              <View className="h-[88px] w-16 items-center justify-center overflow-hidden rounded-[10px] bg-surface-raised">
+              <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
+                {item.platform ? <CaseStrip label={PLATFORMS[item.platform].label} /> : null}
                 {cover ? (
                   <Image
                     source={coverUrl(cover, 'cover_big')}
-                    style={{ width: '100%', height: '100%' }}
+                    style={{ width: '100%', flex: 1 }}
                     contentFit="cover"
                     testID={`want-cover-${item.id}`}
                   />
                 ) : (
-                  <GameIcon name="disc" size={26} color={colors['text-muted']} />
+                  <View className="flex-1 items-center justify-center">
+                    <GameIcon name="disc" size={26} color={colors['text-muted']} />
+                  </View>
                 )}
               </View>
               <View className="flex-1 gap-1.5">
                 <Text className="font-medium" numberOfLines={2}>
                   {item.gameTitle}
                 </Text>
-                {item.platform ? (
-                  <ConsoleName label={PLATFORMS[item.platform].label} />
-                ) : (
-                  <Chip label={t('wantlist.anyConsole')} />
-                )}
+                {item.platform ? null : <Chip label={t('wantlist.anyConsole')} />}
                 {copies ? (
                   <CopiesLine want={item} copies={copies.get(item.id)} near={near} />
                 ) : null}

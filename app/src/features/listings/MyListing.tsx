@@ -11,7 +11,7 @@ import {
   type ManageListingAction,
 } from '@weloot/shared';
 
-import { Badge, Button, Card, ConsoleName, Text, type BadgeTone, useToast } from '@/components';
+import { Badge, Button, Card, CaseStrip, Text, type BadgeTone, useToast } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { addOwned } from '@/features/library/libraryApi';
 import { ListedSwitch } from '@/features/library/ListedSwitch';
@@ -72,11 +72,12 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
   return (
     <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>
       <View className="flex-row items-center gap-3 p-3">
-        <View className="h-[88px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
+        <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
+          <CaseStrip label={PLATFORMS[listing.platform].label} />
           {photo || listing.coverImageId ? (
             <Image
               source={photo ?? coverUrl(listing.coverImageId ?? '', 'cover_big')}
-              style={{ width: '100%', height: '100%' }}
+              style={{ width: '100%', flex: 1 }}
               contentFit="cover"
             />
           ) : null}
@@ -87,7 +88,6 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
               {listing.gameTitle}
             </Text>
             <View className="flex-row flex-wrap items-center gap-1.5">
-              <ConsoleName label={PLATFORMS[listing.platform].label} />
               {listing.status === 'active' || listing.status === 'paused' ? null : (
                 <Badge
                   tone={STATUS_TONE[listing.status]}

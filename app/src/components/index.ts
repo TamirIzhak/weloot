@@ -19,3 +19,4 @@ export { StepSlider, stopAt, type StepSliderProps } from './StepSlider';
 export { Text, type TextProps, type TextTone, type TextVariant } from './Text';
 export { ToastProvider, useToast, type ToastTone } from './Toast';
 export { useKeyboardSpace } from './useKeyboardSpace';
+export { CaseStrip } from './CaseStrip';
