@@ -653,8 +653,7 @@ describe('Search tab', () => {
     await settle();
     expect(screen.getByText(/^No .*chrono trigger.* listed yet$/)).toBeTruthy();
     expect(mockLogEvent).toHaveBeenCalledWith({}, 'search_no_results', expect.anything());
-    await fireEvent.press(screen.getByTestId('search-end-quick-match'));
-    expect(mockPush).toHaveBeenCalledWith('/matches');
+    expect(screen.getByTestId('suggested-games')).toBeTruthy();
   });
 
   it('finds listed games by the middle of a word', async () => {

@@ -1036,62 +1036,6 @@
     "party": "Party and arcade",
     "indie": "Indie"
   },
-  "quickMatch": {
-    "title": "Quick Match",
-    "want": "Want it",
-    "have": "Have it",
-    "skip": "Not for me",
-    "undo": "Undo",
-    "intro": {
-      "which": "Which consoles do you have?",
-      "start": "Start",
-      "pick": "Choose a console to start"
-    },
-    "why": {
-      "offered": "{{people}} people near you offer this",
-      "offeredOne": "Someone near you offers this",
-      "wanted": "{{people}} people near you want this",
-      "wantedOne": "Someone near you wants this"
-    },
-    "left": "{{games}} games, then we look for swaps.",
-    "leftOne": "One game, then we look for swaps.",
-    "noPlace": "Choose your area to see who nearby offers and wants games.",
-    "choosePlace": "Choose area",
-    "said": {
-      "want": "Added to Wanted.",
-      "wantNone": "We’ll tell you when someone near you offers it.",
-      "offered": "{{people}} people near you offer it.",
-      "offeredOne": "Someone near you offers it.",
-      "have": "Added to your library.",
-      "haveNone": "Only you can see it.",
-      "wanted": "{{people}} people near you want it.",
-      "wantedOne": "Someone near you wants it.",
-      "skip": "You won’t see {{title}} again."
-    },
-    "end": {
-      "looking": "Looking for swaps…",
-      "found": "{{swaps}} possible swaps!",
-      "foundOne": "One possible swap!",
-      "foundBody": "They want a game you have, and have a game you want. They can’t see your library.",
-      "none": "No swaps yet",
-      "noneBody": "The more games you answer, the better the chance.",
-      "noGames": "Which games do you have to swap?",
-      "noWants": "Which games would you like to get?",
-      "failed": "Couldn’t look for swaps",
-      "failedBody": "Your answers may not be saved yet. Check your connection.",
-      "forYours": "For your {{title}}",
-      "again": "More games"
-    },
-    "empty": {
-      "title": "That’s all for now",
-      "body": "You’ve answered every game we have for you. More will come as people nearby add games.",
-      "search": "Search games"
-    },
-    "loadFailed": "Couldn’t load games. Check your connection.",
-    "saveFailed": "Couldn’t save that. Try again.",
-    "consoles": "My consoles",
-    "consolesMore": "⁦{{console}} +{{n}}⁩"
-  },
   "library": {
     "private": "Only you see it",
     "offer": "List it",
@@ -1150,12 +1094,16 @@
   },
   "matches": {
     "title": "Matches",
+    "give": "You give",
+    "get": "You get",
+    "all": "{{side}}: all games",
+    "perfect": "Perfect match",
+    "perfectMany": "Perfect matches",
+    "getFor": "You can get it for {{title}}",
     "offer": "Offer",
-    "skip": "Skip",
-    "skipped": "Swap skipped",
     "sending": "Sending your offer in a moment",
     "sent": "Offer sent",
-    "swaps": "Swaps",
-    "none": "No swaps right now"
+    "none": "No matches right now",
+    "loadFailed": "We couldn’t load your matches"
   }
 }

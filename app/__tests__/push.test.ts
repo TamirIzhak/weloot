@@ -81,6 +81,10 @@ describe('push taps', () => {
       pathname: '/listings/[id]',
       params: { id: 'l1' },
     });
+    expect(push.targetOf({ type: 'listing', listingId: 'l1', source: 'match' })).toEqual({
+      pathname: '/swap/[listingId]',
+      params: { listingId: 'l1' },
+    });
     expect(push.targetOf({ type: 'library', game: '1_ps5' })).toEqual({
       pathname: '/me/[section]',
       params: { section: 'library', offer: '1_ps5' },

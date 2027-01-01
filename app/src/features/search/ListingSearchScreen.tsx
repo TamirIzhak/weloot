@@ -19,18 +19,7 @@ import {
   type PlatformKey,
 } from '@weloot/shared';
 
-import {
-  Button,
-  Chip,
-  cn,
-  ErrorState,
-  GameIcon,
-  Input,
-  Text,
-  SignHeading,
-  Screen,
-} from '@/components';
-import { useRequireAuth } from '@/features/auth/authGate';
+import { Chip, cn, ErrorState, GameIcon, Input, Text, SignHeading, Screen } from '@/components';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
@@ -476,22 +465,14 @@ function Results({
   );
 }
 
-/** Every listing was shown: games to swipe through in Quick Match, which has thousands, or to search for. */
+/** Every listing was shown: well-known games to search for. */
 function End({ onSearch }: { onSearch: (query: string) => void }) {
   const { t } = useTranslation();
-  const router = useRouter();
-  const requireAuth = useRequireAuth();
   return (
     <View className="gap-4 py-4" testID="search-end">
       <Text tone="secondary" className="text-center">
         {t('search.others.end')}
       </Text>
-      <Button
-        variant="secondary"
-        label={t('quickMatch.title')}
-        onPress={() => requireAuth('stash', () => router.push('/matches'))}
-        testID="search-end-quick-match"
-      />
       <SuggestedGames onSearch={onSearch} />
     </View>
   );

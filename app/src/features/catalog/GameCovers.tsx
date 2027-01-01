@@ -31,7 +31,7 @@ const READABLE = 60;
 const STRIP = 22;
 
 /** The same with and without a console, so covers side by side line up. */
-const coverHeight = (width: number) =>
+export const coverHeight = (width: number) =>
   Math.round((width * 4) / 3) + (width >= READABLE ? STRIP : 0);
 
 /** A game's case: its console across the top, its cover, and without one its name. */
@@ -39,10 +39,13 @@ export function GameCover({
   game,
   width,
   selected = false,
+  framed = false,
 }: {
   game: CoverGame;
   width: number;
   selected?: boolean;
+  /** In gold, without the tick. */
+  framed?: boolean;
 }) {
   const { coverImageId, igdbGameId, platform, gameTitle } = game;
   const known = useCovers(coverImageId === undefined && igdbGameId ? [igdbGameId] : []);
@@ -51,7 +54,7 @@ export function GameCover({
     <View
       className={cn(
         'overflow-hidden rounded-[12px] border-[3px] bg-surface-raised',
-        selected ? 'border-primary' : 'border-border',
+        selected || framed ? 'border-primary' : 'border-border',
       )}
       style={{ width, height: coverHeight(width) }}
     >

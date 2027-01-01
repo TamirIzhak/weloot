@@ -151,10 +151,6 @@ export function LibraryScreen({
             onPress: () =>
               router.push({ pathname: '/add', params: { to: 'library', from: 'stash' } }),
           }}
-          secondaryAction={{
-            label: t('quickMatch.title'),
-            onPress: () => router.dismissTo('/matches'),
-          }}
           testID="library-empty"
         />
         {history}
