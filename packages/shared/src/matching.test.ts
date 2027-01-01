@@ -51,7 +51,7 @@ describe('computeMatch', () => {
     ).toEqual({ forA: null, forB: null });
   });
 
-  it('is one-way when B has what A wants: a match for A only', () => {
+  it('is one-way when B has what A wants: for B, only that A wants it', () => {
     const { forA, forB } = computeMatch({
       aWants: [{ igdbGameId: ELDEN, platform: 'ps5' }],
       bWants: [],
@@ -61,7 +61,15 @@ describe('computeMatch', () => {
     expect(forA).toMatchObject({ theirListingIds: ['b1'], myListingIds: [], perfect: false });
     // A has no active listing, so there's no place to measure from.
     expect(forA).not.toHaveProperty('distanceKm');
-    expect(forB).toBeNull();
+    expect(forA?.swap).toBe(false);
+    expect(forB).toMatchObject({
+      theirListingIds: [],
+      myListingIds: ['b1'],
+      perfect: false,
+      swap: true,
+    });
+    // After everything B asked for.
+    expect(forB?.score).toBeLessThan(-100);
   });
 
   it('is perfect when both have something the other wants (same console), for both', () => {
@@ -84,7 +92,7 @@ describe('computeMatch', () => {
       aListings: [listing('a1', ZELDA, { platform: 'switch' })],
       bListings: [listing('b1', ELDEN)],
     });
-    expect(forA).toBeNull();
+    expect(forA).toMatchObject({ perfect: false, theirListingIds: [], myListingIds: ['a1'] });
     expect(forB).toMatchObject({ perfect: false, theirListingIds: ['a1'] });
   });
 
@@ -97,7 +105,7 @@ describe('computeMatch', () => {
       bListings: [listing('b1', ELDEN)],
     });
     expect(forA).toMatchObject({ perfect: false });
-    expect(forB).toBeNull();
+    expect(forB).toMatchObject({ perfect: false, theirListingIds: [] });
   });
 
   it('measures a one-way match from the closest listing the viewer has, even an unrelated one', () => {

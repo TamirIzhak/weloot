@@ -2,13 +2,13 @@ import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
-  listingSchema,
   MAX_SWAP_PARTNERS,
   wantlistItemSchema,
   wantsListing,
   type SwapPartnersResult,
 } from '@weloot/shared';
 
+import { listingsOf } from './lists';
 import { MAX_WANTERS_PER_GAME } from './wantedNearYou';
 
 // "Can be swapped for my game" (PRD W4): people who want a game the caller lists for trade, and list something for
@@ -25,10 +25,8 @@ export async function handleSwapPartners(
   }
   const { db } = deps;
   const { uid } = auth;
-  const activeOf = (owner: string) =>
-    db.collection('listings').where('userId', '==', owner).where('status', '==', 'active').get();
   const [listings, settings] = await Promise.all([
-    activeOf(uid),
+    listingsOf(db, uid),
     db.collection('users').doc(uid).collection('private').doc('settings').get(),
   ]);
   const blocked = new Set(
@@ -37,13 +35,7 @@ export async function handleSwapPartners(
       return Array.isArray(value) ? (value as string[]) : [];
     }),
   );
-  const mine = listings.docs
-    .flatMap((d) => {
-      const parsed = listingSchema.safeParse(d.data());
-      if (!parsed.success || !parsed.data.isForTrade) return [];
-      return [{ ...parsed.data, id: d.id, ...parsed.data.location }];
-    })
-    .slice(0, MAX_GAMES);
+  const mine = listings.filter((l) => l.isForTrade).slice(0, MAX_GAMES);
 
   const wanters = new Set<string>();
   for (const igdbGameId of new Set(mine.map((l) => l.igdbGameId))) {
@@ -64,8 +56,7 @@ export async function handleSwapPartners(
   const userIds: string[] = [];
   for (const other of wanters) {
     if (userIds.length === MAX_SWAP_PARTNERS) break;
-    const theirs = await activeOf(other);
-    if (theirs.docs.some((d) => d.get('isForTrade') === true)) userIds.push(other);
+    if ((await listingsOf(db, other)).some((l) => l.isForTrade)) userIds.push(other);
   }
   return { userIds: userIds.sort() };
 }

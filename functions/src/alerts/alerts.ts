@@ -8,12 +8,13 @@ import {
   limitsConfigSchema,
   listingSchema,
   PLATFORMS,
-  snapToArea,
   wantlistItemSchema,
   wantsListing,
   wantsNotification,
   type ListingDoc,
 } from '@weloot/shared';
+
+import { placesOf } from '../matching/lists';
 
 // Alerts (PRD W8, #49): when a listing becomes active (new or reactivated), the people with a matching "Notify me"
 // alert or want list item, within their radius, get it in "New for you" and, rate-limited, a push:
@@ -96,18 +97,6 @@ type Candidate = {
 
 function isActive(data: unknown): boolean {
   return (data as { status?: unknown } | undefined)?.status === 'active';
-}
-
-async function placesOf(db: Firestore, uid: string) {
-  const [locations, listings] = await Promise.all([
-    db.collection('users').doc(uid).collection('locations').get(),
-    db.collection('listings').where('userId', '==', uid).where('status', '==', 'active').get(),
-  ]);
-  return [...locations.docs, ...listings.docs].flatMap((d) => {
-    const lat: unknown = d.get('lat') ?? d.get('location.lat');
-    const lng: unknown = d.get('lng') ?? d.get('location.lng');
-    return typeof lat === 'number' && typeof lng === 'number' ? [snapToArea(lat, lng)] : [];
-  });
 }
 
 export async function limitsOf(db: Firestore): Promise<AlertLimits> {

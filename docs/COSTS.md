@@ -25,3 +25,5 @@ Opening Wanted asks Algolia once for all its games together (#226), however many
 Search opens on what's listed nearby (2027-01-01): one search when the tab is first opened, in place of the one for popular games.
 
 Pulling a list down (#208) asks Algolia again at most once a minute per list, whatever the number of pulls: two searches on Home, one or two in search, one in a "See all" list. Other pulls shuffle what the phone already has.
+
+Matching reads one document per person instead of every want and listing of both (#315, 2027-01-01): each game someone adds reads about 7 documents for every person who wants it, however big the two collections are. Before, a dealer adding 1,000 games that five people each want read a few million.

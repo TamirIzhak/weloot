@@ -27,12 +27,14 @@ export type MatchListing = {
 
 /** One side's view of a match: what the other user has for me, what I have for them. */
 export type MatchResult = {
-  /** What they have that I want: games open to trade first, then the console I asked for. */
+  /** What they have that I want: games open to trade first, then the console I asked for. None, when only they want. */
   theirListingIds: string[];
   /** What I have, open to trade, that they want. */
   myListingIds: string[];
   /** Both sides have something to trade that the other wants. */
   perfect: boolean;
+  /** They want a game of mine that's open to trade: something of theirs may come back for it. */
+  swap: boolean;
   score: number;
   /** Closest pair of listings between the two users, when both have one involved. */
   distanceKm?: number;
@@ -62,10 +64,15 @@ function wanted(listings: readonly MatchListing[], wants: readonly MatchWant[]):
   return [...exact, ...byId.filter((l) => !exact.includes(l) && fits(l, false))];
 }
 
+/** A big collection is usually in one or two places. */
+const spots = (listings: readonly MatchListing[]) => [
+  ...new Map(listings.map((l) => [`${l.lat},${l.lng}`, l])).values(),
+];
+
 function closest(a: readonly MatchListing[], b: readonly MatchListing[]): number | undefined {
   let best: number | undefined;
-  for (const x of a) {
-    for (const y of b) {
+  for (const x of spots(a)) {
+    for (const y of spots(b)) {
       const d = distanceKm(x, y);
       if (best === undefined || d < best) best = d;
     }
@@ -87,7 +94,9 @@ export function matchScore(input: {
 }): number {
   const distancePenalty = Math.min(input.distanceKm ?? 0, 100) / 2;
   return (
-    (input.perfect ? 100 : 0) +
+    (input.perfect ? 100 : 0) -
+    // Nothing I asked for: after everything that is.
+    (input.theirCount === 0 ? 200 : 0) +
     10 * Math.min(input.theirCount, 5) +
     5 * Math.min(input.myCount, 5) +
     (input.theirPhotos ? 5 : 0) -
@@ -101,18 +110,23 @@ function sideOf(
   theirs: MatchListing[],
   mine: MatchListing[],
   allMine: readonly MatchListing[],
+  allTheirs: readonly MatchListing[],
 ): MatchResult | null {
-  // Only "they have something I want" makes a match for me (one-way); "I have something they want" alone is a
-  // match for them.
-  if (theirs.length === 0) return null;
   const theirSwaps = theirs.filter((l) => l.isForTrade);
   const mySwaps = mine.filter((l) => l.isForTrade);
+  const swap = mySwaps.length > 0;
+  if (theirs.length === 0 && !swap) return null;
   const perfect = theirSwaps.length > 0 && mySwaps.length > 0;
-  const distance = perfect ? closest(theirSwaps, mySwaps) : closest(theirs, allMine);
+  const distance = perfect
+    ? closest(theirSwaps, mySwaps)
+    : theirs.length > 0
+      ? closest(theirs, allMine)
+      : closest(allTheirs, mySwaps);
   return {
     theirListingIds: [...ids(theirSwaps), ...ids(theirs.filter((l) => !l.isForTrade))],
     myListingIds: ids(mySwaps),
     perfect,
+    swap,
     score: matchScore({
       perfect,
       theirCount: theirs.length,
@@ -137,7 +151,7 @@ export function computeMatch(input: {
   const bHasForA = wanted(input.bListings, input.aWants);
   const aHasForB = wanted(input.aListings, input.bWants);
   return {
-    forA: sideOf(bHasForA, aHasForB, input.aListings),
-    forB: sideOf(aHasForB, bHasForA, input.bListings),
+    forA: sideOf(bHasForA, aHasForB, input.aListings, input.bListings),
+    forB: sideOf(aHasForB, bHasForA, input.bListings, input.aListings),
   };
 }

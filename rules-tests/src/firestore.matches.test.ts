@@ -43,6 +43,8 @@ describe('matches', () => {
   it('hides them from everyone else, guests included', async () => {
     await assertFails(getDoc(doc(as('bob'), 'matches/alice/items/bob')));
     await assertFails(getDoc(doc(guest(), 'matches/alice/items/bob')));
+    await assertFails(getDoc(doc(as('alice'), 'matchLists/alice')));
+    await assertFails(getDoc(doc(as('bob'), 'matchLists/alice')));
   });
 
   it('lets no client write matches, not even the owner (functions only)', async () => {

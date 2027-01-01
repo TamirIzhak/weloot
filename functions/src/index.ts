@@ -218,7 +218,12 @@ const matchOptions = { timeoutSeconds: 300 };
 export const matchOnListing = onDocumentWritten(
   { ...matchOptions, document: 'listings/{listingId}' },
   async (event) => {
-    await matchOnListingWrite(adminDb(), event.data?.before.data(), event.data?.after.data());
+    await matchOnListingWrite(
+      adminDb(),
+      event.params.listingId,
+      event.data?.before.data(),
+      event.data?.after.data(),
+    );
   },
 );
 
@@ -228,6 +233,7 @@ export const matchOnWant = onDocumentWritten(
     await matchOnWantWrite(
       adminDb(),
       event.params.uid,
+      event.params.itemId,
       event.data?.before.data(),
       event.data?.after.data(),
       (fresh) => notifyPerfectMatch(adminDb(), pushSender(), fresh),

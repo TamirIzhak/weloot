@@ -38,7 +38,7 @@ function randomFrom(seed: number) {
 type Row = Record<string, unknown>;
 
 async function clear() {
-  for (const name of ['listings', 'wantlist', 'matches', 'users', 'newForYou'])
+  for (const name of ['listings', 'wantlist', 'matches', 'matchLists', 'users', 'newForYou'])
     await db.recursiveDelete(db.collection(name));
 }
 
@@ -73,8 +73,8 @@ async function expected() {
     for (const other of USERS) {
       if (me === other || blocks[me]?.includes(other) || blocks[other]?.includes(me)) continue;
       const theirs = has(other, me);
-      if (theirs.length === 0) continue;
       const mine = has(me, other).filter((l) => l.isForTrade === true);
+      if (theirs.length + mine.length === 0) continue;
       out[`${me}/${other}`] = {
         ids: theirs.map((l) => l.id).sort(),
         mine: mine.map((l) => l.id).sort(),
@@ -120,7 +120,7 @@ async function storm(seed: number, changes: number) {
           : null;
       const ref = db.doc(`wantlist/${user}/items/${game}_${platform ?? 'any'}`);
       const before = await write(ref, after);
-      events.push(() => matchOnWantWrite(db, user, before, after ?? undefined));
+      events.push(() => matchOnWantWrite(db, user, ref.id, before, after ?? undefined));
     } else if (kind < 0.93) {
       const ref = db.doc(`listings/${user}-${Math.floor(random() * 3)}`);
       const forTrade = random() < 0.7;
@@ -146,7 +146,7 @@ async function storm(seed: number, changes: number) {
             }
           : null;
       const before = await write(ref, after);
-      events.push(() => matchOnListingWrite(db, before, after ?? undefined));
+      events.push(() => matchOnListingWrite(db, ref.id, before, after ?? undefined));
     } else {
       const other = pick(USERS.filter((u) => u !== user));
       running.push(
