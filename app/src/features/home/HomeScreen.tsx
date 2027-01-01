@@ -84,6 +84,8 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     new Set((forYou ?? []).map((tile) => tile.id)),
     deal,
   );
+  // While it loads, what it most likely will be.
+  const isNear = around?.isNear ?? hasArea;
   useImperativeHandle(ref, () => ({
     load: () => {
       setPulls((n) => n + 1);
@@ -158,9 +160,9 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
       ) : (
         <Shelf
           {...shelf}
-          title={t(hasArea ? 'home.near.title' : 'home.near.titleAnywhere')}
+          title={t(isNear ? 'home.near.title' : 'home.near.titleAnywhere')}
           items={around?.near ?? null}
-          onSeeAll={around?.others ? undefined : seeAll('near')}
+          onSeeAll={around?.others ? undefined : seeAll(isNear ? 'near' : 'games')}
           testID="home-near"
         />
       )}
