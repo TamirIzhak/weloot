@@ -104,7 +104,7 @@ export function WantlistScreen({
           <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
             <View className="flex-row items-center gap-3">
               <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
-                {item.platform ? <CaseStrip label={PLATFORMS[item.platform].label} /> : null}
+                {item.platform ? <CaseStrip platform={item.platform} /> : null}
                 {cover ? (
                   <Image
                     source={coverUrl(cover, 'cover_big')}

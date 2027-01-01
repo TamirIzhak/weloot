@@ -58,7 +58,7 @@ export function GameCover({
       )}
       style={{ width, height: coverHeight(width) }}
     >
-      {platform && width >= READABLE ? <CaseStrip label={PLATFORMS[platform].label} /> : null}
+      {platform && width >= READABLE ? <CaseStrip platform={platform} /> : null}
       {cover ? (
         <Image
           source={coverUrl(cover, 'cover_big')}

@@ -177,7 +177,7 @@ export function LibraryScreen({
       {shownOwned.map((game) => (
         <Card key={game.id} className="flex-row items-center gap-3 p-3" testID={`owned-${game.id}`}>
           <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
-            <CaseStrip label={PLATFORMS[game.platform].label} />
+            <CaseStrip platform={game.platform} />
             {game.coverImageId ? (
               <Image
                 source={coverUrl(game.coverImageId, 'cover_big')}
