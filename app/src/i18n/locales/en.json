@@ -94,7 +94,9 @@
       "released": "Just released",
       "swappedCount": "{{n}} swaps",
       "wantedCount": "{{n}} people want it",
-      "want": "Want it"
+      "want": "Want it",
+      "traders": "Top traders",
+      "trader": "Place {{place}}: {{name}}, traded with {{n}} people"
     },
     "empty": "No games here yet. Be the first."
   },

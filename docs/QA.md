@@ -253,6 +253,7 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Signed in: "Hi" and the name. With an offer waiting: who, what for what, and "Answer" opens the chat. After they said "We swapped": "Confirm". With neither, a possible swap. With nothing listed, the question.
 - [ ] No game shows twice in the listed parts, and never your own. A cover on the bars or in the fan opens that game's listings.
 - [ ] "Most swapped" or "Most wanted": the bars rise when they come into view. "Just released": a swipe or a tap brings a card forward; the star adds it to Wanted, with Undo.
+- [ ] "Top traders": three on a podium and up to seven below, with their names and pictures; someone you blocked isn't there.
 - [ ] Scroll to the end of "More games": more keep coming, then "All games".
 - [ ] With 1 game listed in all of WeLoot, and with 1,000: nothing looks broken, and it scrolls smoothly.
 - [ ] Receive an offer: it's at the top of Home, and the dot on Inbox stays until you answer.

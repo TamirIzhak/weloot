@@ -31,6 +31,7 @@ import { MemberHero, StartHero, waitingHero } from './Hero';
 import { useListingsByIds } from './homeData';
 import { useHeld, useStill } from './still';
 import { Mosaic, Part, Wall } from './tiles';
+import { Traders } from './Traders';
 
 /** Pulling Home down (#208): asks for new listings, then shows other ones. */
 export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
@@ -51,7 +52,7 @@ export function HomeScreen({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { uid } = useViewer();
+  const { uid, excludedUserIds } = useViewer();
   // Each pull reads the matched listings again, as it searches again for the others.
   const [pulls, setPulls] = useState(0);
   const livePerfect = useMatchFeed('perfect', SHELF_SIZE, pulls);
@@ -189,6 +190,11 @@ export function HomeScreen({
       {boards && boards.released.length > 0 ? (
         <Fan games={boards.released} onPress={(game) => openGame(game.igdbGameId, game.title)} />
       ) : null}
+      <Traders
+        traders={(boards?.traders ?? []).filter(
+          ({ userId }) => userId === uid || !excludedUserIds.includes(userId),
+        )}
+      />
       {around && around.more.length > 0 ? (
         <More items={around.more} scrollY={scrollY} onPress={open} />
       ) : null}

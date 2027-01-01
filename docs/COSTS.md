@@ -26,7 +26,7 @@ Search opens on what's listed nearby (2027-01-01): one search when the tab is fi
 
 Pulling a list down (#208) asks Algolia again at most once a minute per list, whatever the number of pulls: two searches on Home, one or two in search, one in a "See all" list. Other pulls shuffle what the phone already has.
 
-Home (2027-01-01) makes two searches however far it's scrolled, and reads one document for its boards. Those are worked out once a night with the catalog, from at most 2,000 reads (up to 1,000 finished swaps and 1,000 wanted games), which is well within the free 50,000 a day. The stage's pictures are in the app, so it downloads nothing; they add 0.6 MB once to an update.
+Home (2027-01-01) makes two searches however far it's scrolled, and reads one document for its boards and one for each of the ten top traders. Those are worked out once a night with the catalog, from at most about 2,050 reads (up to 1,000 finished swaps, 1,000 wanted games and 30 traders), which is well within the free 50,000 a day. The stage's pictures are in the app, so it downloads nothing; they add 0.6 MB once to an update.
 
 Matching reads one document per person instead of every want and listing of both (#315, 2027-01-01): each game someone adds reads about 7 documents for every person who wants it, however big the two collections are. Before, a dealer adding 1,000 games that five people each want read a few million.
 

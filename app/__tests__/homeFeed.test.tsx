@@ -346,6 +346,31 @@ describe('Home feed', () => {
       expect(mockPush).toHaveBeenCalledTimes(1);
     });
 
+    it('has the top ten traders, oneself too, without who was blocked', async () => {
+      mockViewer = { ...mockViewer, uid: 'u3', excludedUserIds: ['u3', 'u1'] };
+      mockBoards = {
+        traders: Array.from({ length: 10 }, (_, i) => ({ userId: `u${i}`, count: 20 - i })),
+      };
+      const view = await renderHome();
+      await settle();
+      expect(screen.getAllByTestId(/^home-trader-/)).toHaveLength(9);
+      const label = (place: number) =>
+        String(screen.getByTestId(`home-trader-${place}`).props.accessibilityLabel);
+      expect(label(1)).toContain('u0');
+      expect(label(3)).toContain('u3');
+      expect(label(4)).toContain('u4');
+      await view.unmount();
+      mockBoards = {
+        traders: [
+          { userId: 'u1', count: 9 },
+          { userId: 'u4', count: 5 },
+        ],
+      };
+      await renderHome();
+      await settle();
+      expect(screen.queryByTestId('home-traders')).toBeNull();
+    });
+
     it('leaves them out when there are none, or they can’t be read', async () => {
       await renderHome();
       await settle();

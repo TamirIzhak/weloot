@@ -3,14 +3,14 @@ import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 import { homeBoardsSchema } from '@weloot/shared';
 
-import { BOARD_SIZE, saveCountBoards, saveReleasedBoard } from './boards';
+import { BOARD_SIZE, saveCountBoards, saveReleasedBoard, TRADERS_SIZE } from './boards';
 
 jest.mock('firebase-functions', () => ({ logger: { info: jest.fn(), warn: jest.fn() } }));
 
 const db = getFirestore(getApps()[0] ?? initializeApp());
 const NOW = Date.UTC(2027, 0, 10);
 const DAY = 86_400_000;
-const NAMES = ['games', 'wantlist', 'alerts', 'conversations', 'config'];
+const NAMES = ['users', 'games', 'wantlist', 'alerts', 'conversations', 'config'];
 
 async function clear() {
   for (const name of NAMES) await db.recursiveDelete(db.collection(name));
@@ -113,6 +113,58 @@ describe('most swapped', () => {
       [2, 3],
       [3, 3],
     ]);
+  });
+});
+
+describe('top traders', () => {
+  const person = (uid: string, ratingAvg = 0, more: object = {}) =>
+    db.doc(`users/${uid}`).set({
+      username: `${uid}_name`,
+      usernameLower: `${uid}_name`,
+      ratingAvg,
+      ratingCount: ratingAvg ? 2 : 0,
+      completedTrades: 0,
+      createdAt: at(100),
+      updatedAt: at(1),
+      ...more,
+    });
+  const traders = async () => (await boards()).traders.map((t) => [t.userId, t.count]);
+
+  it('counts different people, sales too, and the better rated first among equals', async () => {
+    await Promise.all([person('ann', 4.2), person('ben', 5), person('cat'), person('dan')]);
+    for (const other of ['p1', 'p2', 'p3']) {
+      await swap('ann', other, [1, null]);
+      await swap('ben', other, [1, 2]);
+    }
+    for (const other of ['p4', 'p5', 'p6', 'p7']) await swap(other, 'cat', [1, 2]);
+    // Two people only, again and again.
+    for (let i = 0; i < 5; i++) await swap('dan', i % 2 ? 'q1' : 'q2', [1, 2]);
+    await saveCountBoards(db, NOW);
+    expect(await traders()).toEqual([
+      ['cat', 4],
+      ['ben', 3],
+      ['ann', 3],
+    ]);
+  });
+
+  it('leaves out the badly rated and the deleted, and stops at ten', async () => {
+    const names = Array.from({ length: 13 }, (_, i) => `t${String(i).padStart(2, '0')}`);
+    await Promise.all(
+      names.map((uid, i) => person(uid, i === 0 ? 2 : 0, i === 1 ? { deletedAt: at(1) } : {})),
+    );
+    await Promise.all(
+      names.flatMap((uid) => ['x', 'y', 'z'].map((o) => swap(uid, `${uid}${o}`, [1, 2]))),
+    );
+    await saveCountBoards(db, NOW);
+    expect(await traders()).toHaveLength(TRADERS_SIZE);
+    expect((await traders()).map(([uid]) => uid)).toEqual(names.slice(2, 12));
+  });
+
+  it('is empty without enough of them', async () => {
+    await person('ann');
+    for (const other of ['p1', 'p2', 'p3']) await swap('ann', other, [1, 2]);
+    await saveCountBoards(db, NOW);
+    expect(await traders()).toEqual([]);
   });
 });
 

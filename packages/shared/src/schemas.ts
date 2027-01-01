@@ -213,8 +213,8 @@ const countedGameSchema = boardGameSchema.extend({ count: z.number().int().posit
 export type CountedGame = z.infer<typeof countedGameSchema>;
 
 /**
- * `config/home` 🔒: what Home says about all of WeLoot, worked out once a night. Games and counts only, nobody's name.
- * A board without enough behind it is empty, and Home leaves it out.
+ * `config/home` 🔒: what Home says about all of WeLoot, worked out once a night. Traders are
+ * only IDs: their name and picture come from their public profile, so a deleted account shows nobody. A board without enough behind it is empty, and Home leaves it out.
  */
 export const homeBoardsSchema = z.object({
   /** Came out lately, newest first. */
@@ -223,6 +223,8 @@ export const homeBoardsSchema = z.object({
   swapped: z.array(countedGameSchema).default([]),
   /** Most wanted, most first. */
   wanted: z.array(countedGameSchema).default([]),
+  /** Who swapped with the most people, most first. */
+  traders: z.array(z.object({ userId: uid, count: z.number().int().positive() })).default([]),
 });
 export type HomeBoards = z.infer<typeof homeBoardsSchema>;
 
