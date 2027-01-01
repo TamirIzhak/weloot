@@ -8,7 +8,6 @@ import { dealt, type PlatformKey } from '@weloot/shared';
 import { EmptyState, ErrorState } from '@/components';
 import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
-import { onConsoles } from '@/features/listings/grid/worksOn';
 import { useDeal } from '@/features/refresh/useDeal';
 import { usePull, type Pull } from '@/features/refresh/usePull';
 import { toTile } from '@/features/search/searchFilters';
@@ -152,7 +151,7 @@ function SearchFeed({
   return (
     <Grid
       pull={pull}
-      items={hits.map((hit) => onConsoles(toTile(hit, browsing, language), [platform]))}
+      items={hits.map((hit) => toTile(hit, browsing, language))}
       onEndReached={search.hasMore ? search.loadMore : undefined}
       footer={
         search.loadingMore ? (

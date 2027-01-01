@@ -34,16 +34,14 @@ const EVERY_CARD: ListingTileData[] = [
     ...PHOTOS,
     id: 'perfect-all',
     isForTrade: true,
-    worksOn: 'xbox_series',
     copies: 12,
     wantsYours: 'God of War Ragnarök',
   },
-  { ...BASE, ...PHOTOS, id: 'copies', copies: 12, worksOn: 'switch2' },
+  { ...BASE, ...PHOTOS, id: 'copies', copies: 12 },
   {
     ...BASE,
     ...PHOTOS,
     id: 'new-photos',
-    worksOn: 'ps5',
     platform: 'xbox_series',
   },
 ];

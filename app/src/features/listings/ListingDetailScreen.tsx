@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { alsoPlaysOn, PLATFORMS } from '@weloot/shared';
+import { PLATFORMS } from '@weloot/shared';
 
 import {
   Badge,
@@ -111,7 +111,6 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const details = useGameDetails(listing.igdbGameId);
   const marked = want.isMarked(listing);
   const gameWanted = !own && !marked && want.isWanted(listing.igdbGameId, listing.platform);
-  const others = alsoPlaysOn(listing);
   const viewer = auth.status === 'signedIn' && !own ? auth.user.uid : undefined;
   // A copy that's only for sale isn't half of a swap, also when its owner has others that are.
   const match = useSwapMatch(listing.isForTrade ? viewer : undefined, listing.userId, listing.id);
@@ -183,13 +182,6 @@ function ListingDetail({ listing }: { listing: Listing }) {
             <View className="flex-row flex-wrap items-center gap-1.5">
               <GameIcon name={mediumIcon(listing.platform)} color={colors['text-secondary']} />
               <ConsoleName label={PLATFORMS[listing.platform].label} />
-              {others.length > 0 ? (
-                <Text variant="caption" tone="secondary" testID="listing-also-on">
-                  {t('listings.detail.alsoOn', {
-                    consoles: others.map((key) => isolate(PLATFORMS[key].label)).join(', '),
-                  })}
-                </Text>
-              ) : null}
               {listing.hasPhotos ? (
                 <Badge tone="accent" label={t('listings.photos.badge')} />
               ) : null}

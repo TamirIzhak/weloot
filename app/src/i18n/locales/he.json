@@ -628,7 +628,6 @@
     "tile": {
       "distance": "~{{km}} ק״מ",
       "wantsYours": "רוצים את {{title}} שלך",
-      "worksOn": "עובד ב־{{console}}",
       "copies": "{{n}} עותקים"
     },
     "detail": {
@@ -655,8 +654,7 @@
       "distance": "מרחק",
       "genre": "ז׳אנר",
       "orTrade": "או החלפה",
-      "listedOn": "פורסם {{date}}",
-      "alsoOn": "עובד גם ב־{{consoles}}"
+      "listedOn": "פורסם {{date}}"
     }
   },
   "search": {

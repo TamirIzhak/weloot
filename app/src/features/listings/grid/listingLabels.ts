@@ -4,7 +4,7 @@ import { I18nManager } from 'react-native';
 import { PLATFORMS } from '@weloot/shared';
 
 import { usePerfect } from '@/features/matches/perfect';
-import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
+import { currentLanguage, formatNumber, formatPrice } from '@/i18n';
 
 import type { ListingTileData } from './ListingTile';
 
@@ -36,9 +36,6 @@ export function useListingLabels(item: ListingTileData) {
   const wantsYours = item.wantsYours
     ? t('listings.tile.wantsYours', { title: item.wantsYours })
     : undefined;
-  const worksOn = item.worksOn
-    ? t('listings.tile.worksOn', { console: isolate(PLATFORMS[item.worksOn].label) })
-    : undefined;
   const copies =
     (item.copies ?? 1) > 1
       ? t('listings.tile.copies', { n: formatNumber(item.copies ?? 1, language) })
@@ -47,7 +44,6 @@ export function useListingLabels(item: ListingTileData) {
     item.gameTitle,
     copies,
     PLATFORMS[item.platform].label,
-    worksOn,
     t(`listings.condition.${item.condition}`),
     // Price, "Trade", or both ("Trade · ₪150").
     [item.isForTrade ? t('listings.form.forTrade') : null, amount].filter(Boolean).join(' · '),
@@ -58,5 +54,5 @@ export function useListingLabels(item: ListingTileData) {
   ]
     .filter(Boolean)
     .join(', ');
-  return { amount, distance, wantsYours, worksOn, copies, perfect, all };
+  return { amount, distance, wantsYours, copies, perfect, all };
 }

@@ -14,7 +14,7 @@ import {
 } from '@/features/alerts/alertsApi';
 import { useRequireAuth } from '@/features/auth/authGate';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
-import { fitsConsole, onConsoles } from '@/features/listings/grid/worksOn';
+import { fitsConsole } from '@/features/listings/grid/fitsConsole';
 import { useMyListings } from '@/features/listings/myListings';
 import { listingToTile } from '@/features/listings/tileData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
@@ -23,7 +23,6 @@ import { useNews } from '@/features/news/news';
 import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
 import { useWantButton } from '@/features/wantlist/useWantButton';
-import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
@@ -46,16 +45,12 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   const { t } = useTranslation();
   const router = useRouter();
   const viewer = useViewer();
-  const want = useWantToggle();
   const wantButton = useWantButton();
   const stage = useContext(NameStageContext);
   const { uid } = viewer;
   const hasArea = useBrowsingLocation((s) => s.location !== null);
   const platform = useHomeConsole((s) => s.platform);
   const fits = (item: ListingTileData) => platform === null || fitsConsole(item, platform);
-  /** An older console's copy says it works on the one chosen above, or the one it's wanted for. */
-  const told = <T extends ListingTileData>(item: T) =>
-    onConsoles(item, [platform ?? want.wishFor(item.igdbGameId, item.platform)?.platform]);
 
   // Each pull reads the matched listings again, as it searches again for the others.
   const [pulls, setPulls] = useState(0);
@@ -143,7 +138,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
             {...shelf}
             title={t('home.forYou')}
             // Matches come in a moment; a row that may turn out empty doesn't hold a place meanwhile.
-            items={(forYou ?? []).map((tile) => ({ ...told(tile), isNew: isNew(tile.id) }))}
+            items={(forYou ?? []).map((tile) => ({ ...tile, isNew: isNew(tile.id) }))}
             onSeeAll={matchesLeft ? seeAll(matchesLeft) : undefined}
             testID="home-for-you"
           />
@@ -154,7 +149,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
       <Shelf
         {...shelf}
         title={t(hasArea ? 'home.new.title' : 'home.new.titleAnywhere')}
-        items={around?.latest.map(told) ?? null}
+        items={around?.latest ?? null}
         onSeeAll={seeAll('new')}
         testID="home-new"
       />
@@ -162,7 +157,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
         {...shelf}
         layout="list"
         title={t('home.categories.bargains')}
-        items={(around?.bargains ?? []).map(told)}
+        items={around?.bargains ?? []}
         onSeeAll={seeAll('bargains')}
         testID="home-bargains"
       />

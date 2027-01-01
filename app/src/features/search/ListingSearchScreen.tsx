@@ -33,7 +33,6 @@ import {
 } from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
-import { onConsoles } from '@/features/listings/grid/worksOn';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
@@ -374,8 +373,7 @@ function Results({
 
   const open = (item: ListingTileData) =>
     router.push({ pathname: '/listings/[id]', params: { id: item.id } });
-  const tile = (hit: ListingRecord) =>
-    onConsoles(toTile(hit, area, language), filters.playableOn ?? []);
+  const tile = (hit: ListingRecord) => toTile(hit, area, language);
   // Below everything that was found, and never mixed with it.
   const rest = state.hasMore ? [] : [...similar, ...(others.hits ?? [])];
   const onMapNow = map && !nothing;
