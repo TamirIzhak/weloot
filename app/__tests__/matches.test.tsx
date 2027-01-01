@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
-import { landsOn } from '@/features/matches/Carousel';
+import { gameAt, landsOn, placeOf } from '@/features/matches/Wheel';
 import { OFFER_WAITS_MS } from '@/features/matches/laterOffer';
 import { MatchesScreen } from '@/features/matches/MatchesScreen';
 import { useSwapChoices } from '@/features/matches/openSwaps';
@@ -271,20 +271,29 @@ describe('the trade window', () => {
     mockMatches = ids.map((id, i) => match(`p${i}`, [id]));
     mockHits = ids.map((id, i) => hit(`t${id}`, `p${i}`, `Theirs ${i}`));
     await open();
-    expect(screen.getAllByTestId(/^give-m/).length).toBeLessThanOrEqual(6);
+    expect(screen.getAllByTestId(/^give-m/).length).toBeLessThanOrEqual(9);
     await tap('give-all');
     await fireEvent.changeText(screen.getByTestId('all-search'), 'game 37');
     await tap('all-m37');
     expect(chosen()).toEqual(['Game 37', 'Theirs 37']);
-    expect(screen.getAllByTestId(/^give-m/).length).toBeLessThanOrEqual(11);
+    expect(screen.getAllByTestId(/^give-m/).length).toBeLessThanOrEqual(9);
   });
 });
 
 it('ends a swipe a few games on at most, and never past the ends', () => {
   expect(landsOn(10, 2.4, 1000)).toBe(12);
-  expect(landsOn(10, 90, 1000)).toBe(14);
+  expect(landsOn(10, 90, 1000)).toBe(22);
   expect(landsOn(1, -3, 1000)).toBe(0);
   expect(landsOn(8, 3, 10)).toBe(9);
+});
+
+it('goes round from the last game to the first, the short way', () => {
+  expect(landsOn(0, -2)).toBe(-2);
+  expect(gameAt(-2, 10)).toBe(8);
+  expect(gameAt(23, 10)).toBe(3);
+  expect(placeOf(8, 0, 10, true)).toBe(-2);
+  expect(placeOf(1, 19, 10, true)).toBe(21);
+  expect(placeOf(3, 0, 4, false)).toBe(3);
 });
 
 describe('leaving the app', () => {
