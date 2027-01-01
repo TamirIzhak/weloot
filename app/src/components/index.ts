@@ -19,6 +19,7 @@ export { KeyboardView } from './KeyboardView';
 export { PageTabs } from './PageTabs';
 export { Segments } from './Segments';
 export { SwipeBetween } from './SwipeBetween';
+export { SwipePages } from './SwipePages';
 export { Skeleton, type SkeletonProps } from './Skeleton';
 export { StepSlider, stopAt, type StepSliderProps } from './StepSlider';
 export { Text, type TextProps, type TextTone, type TextVariant } from './Text';

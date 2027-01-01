@@ -34,9 +34,17 @@ const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.
 
 /**
  * The stash → My library (#181, #233): everything the user has, what's listed first. Only they see the rest; one tap
- * offers a game. `managing` is a listing to open for changes.
+ * offers a game. `managing` is a listing to open for changes; while it isn't the page in view (`open`), it asks nothing.
  */
-export function LibraryScreen({ uid, managing }: { uid: string; managing?: string }) {
+export function LibraryScreen({
+  uid,
+  managing,
+  open = true,
+}: {
+  uid: string;
+  managing?: string;
+  open?: boolean;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const save = useSave();
@@ -62,6 +70,7 @@ export function LibraryScreen({ uid, managing }: { uid: string; managing?: strin
   // A game from a swap that's still wanted: asked about once.
   const arrived = library.games.find(
     (game) =>
+      open &&
       ready &&
       game.fromDeal !== undefined &&
       !asked?.includes(gotKey(game)) &&

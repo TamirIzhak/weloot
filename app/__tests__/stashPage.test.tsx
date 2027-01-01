@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import MySection from '@/app/me/[section]';
@@ -64,6 +64,17 @@ describe('the stash', () => {
     const title = mockOptions.headerTitle?.();
     await render(<>{title}</>);
     expect(screen.getByText('The stash')).toBeTruthy();
+  });
+
+  it('has the other list ready beside the open one, hidden from screen readers', async () => {
+    jest.useFakeTimers();
+    mockParams = { section: 'wantlist' };
+    await render(<MySection />);
+    expect(screen.queryByText(/^library/, { includeHiddenElements: true })).toBeNull();
+    await act(async () => jest.advanceTimersByTime(400));
+    expect(screen.getByText(/^library/, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(/^library/, { includeHiddenElements: false })).toBeNull();
+    jest.useRealTimers();
   });
 
   it('opens the library on the listing to manage', async () => {
