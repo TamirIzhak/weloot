@@ -436,7 +436,7 @@ On a phone:
 
 Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 to 20:00 in Israel, both languages, not for a game that's listed or gone, not with Deals notifications off.
 
-- [ ] Home's covers have the console in a gold strip above the picture, in Hebrew and English; the longest (Series X|S) fits.
+- [ ] Home's covers have the console in a strip above the picture (PlayStation blue, Nintendo red, Xbox green, as in Search, the stash and Wanted), in Hebrew and English; the longest (Series X|S) fits.
 - [ ] After a real swap of three weeks: the push comes, and a tap opens "How to list it" for that game; Back leads to the library.
 
 ## Placeholders while loading (2027-01-01)

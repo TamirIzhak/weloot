@@ -26,7 +26,11 @@ export type ColorToken =
   | 'notice'
   | 'on-notice'
   | 'on-primary'
-  | 'on-accent';
+  | 'on-accent'
+  | 'console-ps'
+  | 'console-nintendo'
+  | 'console-xbox'
+  | 'on-console';
 
 export const colors = palette.colors;
 export const radius = palette.radius;

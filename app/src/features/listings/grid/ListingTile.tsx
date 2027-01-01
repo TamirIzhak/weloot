@@ -145,7 +145,7 @@ export function ListingTile({
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 + CASE_STRIP_HEIGHT }}>
         {/* No room to write the console below, so it's on the case, as on Home's covers (owner, 2027-01-01). */}
-        <CaseStrip label={PLATFORMS[item.platform].label} />
+        <CaseStrip platform={item.platform} />
         {cover(width - BORDER * 2)}
         <View className="px-1.5 py-0.5" style={{ height: infoHeight }}>
           {price}

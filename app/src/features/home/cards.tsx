@@ -53,7 +53,7 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
           style={{ height: COVER_HEIGHT }}
         >
           {/* As in the stash: the console on the case, above the picture and never on it (owner, 2027-01-01). */}
-          <CaseStrip label={PLATFORMS[item.platform].label} />
+          <CaseStrip platform={item.platform} />
           <View className="flex-1">
             <CardPictures
               item={item}
@@ -62,7 +62,9 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
             />
           </View>
         </View>
-        {item.isNew ? <Dot className="absolute -end-1 -top-1" testID={`new-${item.id}`} /> : null}
+        {item.isNew ? (
+          <Dot onCover className="absolute -end-1 -top-1" testID={`new-${item.id}`} />
+        ) : null}
         <View className="pt-1.5">
           <ScrollingName>{item.gameTitle}</ScrollingName>
           <View className="flex-row">
