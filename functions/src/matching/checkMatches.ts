@@ -10,6 +10,8 @@ import {
   type MatchWant,
 } from '@weloot/shared';
 
+import { recomputePair } from './matches';
+
 // Checks the stored matches against the data they come from (the `check-matches` job, dev project only). Reads
 // everything, so it's for a small project. The output is public: counts only, never who or which game.
 
@@ -30,6 +32,8 @@ export async function checkMatches(db: Firestore) {
   const wants = new Map<string, MatchWant[]>();
   const wantIds = new Map<string, Set<string>>();
   const stored = new Map<string, MatchResult>();
+  /** Pairs (viewer/other) whose stored match isn't what it should be. */
+  const wrong: string[] = [];
   let unreadable = 0;
   for (const d of items.docs) {
     const owner = d.ref.parent.parent;
@@ -84,11 +88,16 @@ export async function checkMatches(db: Firestore) {
     const now = stored.get(pair);
     if (!now) missing++;
     else if (sign(now) !== sign(match)) different++;
+    else continue;
+    wrong.push(pair);
   }
   /** Games with the perfect match sign on them that their viewer doesn't want. */
   let signsWithoutWish = 0;
   for (const [pair, match] of stored) {
-    if (!right.has(pair)) leftOver++;
+    if (!right.has(pair)) {
+      leftOver++;
+      wrong.push(pair);
+    }
     if (!match.perfect) continue;
     const mine = wants.get(pair.split('/')[0] ?? '') ?? [];
     for (const id of match.theirListingIds) {
@@ -96,6 +105,19 @@ export async function checkMatches(db: Firestore) {
       if (!listing || !mine.some((want) => wantsListing(want, listing))) signsWithoutWish++;
     }
   }
+
+  /** Of the wrong ones, those with a copy for an older console that plays on the one asked for (a rule of its own). */
+  const withOlderConsole = wrong.filter((pair) => {
+    const [me = '', other = ''] = pair.split('/');
+    const older = (viewer: string, owner: string) =>
+      (listings.get(owner) ?? []).some((listing) => {
+        const asked = (wants.get(viewer) ?? []).filter((want) => wantsListing(want, listing));
+        return (
+          asked.length > 0 && asked.every((w) => w.platform && w.platform !== listing.platform)
+        );
+      });
+    return older(me, other) || older(other, me);
+  }).length;
 
   /** Found for a wish that's off Wanted by now, and still shown on Home. */
   let foundForOldWish = 0;
@@ -113,7 +135,7 @@ export async function checkMatches(db: Firestore) {
         foundForOldWish++;
     }
   }
-  return {
+  const counts = {
     people: people.length,
     wants: [...wants.values()].flat().length,
     openListings: open.size,
@@ -123,10 +145,24 @@ export async function checkMatches(db: Firestore) {
     missing,
     different,
     leftOver,
+    withOlderConsole,
     signsWithoutWish,
     found,
     foundForOldWish,
   };
+  return { counts, wrong };
+}
+
+/**
+ * Computes the wrong matches again, the way the matching functions do, without telling anyone. For matches from before a
+ * rule changed: nothing else touches them until one of the two changes something.
+ */
+export async function repairMatches(db: Firestore, wrong: readonly string[]): Promise<number> {
+  for (const pair of wrong) {
+    const [me = '', other = ''] = pair.split('/');
+    await recomputePair(db, me, other);
+  }
+  return wrong.length;
 }
 
 const WAIT_MS = 60_000;

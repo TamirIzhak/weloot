@@ -1,4 +1,4 @@
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
@@ -32,6 +32,7 @@ export function MatchesScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const toast = useToast();
+  const router = useRouter();
   const requireAuth = useRequireAuth();
   const focused = useIsFocused();
   const swaps = useOpenSwaps(uid, useMatchFeed('perfect', SHELF_SIZE));
@@ -55,15 +56,22 @@ export function MatchesScreen({ uid }: { uid: string }) {
     if (shown) noticeSwaps(uid, shown.split(','));
   }, [uid, shown, noticeSwaps]);
 
-  const send = (key: string, { id, mine }: Swap) => {
+  const send = (key: string, { id, mine, gameTitle }: Swap) => {
     offer(key, true);
     startConversation({
       listingId: id,
       opener: 'offer',
       offer: { itemsFrom: [mine.id], itemsTo: [id], cashAgorot: 0 },
     }).then(
-      () => {
-        toast.show(t('matches.sent'), 'success');
+      ({ conversationId }) => {
+        toast.show(t('matches.sent'), 'success', {
+          title: gameTitle,
+          go: {
+            label: t('offers.openChat'),
+            onPress: () =>
+              router.push({ pathname: '/conversations/[id]', params: { id: conversationId } }),
+          },
+        });
         // A push when they answer is the point of sending an offer: ask now, if not asked yet.
         void registerForPush(true);
       },
@@ -73,7 +81,9 @@ export function MatchesScreen({ uid }: { uid: string }) {
         toast.show(
           t(reason),
           'error',
-          canRetryOffer(reason) ? { retry: () => send(key, { id, mine } as Swap) } : undefined,
+          canRetryOffer(reason)
+            ? { retry: () => send(key, { id, mine, gameTitle } as Swap) }
+            : undefined,
         );
       },
     );

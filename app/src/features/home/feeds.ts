@@ -92,9 +92,9 @@ export type MatchTile = ListingTileData & { ownerId: string; mine?: Listing };
  * Listings from the user's matches (#21), best match first: `perfect` = mutual matches (their first matching
  * listing each), `wanted` = what one-way matches have for the user (mutual ones are already under Perfect).
  * Keeps to the viewer's search radius once they chose a location. A perfect match says which of the viewer's games
- * the other person wants. `null` while loading.
+ * the other person wants. `null` while loading; a new `version` reads the listings again.
  */
-export function useMatchFeed(kind: MatchFeed, max: number): MatchTile[] | null {
+export function useMatchFeed(kind: MatchFeed, max: number, version = 0): MatchTile[] | null {
   const viewer = useViewer();
   const browsing = useBrowsingLocation((s) => s.location);
   const matches = useMatches(viewer.uid);
@@ -116,7 +116,7 @@ export function useMatchFeed(kind: MatchFeed, max: number): MatchTile[] | null {
       ? relevant.map((m) => [m.theirListingIds[0] ?? '', m.myListingIds[0] ?? ''])
       : [],
   );
-  const listings = useListingsByIds(ids);
+  const listings = useListingsByIds(ids, version);
   const mine = useListingsByIds([...new Set([...mineFor.values()].filter(Boolean))]);
   if (matches.status === 'loading' || listings.status === 'loading') return null;
   if (matches.status === 'error' || listings.status === 'error') return [];
