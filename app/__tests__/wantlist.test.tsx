@@ -8,6 +8,7 @@ import { ToastProvider } from '@/components';
 import { useStill } from '@/features/home/still';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
+import { useTradePair } from '@/features/matches/tradePair';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
 
 const mockSetDoc = jest.fn();
@@ -16,7 +17,7 @@ const mockDeleteDoc = jest.fn();
 const mockUpdateDoc = jest.fn();
 const mockLogEvent = jest.fn();
 const mockPush = jest.fn();
-const mockDismissTo = jest.fn();
+const mockNavigate = jest.fn();
 const mockRequireAuth = jest.fn();
 const mockRegisterForPush = jest.fn();
 const mockSearch = jest.fn();
@@ -43,6 +44,9 @@ jest.mock('@react-native-firebase/firestore', () => ({
   updateDoc: (...args: unknown[]) => mockUpdateDoc(...args),
   deleteDoc: (...args: unknown[]) => mockDeleteDoc(...args),
 }));
+let mockPerfect: unknown[] = [];
+jest.mock('@/features/home/feeds', () => ({ useMatchFeed: () => mockPerfect }));
+jest.mock('@/features/offers/offersApi', () => ({ useMyConversations: () => [] }));
 jest.mock('@react-native-firebase/auth', () => ({
   getAuth: () => ({ currentUser: mockCurrentUid ? { uid: mockCurrentUid } : null }),
 }));
@@ -65,7 +69,7 @@ jest.mock('@/features/search/useListingSearch', () => ({
   useListingSearch: (params: unknown) => mockSearch(params),
 }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: mockPush, dismissTo: mockDismissTo }),
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
 }));
 
 const at = (ms: number) => ({ toMillis: () => ms });
@@ -363,10 +367,20 @@ describe('WantlistScreen', () => {
     );
   });
 
-  it('points an empty list to Quick Match', async () => {
-    mockDocs = [];
+  it('shows my game that gets a wanted one, and opens the two', async () => {
+    mockPerfect = [
+      {
+        id: 'theirs',
+        igdbGameId: 119133,
+        gameTitle: 'Elden Ring',
+        ownerId: 'dan',
+        mine: { id: 'mine1', igdbGameId: 5, gameTitle: 'Returnal', coverImageId: 'co1' },
+      },
+    ];
     await renderScreen(<WantlistScreen uid="me" />);
-    await fireEvent.press(screen.getByText('Quick Match'));
-    expect(mockDismissTo).toHaveBeenCalledWith('/matches');
+    expect(screen.getAllByTestId(/^want-swap-/)).toHaveLength(1);
+    await fireEvent.press(screen.getByLabelText('You can get it for Returnal'));
+    expect(useTradePair.getState()).toMatchObject({ give: 'mine1', get: 'theirs' });
+    mockPerfect = [];
   });
 });

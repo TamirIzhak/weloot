@@ -12,6 +12,7 @@ import { currentLanguage, formatNumber } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 
 import { actionFor, groupConversations, groupOf } from './groups';
+import { PerfectRow } from './PerfectRow';
 
 /** Inbox (PRD §9-B4, #26): conversations grouped Needs action / Active deals / Chats / Completed, with unread counts. */
 export function InboxScreen({ me }: { me: string }) {
@@ -25,13 +26,16 @@ export function InboxScreen({ me }: { me: string }) {
   }
   if (conversations.length === 0) {
     return (
-      <EmptyState
-        title={t('inbox.emptyTitle')}
-        body={t('inbox.emptyBody')}
-        primaryAction={{ label: t('inbox.findGames'), onPress: () => router.push('/search') }}
-        className="m-4"
-        testID="inbox-empty"
-      />
+      <>
+        <PerfectRow me={me} />
+        <EmptyState
+          title={t('inbox.emptyTitle')}
+          body={t('inbox.emptyBody')}
+          primaryAction={{ label: t('inbox.findGames'), onPress: () => router.push('/search') }}
+          className="m-4"
+          testID="inbox-empty"
+        />
+      </>
     );
   }
   return (
@@ -39,6 +43,7 @@ export function InboxScreen({ me }: { me: string }) {
       sections={groupConversations(conversations, me)}
       keyExtractor={(c) => c.id}
       stickySectionHeadersEnabled={false}
+      ListHeaderComponent={<PerfectRow me={me} />}
       contentContainerStyle={{ paddingBottom: bottomInset }}
       renderSectionHeader={({ section }) => (
         <Text

@@ -65,7 +65,7 @@ Needs the dev build with the native modules (#63) for location.
 - [ ] Settings → Language: tap the other language → the app restarts mirrored (RTL ↔ LTR) and stays that way after reopening.
 - [ ] Settings → Account shows the sign-in method (Google/Facebook/Discord/phone). A social account shows Phone "Verify" → the verify sheet → afterwards "Verified ✓".
 - [ ] Settings → Saved addresses: lists addresses; tap one to edit; "Add an address" works.
-- [ ] Settings → Vibration (guests too): switching it on is felt. On: a short vibration when a pull is far enough to refresh, when the lid shuts on a wanted game, on a Quick Match swipe (not its buttons), on accepting an offer and on the confirmation that completes a swap. Off: none.
+- [ ] Settings → Vibration (guests too): switching it on is felt. On: a short vibration when a pull is far enough to refresh, when the lid shuts on a wanted game, on accepting an offer and on the confirmation that completes a swap. Off: none.
 - [ ] Search radius chips change the selection and stay after reopening Settings.
 - [ ] News and offers switch: on/off sticks after reopening.
 - [ ] Support → WhatsApp opens a chat with support with "My user ID: …" filled in (needs `EXPO_PUBLIC_SUPPORT_WHATSAPP`).
@@ -184,15 +184,17 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Report: Send stays disabled until a reason is picked; sending shows "Thanks. We'll look into it." and closes. The report appears in Firestore `reports` (console). Reporting the same listing again updates that report.
 - [ ] Hebrew: the page and the report screen read right to left; the username and numbers stay readable.
 
-## Quick Match (#181)
+## Matches, the trade window (#315)
 
-- [ ] Home → Quick Match: the first time it explains itself and asks for consoles; the info button shows that again and changes the consoles. Also from both lists in the stash, next to "Add a game"; not from the profile.
-- [ ] Swipe right → in Wanted; swipe left → gone for good; "Have it" → in My library. Undo takes the last one back.
-- [ ] In Hebrew, right is still "want" and the buttons are in the same places.
-- [ ] After ten games: possible swaps open the listing; without any, it says so.
-- [ ] My library → Add a game: search, choose; a game for several consoles asks which one. One that's already there says so. An empty library offers the same button.
-- [ ] Add one that's in Wanted → "You got <game>!" asks whether to take it off Wanted; "Keep it there" leaves it.
-- [ ] My library: switching on a game that was never listed opens the listing form filled in; backing out leaves it off, and once published it's on. "Remove" asks first.
+- [ ] Matches: a game of mine above, what it gets below, whose it is and how far. A swipe or a press on another game of mine changes what's below. A perfect match comes first, with a gold line.
+- [ ] A press on the chosen game opens its page; back returns to the same swap.
+- [ ] The grid sign by each side: all its games; from 13, a search and consoles. A press chooses one. Back closes it.
+- [ ] Offer: the covers cross over, and after 7 seconds it's sent, with a way to its chat. Undo brings the swap back and sends nothing.
+- [ ] With 1 game and with hundreds: nothing jumps, and a swipe moves four games at most.
+- [ ] Nobody wants a game of mine: "No matches right now" and adding games.
+- [ ] Inbox: one row above the chats, the same height for 1 match and for 20 and more. One opens its ready offer; more open Matches. The push of a perfect match opens the ready offer too.
+- [ ] The ready offer: nothing is sent until the button; then the chat opens. A chat that exists opens at once; a game that's gone leads to the other's page.
+- [ ] Stash → Wanted: a game a perfect match has shows my game that gets it, which opens the two in Matches.
 
 ## Wanted, the want list (#20)
 
@@ -201,14 +203,14 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
 - [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
 - [ ] Wanted → Add a game: one console or "Any console"; one that's there says so.
-- [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; no switches; "3 copies near you, from ₪80" → those copies (PS4 ones too when PS5 is wanted), "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → Quick Match.
+- [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; no switches; "3 copies near you, from ₪80" → those copies (PS4 ones too when PS5 is wanted), "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → adding games.
 - [ ] The same game on another console is a separate item; adding the same one twice keeps one.
 - [ ] Delete account → the want list is gone too (Firestore console: `wantlist/{uid}`).
 - [ ] Hebrew: labels and hearts sit correctly in RTL.
 
 ## UX round 2 (#204)
 
-- [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end Quick Match and games to search for.
+- [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end games to search for.
 - [ ] Search nonsense → one message, at most three "Did you mean" titles, then the other games.
 - [ ] Map: a cover or a gold dot for every game, none on top of another; closer up dots become covers. The chest's lid opens and shuts until the map is there. Tap a game → its card over the map; tap the card → its page; Back → the same map and card. Tap the map → the card goes. Android's Back closes the map, not the app.
 - [ ] Game page → Show on map: its cover alone, in its area. Tapping it goes back to its page.
@@ -226,7 +228,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Red dots (#210, two phones)
 
-- [ ] First start after the update: no dots, except on Quick Match until it's opened once.
+- [ ] First start after the update: no dots.
 - [ ] On another tab, get a new perfect match → a dot on Home, then on its card; it goes when the game is opened.
 - [ ] A wanted game gets listed nearby → the same.
 - [ ] The other person says "We swapped", and the message was read → a dot on Inbox and on the row; both stay after reading it, and go once B answered.

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
@@ -15,11 +15,16 @@ import {
   GameIcon,
   Text,
   IconButton,
+  Sign,
   LoadingRows,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { isCalled, StashSearch } from '@/features/stash/StashSearch';
 import { shareDomain, shareWantlist } from '@/features/share/share';
+import { useMatchFeed } from '@/features/home/feeds';
+import { useOpenSwaps, type Swap } from '@/features/matches/openSwaps';
+import { useTradePair } from '@/features/matches/tradePair';
+import { GameCover } from '@/features/catalog/GameCovers';
 import { colors } from '@/theme/tokens';
 
 import { CopiesLine } from './CopiesLine';
@@ -28,6 +33,9 @@ import { useWantedCopies } from './useWantedCopies';
 import { useWantToggle } from './useWantToggle';
 import { WantButton } from './WantButton';
 import { useWantlist } from './wantlistApi';
+
+/** Perfect matches looked at for the whole list: each reads two listings. */
+const SWAPS = 20;
 
 /**
  * The stash → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
@@ -42,6 +50,17 @@ export function WantlistScreen({ uid }: { uid: string }) {
   const covers = useCovers(
     state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
   );
+  // The perfect matches by what they get me: one press from the swap itself.
+  const swaps = new Map(
+    (useOpenSwaps(uid, useMatchFeed('perfect', SWAPS)) ?? []).map((swap) => [
+      swap.igdbGameId,
+      swap,
+    ]),
+  );
+  const openSwap = (swap: Swap) => {
+    useTradePair.getState().set(swap.mine.id, swap.id);
+    router.navigate('/matches');
+  };
   const { near, copies } = useWantedCopies(state.status === 'ready' ? state.items : []);
 
   if (state.status === 'loading') return <LoadingRows />;
@@ -55,10 +74,6 @@ export function WantlistScreen({ uid }: { uid: string }) {
             label: t('library.add'),
             onPress: () =>
               router.push({ pathname: '/add', params: { to: 'wantlist', from: 'stash' } }),
-          }}
-          secondaryAction={{
-            label: t('quickMatch.title'),
-            onPress: () => router.dismissTo('/matches'),
           }}
           testID="wantlist-empty"
         />
@@ -77,6 +92,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
       {shown.length === 0 ? <Text tone="secondary">{t('stash.notFound')}</Text> : null}
       {shown.map((item) => {
         const cover = covers[item.igdbGameId];
+        const swap = swaps.get(item.igdbGameId);
         return (
           <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
             <View className="flex-row items-center gap-3">
@@ -104,6 +120,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
                   <CopiesLine want={item} copies={copies.get(item.id)} near={near} />
                 ) : null}
               </View>
+              {swap ? <SwapFor swap={swap} onPress={() => openSwap(swap)} /> : null}
               <View className="self-start">
                 <WantButton
                   wanted
@@ -137,5 +154,34 @@ export function WantlistScreen({ uid }: { uid: string }) {
         testID="wantlist-share"
       />
     </View>
+  );
+}
+
+/** My game that gets this one: opens the two in the trade window. */
+function SwapFor({ swap, onPress }: { swap: Swap; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { mine } = swap;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('matches.getFor', { title: mine.gameTitle })}
+      onPress={onPress}
+      className="items-center active:opacity-80"
+      testID={`want-swap-${swap.igdbGameId}`}
+    >
+      <GameCover
+        game={{
+          key: mine.id,
+          igdbGameId: mine.igdbGameId,
+          gameTitle: mine.gameTitle,
+          coverImageId: mine.coverImageId,
+        }}
+        width={48}
+        framed
+      />
+      <View className="-mt-4">
+        <Sign name="swap" size={30} />
+      </View>
+    </Pressable>
   );
 }

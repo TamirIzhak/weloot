@@ -118,7 +118,7 @@ export const LoadingSwap = ({ testID }: { testID?: string }) => (
   </Loading>
 );
 
-/** One big card, as in Quick Match. */
+/** One big card. */
 export const LoadingCard = ({ testID }: { testID?: string }) => (
   <Loading className="items-center gap-5 px-4 py-4" testID={testID}>
     <Block className="h-[400px] w-full rounded-card" />

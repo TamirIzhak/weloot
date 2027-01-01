@@ -3,24 +3,56 @@ import { AppState } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
+import { landsOn } from '@/features/matches/Carousel';
 import { OFFER_WAITS_MS } from '@/features/matches/laterOffer';
 import { MatchesScreen } from '@/features/matches/MatchesScreen';
 import { useSwapChoices } from '@/features/matches/openSwaps';
+import { useTradePair } from '@/features/matches/tradePair';
 import { useNews } from '@/features/news/news';
 import { useRatingNews } from '@/features/news/useRatingNews';
 
 const mockStart = jest.fn();
 const mockPush = jest.fn();
-let mockPerfect: unknown[] | null = [];
+const mockSearch = jest.fn();
+let mockMatches: Record<string, unknown>[] | null = [];
+let mockListings: Record<string, unknown>[] = [];
+let mockHits: unknown[] = [];
 let mockChats: unknown[] = [];
-let mockFocused = true;
 let mockRatings = 4;
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
-  useIsFocused: () => mockFocused,
+  useIsFocused: () => true,
 }));
-jest.mock('@/features/home/feeds', () => ({ SHELF_SIZE: 10, useMatchFeed: () => mockPerfect }));
+jest.mock('@react-native-firebase/firestore', () => ({
+  getFirestore: jest.fn(),
+  collection: jest.fn(),
+  where: jest.fn(),
+  orderBy: jest.fn(),
+  limit: jest.fn(),
+  query: jest.fn(),
+  onSnapshot: (_query: unknown, next: (snapshot: unknown) => void) => {
+    if (mockMatches)
+      next({ docs: mockMatches.map(({ id, ...data }) => ({ id, data: () => data })) });
+    return () => undefined;
+  },
+}));
+jest.mock('@/features/home/homeData', () => ({
+  useListingsByIds: (ids: string[]) => ({
+    status: 'ready',
+    value: mockListings.filter((listing) => ids.includes(listing.id as string)),
+  }),
+}));
+jest.mock('@/features/search/useListingSearch', () => ({
+  useListingSearch: (params: unknown) => {
+    mockSearch(params);
+    return params ? { status: 'ready', hits: mockHits } : { status: 'loading' };
+  },
+}));
+jest.mock('@/features/search/useViewer', () => ({
+  useViewer: () => ({ uid: 'me', excludedUserIds: ['me'], radiusKm: 30, pending: false }),
+}));
+jest.mock('@/features/wantlist/useCovers', () => ({ useCovers: () => ({}) }));
 jest.mock('@/features/offers/offersApi', () => {
   class OfferError extends Error {
     reason: string;
@@ -35,9 +67,6 @@ jest.mock('@/features/offers/offersApi', () => {
     startConversation: (...args: unknown[]) => mockStart(...args),
   };
 });
-jest.mock('@/features/auth/authGate', () => ({
-  useRequireAuth: () => (_reason: string, action: () => void) => action(),
-}));
 jest.mock('@/features/auth/AuthProvider', () => ({
   useAuth: () => ({
     status: 'signedIn',
@@ -52,23 +81,38 @@ jest.mock('@/features/profile/usePublicProfile', () => ({
 jest.mock('@/features/listings/grid/listingLabels', () => ({
   useListingLabels: () => ({ distance: '3 km' }),
 }));
-jest.mock('@/features/quickMatch/QuickMatchScreen', () => {
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { QuickMatchScreen: () => <Text>games to answer</Text> };
-});
-jest.mock('@/features/quickMatch/quickMatchApi', () => ({
-  useQuickMatchState: () => ({ platforms: ['ps5', 'switch'], hidden: [] }),
-}));
 
-const swap = (id: string, title: string) => ({
+const at = { toMillis: () => 1, toDate: () => new Date(1) };
+const listing = (id: string, userId: string, gameTitle: string, more: object = {}) => ({
   id,
-  igdbGameId: 1,
-  gameTitle: title,
+  userId,
+  igdbGameId: [...id].reduce((sum, c) => sum * 31 + c.charCodeAt(0), 7) % 99991,
+  gameTitle,
   platform: 'ps5',
   condition: 'good',
+  isForTrade: true,
+  isForSale: false,
+  photoPaths: [],
+  hasPhotos: false,
+  status: 'active',
+  location: { areaName: 'Haifa', lat: 32.8, lng: 35 },
+  ...more,
+});
+const match = (id: string, mine: string[], theirs: string[] = []) => ({
+  id,
+  theirListingIds: theirs,
+  myListingIds: mine,
+  perfect: theirs.length > 0,
+  swap: true,
+  score: 1,
+  distanceKm: 3,
+  updatedAt: at,
+});
+const hit = (id: string, userId: string, gameTitle: string) => ({
+  ...listing(id, userId, gameTitle),
+  objectID: id,
   areaName: 'Haifa',
-  ownerId: `owner-${id}`,
-  mine: { id: 'mine1', gameTitle: 'Returnal', platform: 'ps5', condition: 'like_new' },
+  _geoloc: { lat: 32.8, lng: 35 },
 });
 const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -81,11 +125,26 @@ const page = () => (
     </ToastProvider>
   </SafeAreaProvider>
 );
+const open = async () => {
+  await render(page());
+  const view = screen.queryByTestId('trade-window');
+  if (view)
+    await fireEvent(view, 'layout', { nativeEvent: { layout: { width: 390, height: 680 } } });
+};
 const tap = (id: string) => fireEvent.press(screen.getByTestId(id));
 const wait = (ms: number) =>
   act(async () => {
     jest.advanceTimersByTime(ms);
   });
+/** The covers cross first. */
+const offer = async () => {
+  await tap('swap-offer');
+  await wait(1000);
+};
+const chosen = () =>
+  screen
+    .getAllByRole('button', { selected: true })
+    .map((card) => String(card.props.accessibilityLabel));
 let leave: (state: string) => void = () => undefined;
 const OFFER = {
   listingId: 'a',
@@ -97,37 +156,71 @@ beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockStart.mockResolvedValue({ conversationId: 'c1', created: true });
-  mockPerfect = [swap('a', 'Elden Ring'), swap('b', 'Zelda')];
+  mockListings = [
+    listing('mine1', 'me', 'Returnal'),
+    listing('mine2', 'me', 'Hades'),
+    listing('a', 'dan', 'Elden Ring'),
+  ];
+  // Dan has what I want for Returnal; Noa wants Hades, and lists something I didn't ask for.
+  mockMatches = [match('dan', ['mine1'], ['a']), match('noa', ['mine2'])];
+  mockHits = [hit('b', 'noa', 'Zelda'), hit('c', 'dan', 'Mario Kart')];
   mockChats = [];
-  mockFocused = true;
-  useSwapChoices.setState({ skipped: [], offered: [] });
+  useSwapChoices.setState({ offered: [] });
+  useTradePair.setState({ give: null, get: null });
   useNews.setState({ ready: true, noticed: {} });
 });
 afterEach(() => jest.useRealTimers());
 
-describe('Matches', () => {
-  it('shows a swap with both games, and the next after a skip that can be taken back', async () => {
-    await render(page());
-    expect(screen.getByText('Elden Ring')).toBeTruthy();
-    expect(screen.getByText('Returnal')).toBeTruthy();
-    expect(screen.getByText(/Haifa.* · 3 km/)).toBeTruthy();
-    expect(useNews.getState().noticed.me?.swaps).toEqual(['a:mine1', 'b:mine1']);
-    await tap('swap-skip');
-    expect(screen.getByTestId('swap-b')).toBeTruthy();
-    await tap('toast-action');
-    expect(screen.getByTestId('swap-a')).toBeTruthy();
+describe('the trade window', () => {
+  it('starts with a perfect match, whose it is, and has what else they list after it', async () => {
+    await open();
+    expect(chosen()).toEqual(['Returnal', 'Elden Ring']);
+    expect(screen.getByTestId('trade-perfect')).toBeTruthy();
+    expect(screen.getByText(/Dan.* · 3 km/)).toBeTruthy();
+    expect(useNews.getState().noticed.me?.swaps).toEqual(['a:mine1']);
+    await tap('get-c');
+    expect(chosen()).toEqual(['Returnal', 'Mario Kart']);
+    expect(screen.getByTestId('trade-other')).toBeTruthy();
   });
 
-  it('sends the offer after a moment', async () => {
-    await render(page());
-    await tap('swap-offer');
-    expect(screen.getByTestId('swap-b')).toBeTruthy();
-    await wait(OFFER_WAITS_MS - 100);
+  it('shows what another game of mine gets', async () => {
+    await open();
+    await tap('give-mine2');
+    expect(chosen()).toEqual(['Hades', 'Zelda']);
+  });
+
+  it('asks for what they all list in one search', async () => {
+    await open();
+    const searches = new Set(
+      mockSearch.mock.calls.flatMap(([params]) => (params ? [JSON.stringify(params)] : [])),
+    );
+    expect(searches.size).toBe(1);
+    expect(mockSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filters: { swapWithUserIds: ['dan', 'noa'] }, perPage: 100 }),
+    );
+  });
+
+  it('opens the page of the chosen game', async () => {
+    await open();
+    await tap('get-a');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'a' } });
+  });
+
+  it('opens on the pair chosen elsewhere', async () => {
+    useTradePair.setState({ give: 'mine1', get: 'c' });
+    await open();
+    expect(chosen()).toEqual(['Returnal', 'Mario Kart']);
+  });
+
+  it('sends the offer after a moment, and goes on to the next swap', async () => {
+    await open();
+    await offer();
+    expect(chosen()).not.toContain('Elden Ring');
+    await wait(OFFER_WAITS_MS - 1200);
     expect(mockStart).not.toHaveBeenCalled();
-    await wait(200);
+    await wait(1300);
     expect(mockStart).toHaveBeenCalledWith(OFFER);
     expect(screen.getByText('Offer sent')).toBeTruthy();
-    expect(screen.getByText('Open chat')).toBeTruthy();
     await tap('toast-action');
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/conversations/[id]',
@@ -136,80 +229,62 @@ describe('Matches', () => {
   });
 
   it('does not send an offer that was taken back, and shows it again', async () => {
-    mockPerfect = [swap('a', 'Elden Ring')];
-    await render(page());
-    await tap('swap-offer');
-    // Nothing jumps: the page stays on the swaps.
-    expect(screen.getByTestId('matches-none')).toBeTruthy();
+    await open();
+    await offer();
     await tap('toast-action');
-    expect(screen.getByTestId('swap-a')).toBeTruthy();
+    expect(chosen()).toEqual(['Returnal', 'Elden Ring']);
     await wait(OFFER_WAITS_MS * 2);
     expect(mockStart).not.toHaveBeenCalled();
   });
 
-  it('sends the first when a second is offered', async () => {
-    await render(page());
-    await tap('swap-offer');
-    await tap('swap-offer');
-    expect(mockStart).toHaveBeenCalledTimes(1);
-    await wait(OFFER_WAITS_MS);
-    expect(mockStart).toHaveBeenCalledTimes(2);
-  });
-
   it('brings the swap back when the offer failed, and can try again', async () => {
     mockStart.mockRejectedValueOnce(new Error('offline'));
-    await render(page());
-    await tap('swap-offer');
+    await open();
+    await offer();
     await wait(OFFER_WAITS_MS);
-    expect(screen.getByTestId('swap-a')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(mockStart).toHaveBeenCalledTimes(2);
   });
 
   it('leaves out swaps that are already talked about, from either side', async () => {
     mockChats = [
-      { listingId: 'a', participants: ['me', 'owner-a'] },
-      { listingId: 'mine1', participants: ['me', 'owner-b'] },
+      { listingId: 'a', participants: ['me', 'dan'] },
+      { listingId: 'mine2', participants: ['me', 'noa'] },
     ];
-    await render(page());
-    expect(screen.queryByTestId(/^swap-/)).toBeNull();
-    expect(screen.getByText('games to answer')).toBeTruthy();
+    await open();
+    expect(chosen()).toEqual(['Returnal', 'Mario Kart']);
+    expect(screen.queryByTestId('give-mine2')).toBeNull();
   });
 
-  it('opens on Quick Match without a swap, and stays there when one turns up', async () => {
-    mockPerfect = [];
-    const view = await render(page());
-    expect(screen.getByText('games to answer')).toBeTruthy();
-    mockPerfect = [swap('a', 'Elden Ring')];
-    await view.rerender(page());
-    expect(screen.getByText('games to answer')).toBeTruthy();
-    expect(screen.getByText('Swaps (1)')).toBeTruthy();
-    // Not seen yet: the dot stays, and coming back for it shows the swap.
-    expect(useNews.getState().noticed.me?.swaps).toBeUndefined();
-    await act(async () => useNews.setState({ matches: true }));
-    mockFocused = false;
-    await view.rerender(page());
-    mockFocused = true;
-    await view.rerender(page());
-    expect(screen.getByTestId('swap-a')).toBeTruthy();
-    expect(useNews.getState().noticed.me?.swaps).toEqual(['a:mine1']);
+  it('says so when there are none, and leads to adding games', async () => {
+    mockMatches = [];
+    await open();
+    await fireEvent.press(screen.getByRole('button'));
+    expect(mockPush).toHaveBeenCalledWith(expect.objectContaining({ pathname: '/add' }));
   });
 
-  it('changes between the two pages, and keeps the chosen one after a visit elsewhere', async () => {
-    useNews.setState({ matches: false });
-    const view = await render(page());
-    await tap('matches-tab-quick');
-    // Which consoles its games are for, in words.
-    expect(screen.getByText(/PS5 \+1/)).toBeTruthy();
-    expect(screen.getByText('games to answer')).toBeTruthy();
-    mockFocused = false;
-    await view.rerender(page());
-    mockFocused = true;
-    await view.rerender(page());
-    expect(screen.getByText('games to answer')).toBeTruthy();
-    await tap('matches-tab-swaps');
-    expect(screen.getByTestId('swap-a')).toBeTruthy();
+  it('draws only what is around the chosen game of hundreds, and finds the others by name', async () => {
+    const ids = Array.from({ length: 50 }, (_, i) => `m${i}`);
+    mockListings = ids.map((id, i) =>
+      listing(id, 'me', `Game ${i}`, i % 2 ? { platform: 'switch' } : {}),
+    );
+    mockMatches = ids.map((id, i) => match(`p${i}`, [id]));
+    mockHits = ids.map((id, i) => hit(`t${id}`, `p${i}`, `Theirs ${i}`));
+    await open();
+    expect(screen.getAllByTestId(/^give-m/).length).toBeLessThanOrEqual(6);
+    await tap('give-all');
+    await fireEvent.changeText(screen.getByTestId('all-search'), 'game 37');
+    await tap('all-m37');
+    expect(chosen()).toEqual(['Game 37', 'Theirs 37']);
+    expect(screen.getAllByTestId(/^give-m/).length).toBeLessThanOrEqual(11);
   });
+});
+
+it('ends a swipe a few games on at most, and never past the ends', () => {
+  expect(landsOn(10, 2.4, 1000)).toBe(12);
+  expect(landsOn(10, 90, 1000)).toBe(14);
+  expect(landsOn(1, -3, 1000)).toBe(0);
+  expect(landsOn(8, 3, 10)).toBe(9);
 });
 
 describe('leaving the app', () => {

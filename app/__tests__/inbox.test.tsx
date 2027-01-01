@@ -15,7 +15,15 @@ import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 const mockPush = jest.fn();
 let mockConversations: Conversation[] | null = [];
 
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+const mockNavigate = jest.fn();
+let mockPerfect: unknown[] = [];
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
+}));
+jest.mock('@/features/home/feeds', () => ({
+  useMatchFeed: (_kind: string, max: number) => mockPerfect.slice(0, max),
+}));
+jest.mock('@/features/wantlist/useCovers', () => ({ useCovers: () => ({}) }));
 jest.mock('@/features/offers/offersApi', () => ({ useMyConversations: () => mockConversations }));
 jest.mock('@/features/profile/usePublicProfile', () => ({
   usePublicProfile: (uid: string) => ({ status: 'ready', profile: { username: `user_${uid}` } }),
@@ -58,6 +66,7 @@ const ALL = [
 ];
 
 beforeEach(() => {
+  mockPerfect = [];
   jest.clearAllMocks();
   mockConversations = ALL;
 });
@@ -165,5 +174,52 @@ describe('InboxScreen', () => {
     await renderInbox();
     await fireEvent.press(screen.getByText('Find games'));
     expect(mockPush).toHaveBeenCalledWith('/search');
+  });
+});
+
+describe('perfect matches in the inbox', () => {
+  const perfect = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `t${i}`,
+      igdbGameId: i + 1,
+      gameTitle: `Theirs ${i}`,
+      platform: 'ps5',
+      ownerId: `p${i}`,
+      mine: { id: `m${i}`, igdbGameId: 500 + i, gameTitle: `Mine ${i}`, platform: 'ps5' },
+    }));
+  const show = () =>
+    render(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 390, height: 844 },
+          insets: { top: 0, left: 0, right: 0, bottom: 0 },
+        }}
+      >
+        <TabBarVisibilityProvider>
+          <InboxScreen me="me" />
+        </TabBarVisibilityProvider>
+      </SafeAreaProvider>,
+    );
+
+  it('opens the ready offer of the only one', async () => {
+    mockConversations = [];
+    mockPerfect = perfect(1);
+    await show();
+    await fireEvent.press(screen.getByTestId('inbox-perfect'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/swap/[listingId]',
+      params: { listingId: 't0', mine: 'm0' },
+    });
+  });
+
+  it('keeps many in one row with their number, above the chats', async () => {
+    mockConversations = ALL;
+    mockPerfect = perfect(300);
+    await show();
+    expect(screen.getAllByTestId('inbox-perfect')).toHaveLength(1);
+    expect(screen.getByText(/20\+/)).toBeTruthy();
+    expect(screen.getByTestId('inbox-row-offerer')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('inbox-perfect'));
+    expect(mockNavigate).toHaveBeenCalledWith('/matches');
   });
 });

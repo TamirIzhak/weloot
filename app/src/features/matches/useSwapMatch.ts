@@ -18,6 +18,15 @@ export function useSwapMatch(
   other: string | undefined,
   listingId?: string,
 ): Listing | null {
+  return useSwapMatchState(uid, other, listingId).mine;
+}
+
+/** The same, and whether it's still loading. */
+export function useSwapMatchState(
+  uid: string | undefined,
+  other: string | undefined,
+  listingId?: string,
+): { loading: boolean; mine: Listing | null } {
   const pair = uid && other && uid !== other ? `${uid}/items/${other}` : '';
   const [state, setState] = useState<{ pair: string; mine: string[]; theirs: string[] } | null>(
     null,
@@ -45,5 +54,8 @@ export function useSwapMatch(
     state?.pair === pair &&
     (listingId === undefined || state.theirs.includes(listingId));
   const mine = useListingsByIds(fits ? state.mine : NONE);
-  return mine.status === 'ready' ? (mine.value[0] ?? null) : null;
+  return {
+    loading: pair !== '' && (state?.pair !== pair || mine.status === 'loading'),
+    mine: mine.status === 'ready' ? (mine.value[0] ?? null) : null,
+  };
 }
