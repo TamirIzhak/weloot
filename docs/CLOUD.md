@@ -57,6 +57,7 @@ GitHub → **Actions → Dev jobs → Run workflow**, also from a phone:
 - `app-build`: the last Android build on Expo: status, error and the end of the failed step.
 - `test-data`: adds 12 test people around Israel (`Test_Noa`…) with 48 listings and want lists. Running it again adds nothing. Nobody answers their chats.
 - `clear-test-data`: removes those people, their listings and want lists. Chats you started with them stay.
+- `check-matches`: compares every stored match with the listings and want lists, times how long a change on Wanted takes to reach the matches (between two test people), and counts failures of the matching functions. It prints numbers only. It reads the whole dev database once, a few thousand reads at most.
 
 All but `app-build` (which reads from Expo) use the deploy account, on the dev project only. Test data must never reach staging or production (PRD §1.2). The results are public, so they show counts and error types, never messages or user data. Keep it that way when adding a job.
 

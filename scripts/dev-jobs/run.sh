@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The jobs of the "Dev jobs" workflow: run.sh check | load-games | photo-access. "Deliver to dev" uses build-minutes. Output is public: counts and error types only.
+# The jobs of the "Dev jobs" workflow: run.sh check | load-games | photo-access | check-matches. "Deliver to dev" uses build-minutes. Output is public: counts and error types only.
 set -euo pipefail
 
 PROJECT=development-1c64a
@@ -101,10 +101,21 @@ load_games() {
   return 1
 }
 
+# How the matching functions did: how many times they ran, failed, and how long they took.
+check_matches() {
+  local name
+  for name in matchonwant matchonlisting alertonlisting; do
+    echo "== $name, last 30 days"
+    gcloud logging read "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"$name\" AND httpRequest.status>0" \
+      --freshness 30d --limit 2000 --format 'json(httpRequest.status,httpRequest.latency)' | node "$HERE/latency.js"
+  done
+}
+
 case "${1:-}" in
   check) check ;;
   load-games) load_games ;;
   photo-access) photo_access ;;
+  check-matches) check_matches ;;
   build-minutes) build_minutes ;;
   *)
     echo "Unknown job" >&2
