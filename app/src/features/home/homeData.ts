@@ -1,4 +1,3 @@
-import { getApp } from '@react-native-firebase/app';
 import {
   collection,
   doc,
@@ -9,17 +8,9 @@ import {
   orderBy,
   query,
 } from '@react-native-firebase/firestore';
-import { getFunctions, httpsCallable } from '@react-native-firebase/functions';
 import { useEffect, useState } from 'react';
 
-import {
-  FIREBASE_REGION,
-  listingSchema,
-  matchSchema,
-  type MatchDoc,
-  type WantedNearYouInput,
-  type WantedNearYouResult,
-} from '@weloot/shared';
+import { listingSchema, matchSchema, type MatchDoc } from '@weloot/shared';
 
 import type { Listing } from '@/features/listings/useListing';
 import { setPerfect } from '@/features/matches/perfect';
@@ -96,42 +87,6 @@ export function useListingsByIds(ids: readonly string[], version = 0): Loadable<
       cancelled = true;
     };
   }, [key, version]);
-
-  if (key === '') return { status: 'ready', value: [] };
-  return state?.key === key ? state.value : { status: 'loading' };
-}
-
-/** "Wanted near you" counts from the server (want lists are private). */
-export function useWantedNearYou(
-  uid: string | undefined,
-  area: WantedNearYouInput | null,
-): Loadable<WantedNearYouResult['games']> {
-  const key = uid && area ? JSON.stringify({ uid, ...area }) : '';
-  const [state, setState] = useState<{
-    key: string;
-    value: Loadable<WantedNearYouResult['games']>;
-  } | null>(null);
-
-  useEffect(() => {
-    if (key === '') return;
-    const { lat, lng, radiusKm } = JSON.parse(key) as WantedNearYouInput;
-    const input: WantedNearYouInput = { lat, lng, radiusKm };
-    let cancelled = false;
-    httpsCallable<WantedNearYouInput, WantedNearYouResult>(
-      getFunctions(getApp(), FIREBASE_REGION),
-      'wantedNearYou',
-    )(input).then(
-      ({ data }) => {
-        if (!cancelled) setState({ key, value: { status: 'ready', value: data.games } });
-      },
-      () => {
-        if (!cancelled) setState({ key, value: { status: 'error' } });
-      },
-    );
-    return () => {
-      cancelled = true;
-    };
-  }, [key]);
 
   if (key === '') return { status: 'ready', value: [] };
   return state?.key === key ? state.value : { status: 'loading' };

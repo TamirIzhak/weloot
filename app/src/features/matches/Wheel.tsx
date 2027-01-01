@@ -21,9 +21,9 @@ const BEHIND = 3;
 /** Drawn: what's seen behind, and two more that are ready to come into view. */
 const AFTER = BEHIND + 2;
 /** Each one behind is this much smaller, and the gaps close up as much. */
-const SHRINK = 0.88;
+const SHRINK = 0.91;
 /** How dark each one behind is, more than the one before it. */
-const DIM = 0.2;
+const DIM = 0.07;
 /** A strong swipe turns the wheel by this many games at most. */
 const MOST_AT_ONCE = 12;
 /** How far a quick swipe carries on, in seconds at its speed. */
@@ -71,7 +71,7 @@ const climbs = (behind: number) => {
 /** The gap above the chosen cover, and how far below the middle it stands so that those behind it fit above. */
 export function stackOf(height: number, width: number): { gap: number; front: number } {
   const cover = coverHeight(width);
-  const gap = Math.max(0, Math.min(cover * 0.4, (height - cover - 16) / climbs(BEHIND)));
+  const gap = Math.max(0, Math.min(cover * 0.7, (height - cover - 32) / climbs(BEHIND)));
   return { gap, front: (gap * climbs(BEHIND)) / 2 };
 }
 

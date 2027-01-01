@@ -259,7 +259,6 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Home's rows: the badge stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
 - [ ] Phone's "Remove animations" on: neither the chest nor the names move.
-- [ ] "Wanted near you" appears only with a location and real counts.
 - [ ] Hebrew: rows scroll from the right, the chest is on the left.
 
 ## Smart empty search (#48)
@@ -450,7 +449,6 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 ## Home is never empty (2027-01-01)
 
 - [ ] Choose each console on Home: the row of covers is always there, also when its games are old, cost under ₪100 or are far. One nobody lists for says so and shows the others' games.
-- [ ] "Wanted near you" shows only the chosen console's games.
 - [ ] Without internet, Home says it couldn't load and offers to try again.
 
 ## The first look at each screen (2027-01-01)

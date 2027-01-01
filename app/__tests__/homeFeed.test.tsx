@@ -18,7 +18,6 @@ import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
 const mockPush = jest.fn();
 const mockRequireAuth = jest.fn();
 const mockSearch = jest.fn();
-const mockCallable = jest.fn();
 const mockGetDoc = jest.fn();
 let mockViewer = {
   uid: undefined as string | undefined,
@@ -74,7 +73,7 @@ jest.mock('@react-native-firebase/analytics', () => ({
 jest.mock('@react-native-firebase/app', () => ({ getApp: () => ({}) }));
 jest.mock('@react-native-firebase/functions', () => ({
   getFunctions: () => ({}),
-  httpsCallable: () => (input: unknown) => mockCallable(input),
+  httpsCallable: () => jest.fn(),
 }));
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: () => ({}),
@@ -183,7 +182,6 @@ beforeEach(() => {
   mockUpdateDoc.mockResolvedValue(undefined);
   useBrowsingLocation.setState({ location: null });
   mockSearch.mockResolvedValue({ results: [{ hits: [RECORD], nbHits: 1, nbPages: 1 }] });
-  mockCallable.mockResolvedValue({ data: { games: [] } });
   mockGetDoc.mockImplementation(async (path: string) => {
     const data = LISTINGS[path];
     if (data?.status !== 'active')
@@ -613,22 +611,6 @@ describe('Home feed', () => {
     expect(Object.keys(read?.closed ?? {})).toEqual(['want']);
   });
 
-  it('shows real "wanted near you" counts from the server for the browsing location', async () => {
-    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
-    useBrowsingLocation.setState({
-      location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
-    });
-    mockCallable.mockResolvedValue({
-      data: { games: [{ igdbGameId: 1, gameTitle: 'Zelda', platform: 'switch', count: 4 }] },
-    });
-    await renderHome();
-    await settle();
-    expect(mockCallable).toHaveBeenCalledWith({ lat: 32.79, lng: 34.99, radiusKm: 25 });
-    expect(screen.getByText('4 near you want Zelda (Switch)')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('home-console-ps5'));
-    expect(screen.queryByTestId('home-wanted-near')).toBeNull();
-  });
-
   it('shows what alerts found, marks it seen, and records an opening', async () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
     mockNewForYou = [
@@ -692,14 +674,6 @@ describe('Home feed', () => {
     await settle();
     expect(reads()).toBeGreaterThan(before);
     expect(screen.getByText('Perfect Game')).toBeTruthy();
-  });
-
-  it('doesn’t count who wants your games nearby without a location', async () => {
-    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
-    await renderHome();
-    await settle();
-    expect(mockCallable).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('home-wanted-near')).toBeNull();
   });
 });
 

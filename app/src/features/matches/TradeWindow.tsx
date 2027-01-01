@@ -32,11 +32,14 @@ const SIGN = 48;
 const CROSS = { duration: 620, easing: Easing.inOut(Easing.cubic) };
 type Side = 'give' | 'get';
 
-/** The wheels get what's left above the names and the button; a cover, half of that and what fits beside the other. */
+/**
+ * The wheels get what's left above the names and the button. A cover gets what fits beside the other one, and less
+ * than half the height, so those behind it are seen well.
+ */
 export function wheelSize(width: number, height: number): { wheel: number; cover: number } {
   const wheel = Math.max(160, height - LABEL - WHO - BUTTON);
   const beside = width / 2 - SIGN + 4;
-  const inside = ((wheel * 0.52 - 22) * 3) / 4;
+  const inside = ((wheel * 0.4 - 22) * 3) / 4;
   return { wheel, cover: Math.round(Math.max(60, Math.min(180, beside, inside))) };
 }
 

@@ -3,7 +3,7 @@ import { useContext, useEffect, useImperativeHandle, useState, type Ref } from '
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { dealt, PLATFORM_KEYS, PLATFORMS, type PlatformKey } from '@weloot/shared';
+import { dealt, PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
 
 import { Button, Card, Chip, ErrorState, Text } from '@/components';
 import {
@@ -24,13 +24,13 @@ import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
 import { useWantButton } from '@/features/wantlist/useWantButton';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
-import { currentLanguage, formatNumber, isolate } from '@/i18n';
+import { currentLanguage, isolate } from '@/i18n';
 
 import { Shelf } from './cards';
 import { Closable } from './Closable';
 import { SHELF_SIZE, useHomeListings, useMatchFeed, type FeedKind, type MatchTile } from './feeds';
 import { useHomeConsole } from './homeConsole';
-import { useListingsByIds, useWantedNearYou } from './homeData';
+import { useListingsByIds } from './homeData';
 import { NameStageContext } from './ScrollingName';
 import { useHeld, useStill } from './still';
 
@@ -172,7 +172,6 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
         onSeeAll={seeAll('bargains')}
         testID="home-bargains"
       />
-      {uid ? <WantedNearYou platform={platform} /> : null}
     </View>
   );
 }
@@ -404,41 +403,5 @@ function NothingHere() {
         testID="home-nothing-go"
       />
     </Card>
-  );
-}
-
-/** "4 people near you want Zelda (Switch)": real counts for the games the user has listed; hidden without any. */
-function WantedNearYou({ platform }: { platform: PlatformKey | null }) {
-  const { t } = useTranslation();
-  const viewer = useViewer();
-  const language = currentLanguage();
-  const browsing = useBrowsingLocation((s) => s.location);
-  const state = useWantedNearYou(
-    viewer.uid,
-    browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: viewer.radiusKm } : null,
-  );
-  const games =
-    state.status === 'ready'
-      ? state.value.filter((game) => platform === null || game.platform === platform)
-      : [];
-  if (games.length === 0) return null;
-  return (
-    <View className="gap-2.5 px-4" testID="home-wanted-near">
-      <Text variant="heading">{t('home.wantedNear.title')}</Text>
-      <Card className="gap-2.5 p-4">
-        {games.map((game) => (
-          <Text
-            key={`${game.igdbGameId}_${game.platform}`}
-            testID={`wanted-near-${game.igdbGameId}_${game.platform}`}
-          >
-            {t('home.wantedNear.line', {
-              count: formatNumber(game.count, language),
-              title: game.gameTitle,
-              platform: PLATFORMS[game.platform].label,
-            })}
-          </Text>
-        ))}
-      </Card>
-    </View>
   );
 }

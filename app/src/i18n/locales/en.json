@@ -58,10 +58,6 @@
       "titleAnywhere": "Games",
       "empty": "Nothing new nearby yet. Be the first: list a game you’ve finished."
     },
-    "wantedNear": {
-      "title": "Wanted near you",
-      "line": "{{count}} near you want {{title}} ({{platform}})"
-    },
     "join": {
       "title": "Finished a game? Swap it",
       "body": "Swap games you’ve finished for games you want, with people near you.",
