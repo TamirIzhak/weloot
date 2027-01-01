@@ -27,6 +27,12 @@ const colors = {
   'console-nintendo': '#D3262C',
   'console-xbox': '#257A35',
   'on-console': '#FFFFFF',
+  // Home's stage only (owner, 2027-01-01): the grounds its scenes play on, the phone in them and the coins' edge.
+  'stage-money': '#1F3A34',
+  'stage-map': '#F0D9A8',
+  'stage-road': '#FFF6DF',
+  'stage-phone': '#0C0606',
+  'stage-coin': '#C98A22',
 };
 
 const radius = { card: 14, button: 14, chip: 999 };

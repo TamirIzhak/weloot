@@ -44,7 +44,6 @@
   },
   "home": {
     "kitchenSink": "Component kitchen sink",
-    "close": "Hide “{{title}}”",
     "seeAll": "All",
     "listGame": "List a game",
     "perfect": {
@@ -55,13 +54,7 @@
     },
     "near": {
       "title": "Games near you",
-      "titleAnywhere": "Games",
-      "empty": "Nothing new nearby yet. Be the first: list a game you’ve finished."
-    },
-    "join": {
-      "title": "Finished a game? Swap it",
-      "body": "Swap games you’ve finished for games you want, with people near you.",
-      "cta": "Join for free"
+      "titleAnywhere": "Games"
     },
     "feed": {
       "emptyTitle": "Nothing here right now",
@@ -71,21 +64,39 @@
     "categories": {
       "bargains": "Bargains up to ₪100"
     },
-    "search": "Which game are you looking for? e.g. Zelda",
-    "consoles": "Console",
-    "allConsoles": "All",
     "swap": {
-      "yours": "Yours",
-      "theirs": "From {{name}}",
-      "addTitle": "What have you finished?",
-      "addBody": "List a game you’re done with, and we’ll find people to swap it with.",
-      "wantTitle": "What do you want to play next?",
-      "wantBody": "Add games to Wanted. When someone who has one wants yours, the swap shows up in Matches."
+      "addTitle": "What have you finished?"
     },
-    "forYou": "For you",
-    "nothing": "No {{platform}} games right now.",
-    "everything": "Show all consoles",
-    "wantedStep": "Find games"
+    "stage": {
+      "deal": "Swap or sell",
+      "price": "Name your price",
+      "near": "Right by you",
+      "stash": "All in your stash"
+    },
+    "hero": {
+      "hello": "Hi {{name}}",
+      "swapWith": "You could swap with {{name}}",
+      "swapped": "Did you swap with {{name}}?",
+      "answer": "Answer",
+      "confirm": "Confirm",
+      "swap": "Swap it",
+      "sell": "Sell it",
+      "getTitle": "What would you like to get?"
+    },
+    "fresh": "Just listed",
+    "sinceYesterday": "New since yesterday",
+    "bargains": "Bargains",
+    "more": "More games",
+    "allGames": "All games",
+    "boards": {
+      "swapped": "Most swapped",
+      "wanted": "Most wanted",
+      "released": "Just released",
+      "swappedCount": "{{n}} swaps",
+      "wantedCount": "{{n}} people want it",
+      "want": "Want it"
+    },
+    "empty": "No games here yet. Be the first."
   },
   "kitchenSink": {
     "title": "Kitchen sink",

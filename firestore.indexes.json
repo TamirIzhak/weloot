@@ -127,6 +127,20 @@
       ]
     },
     {
+      "collectionGroup": "offers",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        {
+          "fieldPath": "deal.status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "deal.completedAt",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
       "collectionGroup": "items",
       "queryScope": "COLLECTION",
       "fields": [

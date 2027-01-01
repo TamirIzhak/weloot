@@ -201,6 +201,31 @@ export const gameSchema = z.object({
 });
 export type Game = z.infer<typeof gameSchema>;
 
+/** A game on one of Home's boards. */
+const boardGameSchema = gameSchema
+  .pick({ title: true, platforms: true, coverImageId: true })
+  .extend({
+    igdbGameId: z.number().int().positive(),
+  });
+export type BoardGame = z.infer<typeof boardGameSchema>;
+/** With how many people swapped it, or want it. */
+const countedGameSchema = boardGameSchema.extend({ count: z.number().int().positive() });
+export type CountedGame = z.infer<typeof countedGameSchema>;
+
+/**
+ * `config/home` 🔒: what Home says about all of WeLoot, worked out once a night. Games and counts only, nobody's name.
+ * A board without enough behind it is empty, and Home leaves it out.
+ */
+export const homeBoardsSchema = z.object({
+  /** Came out lately, newest first. */
+  released: z.array(boardGameSchema).default([]),
+  /** Most swapped, most first. */
+  swapped: z.array(countedGameSchema).default([]),
+  /** Most wanted, most first. */
+  wanted: z.array(countedGameSchema).default([]),
+});
+export type HomeBoards = z.infer<typeof homeBoardsSchema>;
+
 export const barcodeSchema = z.object({
   igdbGameId: z.number().int(),
   platform,

@@ -1,16 +1,16 @@
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
-import { createRef, type ReactElement } from 'react';
+import { createRef, type ComponentProps, type ReactElement } from 'react';
+import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
 import { HOME_POOL, useMatchFeed } from '@/features/home/feeds';
 import { CopiesScreen, FeedScreen } from '@/features/home/FeedScreen';
-import { HomeScreen, type HomeHandle } from '@/features/home/HomeScreen';
-import { useHomeConsole } from '@/features/home/homeConsole';
+import { HomeScreen as Screen, type HomeHandle } from '@/features/home/HomeScreen';
 import { useListingsByIds } from '@/features/home/homeData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
-import { CLOSED_MS, useSuggestions } from '@/features/home/suggestions';
 import { useStill } from '@/features/home/still';
+import { usePublishMode } from '@/features/listings/publishMode';
 import { useNews } from '@/features/news/news';
 import type { Conversation } from '@/features/offers/offersApi';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
@@ -42,12 +42,21 @@ jest.mock('@/features/auth/authGate', () => ({
 let mockConversations: Conversation[] = [];
 let mockMine: { status: string }[] = [];
 let mockWants: unknown[] = [];
+let mockBoards: object | undefined;
+const mockToggle = jest.fn();
+const mockAddWant = jest.fn();
+const mockOfferOwned = jest.fn();
+jest.mock('@/features/library/libraryApi', () => ({ useOfferOwned: () => mockOfferOwned }));
+jest.mock('@react-native-firebase/auth', () => ({
+  getAuth: () => ({ currentUser: { uid: 'me' } }),
+}));
 jest.mock('@/features/offers/offersApi', () => ({ useMyConversations: () => mockConversations }));
 jest.mock('@/features/listings/myListings', () => ({
   useMyListings: () => ({ status: 'ready', listings: mockMine }),
 }));
 jest.mock('@/features/wantlist/wantlistApi', () => ({
   useWantlist: () => ({ status: 'ready', items: mockWants }),
+  addWant: (...args: unknown[]) => mockAddWant(...args),
 }));
 jest.mock('@/features/profile/usePublicProfile', () => ({
   usePublicProfile: (uid: string | undefined) =>
@@ -57,6 +66,7 @@ jest.mock('@/features/wantlist/useWantToggle', () => ({
   useWantToggle: () => ({
     isWanted: () => false,
     wishFor: () => undefined,
+    toggle: mockToggle,
     isMarked: () => false,
     isLastMark: () => true,
     toggleOffer: jest.fn(),
@@ -149,6 +159,10 @@ const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
+/** At the top of the page. */
+function HomeScreen(props: Pick<ComponentProps<typeof Screen>, 'ref'>) {
+  return <Screen {...props} scrollY={useSharedValue(0)} />;
+}
 const renderHome = (ui: ReactElement = <HomeScreen />) =>
   render(
     <SafeAreaProvider initialMetrics={SAFE_AREA}>
@@ -177,12 +191,13 @@ beforeEach(() => {
   mockConversations = [];
   mockMine = [];
   mockWants = [];
-  useHomeConsole.setState({ platform: null });
-  useSuggestions.setState({ ready: true, closed: {} });
+  mockBoards = undefined;
   mockUpdateDoc.mockResolvedValue(undefined);
+  mockAddWant.mockResolvedValue(undefined);
   useBrowsingLocation.setState({ location: null });
   mockSearch.mockResolvedValue({ results: [{ hits: [RECORD], nbHits: 1, nbPages: 1 }] });
   mockGetDoc.mockImplementation(async (path: string) => {
+    if (path === 'config/home') return { data: () => mockBoards };
     const data = LISTINGS[path];
     if (data?.status !== 'active')
       throw Object.assign(new Error('denied'), { code: 'firestore/permission-denied' });
@@ -195,14 +210,12 @@ afterEach(() => {
 });
 
 describe('Home feed', () => {
-  it('shows a guest new listings and an invitation to join, no matches', async () => {
+  it('shows a guest the stage and what was just listed, no matches', async () => {
     await renderHome();
     await settle();
-    expect(screen.getByText('Games')).toBeTruthy();
-    expect(screen.getByText('Fresh Game')).toBeTruthy();
-    expect(screen.queryByTestId('home-for-you')).toBeNull();
-    await fireEvent.press(screen.getByTestId('home-join-cta'));
-    expect(mockRequireAuth).toHaveBeenCalledWith('profile', expect.any(Function));
+    expect(screen.getByTestId('home-stage')).toBeTruthy();
+    expect(screen.getByText('Just listed')).toBeTruthy();
+    expect(tiles('home-fresh')).toEqual(['n1']);
   });
 
   const hit = (objectID: string, extra: Record<string, unknown> = {}) => ({
@@ -212,11 +225,11 @@ describe('Home feed', () => {
     gameTitle: `Game ${objectID}`,
     ...extra,
   });
-  /** What the search for new listings finds, and the big one for the rest of Home. */
-  const answer = (fresh: unknown[], pool: unknown[]) =>
+  /** What the search for the newest finds, and the one for bargains. */
+  const answer = (newest: unknown[], cheap: unknown[] = []) =>
     mockSearch.mockImplementation(
       async ({ requests }: { requests: { hitsPerPage: number }[] }) => ({
-        results: [{ hits: requests[0]?.hitsPerPage === HOME_POOL ? pool : fresh }],
+        results: [{ hits: requests[0]?.hitsPerPage === HOME_POOL ? newest : cheap }],
       }),
     );
   const tiles = (row: string) =>
@@ -224,80 +237,163 @@ describe('Home feed', () => {
       .getAllByTestId(/^listing-tile-/)
       .map((tile) => String(tile.props.testID).replace('listing-tile-', ''));
 
-  it('fills Home from two searches and shows each listing once', async () => {
-    const sale = (agorot: number) => ({ isForSale: true, askingPriceAgorot: agorot });
-    const a = hit('a', sale(5000));
-    answer(
-      [a, hit('b'), hit('c')],
-      [
-        a,
-        hit('d', { ...sale(9000), genres: ['rpg'] }),
-        hit('e', sale(10000)),
-        hit('f', sale(10100)),
-        hit('g', sale(100)),
-        hit('h', sale(100)),
-      ],
-    );
-    await renderHome();
-    await settle();
-    expect(mockSearch).toHaveBeenCalledTimes(2);
-    // New ones first, then the nearest, cheap or not; ten at most.
-    expect(tiles('home-near')).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
-    expect(screen.queryByTestId('home-bargains')).toBeNull();
-  });
+  const sale = (agorot: number) => ({ isForSale: true, askingPriceAgorot: agorot });
+  const named = (ids: string, extra: (i: number) => Record<string, unknown> = () => ({})) =>
+    ids.split('').map((id, i) => hit(id, { createdAtMs: 1000 - i, ...extra(i) }));
 
-  it('lists up to three bargains that aren’t in the first row', async () => {
-    const sale = (agorot: number) => ({ isForSale: true, askingPriceAgorot: agorot });
-    answer(
-      [],
-      [
-        ...'abcdefghij'.split('').map((id) => hit(id)),
-        hit('k', sale(10100)),
-        ...'lmno'.split('').map((id) => hit(id, sale(10000))),
-      ],
-    );
-    await renderHome();
-    await settle();
-    expect(tiles('home-near')).toHaveLength(10);
-    expect(tiles('home-bargains')).toEqual(['l', 'm', 'n']);
-  });
-
-  it('shows a console’s games when all of them are old, cheap and far', async () => {
+  it('fills Home from two searches over all of Israel, each game once', async () => {
     useBrowsingLocation.setState({
-      location: { source: 'city', lat: 29.55, lng: 34.95, cityId: '2600' },
+      location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
     });
+    answer(named('abcdefgh'), [
+      hit('a', sale(5000)),
+      ...named('pqrs', (i) => sale(9000 - i * 1000)),
+    ]);
+    await renderHome();
+    await settle();
+    expect(mockSearch).toHaveBeenCalledTimes(2);
+    for (const [call] of mockSearch.mock.calls)
+      expect(call.requests[0]).not.toHaveProperty('aroundRadius');
+    expect(tiles('home-fresh')).toEqual(['a', 'b', 'c', 'd', 'e']);
+    // Full rows of three, the cheapest first; the one left over is further down.
+    expect(tiles('home-bargains')).toEqual(['r', 'q', 'p']);
+    expect(tiles('home-more')).toEqual(['s', 'f', 'g', 'h']);
+  });
+
+  it('has no wall of one or two bargains', async () => {
     answer(
-      [hit('a', { platform: 'ps5' })],
-      [hit('b', { isForSale: true, askingPriceAgorot: 5000 })],
+      named('abcde'),
+      named('pq', () => sale(5000)),
     );
     await renderHome();
     await settle();
-    await fireEvent.press(screen.getByTestId('home-console-switch'));
-    await settle();
-    expect(tiles('home-near')).toEqual(['b']);
-    // Nothing within reach: these aren't "near you".
-    expect(screen.queryByText('Games near you')).toBeNull();
-    expect(screen.queryByTestId('home-nothing')).toBeNull();
+    expect(screen.queryByTestId('home-bargains')).toBeNull();
+    expect(tiles('home-more')).toEqual(['p', 'q']);
   });
 
-  it('searches for a console with few games among the nearest, only then', async () => {
-    const many = Array.from({ length: 20 }, (_, i) => hit(`g${i}`, { igdbGameId: 300 + i }));
-    mockSearch.mockImplementation(async ({ requests }: { requests: { filters?: string }[] }) => ({
-      results: [
-        String(requests[0]?.filters).includes('xbox_one')
-          ? { hits: [hit('x', { platform: 'xbox_one' })], nbHits: 1, nbPages: 1 }
-          : { hits: many, nbHits: 500, nbPages: 5 },
-      ],
-    }));
+  it('draws only the start of a long list, with a way to all of it', async () => {
+    answer(Array.from({ length: 100 }, (_, i) => hit(`g${i}`, { igdbGameId: 300 + i })));
     await renderHome();
     await settle();
-    await fireEvent.press(screen.getByTestId('home-console-switch'));
+    expect(tiles('home-more')).toHaveLength(5);
+    expect(screen.queryByTestId('home-all-games')).toBeNull();
+  });
+
+  it('leads to all the games from the end of a short one', async () => {
+    answer(named('abcdefg'));
+    await renderHome();
     await settle();
-    expect(mockSearch).toHaveBeenCalledTimes(2);
-    await fireEvent.press(screen.getByTestId('home-console-xbox_one'));
+    await fireEvent.press(screen.getByTestId('home-all-games'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/feed/[kind]',
+      params: { kind: 'games' },
+    });
+  });
+
+  it('says what is new since yesterday to a member, only when it is', async () => {
+    mockViewer = { ...mockViewer, uid: 'me' };
+    answer(named('abcde', () => ({ createdAtMs: Date.now() })));
+    const view = await renderHome();
     await settle();
-    expect(mockSearch).toHaveBeenCalledTimes(3);
-    expect(tiles('home-near')).toEqual(['x']);
+    expect(screen.getByText('New since yesterday')).toBeTruthy();
+    expect(screen.getByTestId('new-a')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('listing-tile-a'));
+    expect(screen.queryByTestId('new-a')).toBeNull();
+    await view.unmount();
+    answer(named('abcde'));
+    await renderHome();
+    await settle();
+    expect(screen.getByText('Just listed')).toBeTruthy();
+    expect(screen.queryByTestId('new-a')).toBeNull();
+  });
+
+  describe('boards', () => {
+    const game = (igdbGameId: number, count?: number) => ({
+      igdbGameId,
+      title: `Board ${igdbGameId}`,
+      platforms: ['ps5', 'switch'],
+      coverImageId: 'co1',
+      ...(count ? { count } : {}),
+    });
+
+    it('shows what is swapped most, or wanted most until there are enough swaps', async () => {
+      mockBoards = { swapped: [], wanted: [game(1, 9), game(2, 4), game(3, 3)], released: [] };
+      const view = await renderHome();
+      await settle();
+      expect(screen.getByTestId('home-wanted')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('home-wanted-2'));
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/copies/[id]',
+        params: { id: '2', title: 'Board 2' },
+      });
+      await view.unmount();
+      mockBoards = { ...mockBoards, swapped: [game(5, 9), game(6, 4), game(7, 3)] };
+      await renderHome();
+      await settle();
+      expect(screen.getByTestId('home-swapped')).toBeTruthy();
+      expect(screen.queryByTestId('home-wanted')).toBeNull();
+    });
+
+    it('brings a card of what just came out forward, and adds it to Wanted', async () => {
+      mockBoards = { released: [game(1), game(2), game(3)] };
+      await renderHome();
+      await settle();
+      await fireEvent.press(screen.getByTestId('home-released-3'));
+      expect(mockPush).not.toHaveBeenCalled();
+      await fireEvent.press(screen.getByTestId('home-released-want'));
+      expect(mockToggle).toHaveBeenCalledWith(expect.objectContaining({ igdbGameId: 3 }));
+      await fireEvent.press(screen.getByTestId('home-released-3'));
+      expect(mockPush).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves them out when there are none, or they can’t be read', async () => {
+      await renderHome();
+      await settle();
+      for (const part of ['swapped', 'wanted', 'released'])
+        expect(screen.queryByTestId(`home-${part}`)).toBeNull();
+    });
+  });
+
+  it('lets a guest pick their game, then swap or sell it', async () => {
+    const pictured = (id: string, igdbGameId: number) =>
+      hit(id, { igdbGameId, coverImageId: 'co1' });
+    answer([pictured('a', 11), pictured('b', 12), pictured('c', 13)]);
+    await renderHome();
+    await settle();
+    await fireEvent.press(screen.getByTestId('home-start'));
+    await fireEvent.press(screen.getByTestId('pick-11_switch'));
+    expect(screen.queryByTestId('home-stage')).toBeNull();
+    await fireEvent.press(screen.getByTestId('home-hero-sell-it'));
+    expect(usePublishMode.getState().mode).toBe('price');
+    expect(mockOfferOwned).toHaveBeenLastCalledWith(
+      expect.objectContaining({ igdbGameId: 11, platform: 'switch' }),
+      expect.any(Function),
+    );
+    // What WeLoot put there isn't something they asked for.
+    await fireEvent.press(screen.getByTestId('home-hero-swap-it'));
+    expect(usePublishMode.getState().mode).toBe('swap');
+    mockOfferOwned.mock.calls.at(-1)?.[1]();
+    expect(mockAddWant).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('home-hero-get'));
+    // Not their own game for itself.
+    expect(screen.queryByTestId('pick-11_switch')).toBeNull();
+    await fireEvent.press(screen.getByTestId('pick-13_switch'));
+    await fireEvent.press(screen.getByTestId('home-hero-swap-it'));
+    mockOfferOwned.mock.calls.at(-1)?.[1]();
+    expect(mockAddWant).toHaveBeenCalledWith('me', expect.objectContaining({ igdbGameId: 13 }));
+  });
+
+  it('asks a member without a listed game, and not one with', async () => {
+    mockViewer = { ...mockViewer, uid: 'me' };
+    const view = await renderHome();
+    await settle();
+    expect(screen.getByTestId('home-start')).toBeTruthy();
+    expect(screen.queryByTestId('home-stage')).toBeNull();
+    await view.unmount();
+    mockMine = [{ status: 'active' }];
+    await renderHome();
+    await settle();
+    expect(screen.queryByTestId('home-start')).toBeNull();
   });
 
   it('says so when it couldn’t load, and tries again', async () => {
@@ -305,10 +401,10 @@ describe('Home feed', () => {
     await renderHome();
     await settle();
     expect(screen.queryByTestId('home-nothing')).toBeNull();
-    answer([hit('a')], []);
+    answer([hit('a')]);
     await fireEvent.press(within(screen.getByTestId('home-error')).getByText('Try again'));
     await settle();
-    expect(tiles('home-near')).toEqual(['a']);
+    expect(tiles('home-fresh')).toEqual(['a']);
   });
 
   describe('red dots (#210)', () => {
@@ -330,7 +426,11 @@ describe('Home feed', () => {
       await settle();
       expect(useNews.getState().home).toBe(false);
       expect(screen.getByTestId('new-p1')).toBeTruthy();
-      await fireEvent.press(screen.getByTestId('listing-tile-p1'));
+      await fireEvent.press(screen.getByTestId('home-hero-go'));
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: '/swap/[listingId]',
+        params: { listingId: 'p1', mine: 'm1' },
+      });
       expect(screen.queryByTestId('new-p1')).toBeNull();
       expect(useNews.getState().noticed.me?.matches).toEqual(['bob']);
     });
@@ -392,10 +492,7 @@ describe('Home feed', () => {
     const ref = createRef<HomeHandle>();
     await renderHome(<HomeScreen ref={ref} />);
     await settle();
-    const shown = () =>
-      within(screen.getByTestId('home-near'))
-        .getAllByText(/^(Game \d+|Brand New)$/)
-        .map((node) => node.props.children as string);
+    const shown = () => tiles('home-fresh');
     const pull = () =>
       act(async () => {
         await ref.current?.load();
@@ -406,7 +503,7 @@ describe('Home feed', () => {
     // Dealt from what was loaded.
     expect(mockSearch).toHaveBeenCalledTimes(2);
     const second = shown();
-    expect(second.some((title) => first.includes(title))).toBe(false);
+    expect(second.some((id) => first.includes(id))).toBe(false);
 
     await act(async () => {
       jest.advanceTimersByTime(61_000);
@@ -414,7 +511,7 @@ describe('Home feed', () => {
     answer([...many, hit('new', { igdbGameId: 999, gameTitle: 'Brand New' })]);
     await pull();
     expect(mockSearch).toHaveBeenCalledTimes(4);
-    expect(shown()[0]).toBe('Brand New');
+    expect(shown()[0]).toBe('new');
   });
 
   it('shows copies of one game as one card, which opens them all', async () => {
@@ -426,9 +523,9 @@ describe('Home feed', () => {
     await renderHome();
     await settle();
     // Another console is another game to swap.
-    expect(tiles('home-near')).toEqual(['a', 'c', 'd']);
-    expect(within(screen.getByTestId('listing-tile-a')).getByText(/3 copies/)).toBeTruthy();
-    expect(within(screen.getByTestId('listing-tile-c')).queryByText(/copies/)).toBeNull();
+    expect(tiles('home-fresh')).toEqual(['a', 'c', 'd']);
+    expect(screen.getByTestId('listing-tile-a').props.accessibilityLabel).toMatch(/3 copies/);
+    expect(screen.getByTestId('listing-tile-c').props.accessibilityLabel).not.toMatch(/copies/);
     await fireEvent.press(screen.getByTestId('listing-tile-a'));
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/copies/[id]',
@@ -450,51 +547,6 @@ describe('Home feed', () => {
     expect(screen.getAllByTestId(/^listing-tile-/)).toHaveLength(2);
   });
 
-  it('filters the whole page by console without searching again', async () => {
-    answer(
-      [hit('a'), hit('b', { platform: 'ps5' })],
-      [hit('d', { platform: 'ps5', isForSale: true, askingPriceAgorot: 5000 }), hit('e')],
-    );
-    await renderHome();
-    await settle();
-    await fireEvent.press(screen.getByTestId('home-console-ps5'));
-    await settle();
-    expect(mockSearch).toHaveBeenCalledTimes(2);
-    expect(tiles('home-near')).toEqual(['b', 'd']);
-    await fireEvent.press(screen.getByTestId('home-near-all'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/feed/[kind]',
-      params: { kind: 'games', platform: 'ps5' },
-    });
-    // A console nobody lists for: says so, shows the others' games, and a way back.
-    await fireEvent.press(screen.getByTestId('home-console-xbox_one'));
-    expect(tiles('home-near')).toEqual(['a', 'b', 'd', 'e']);
-    await fireEvent.press(screen.getByTestId('home-nothing-go'));
-    expect(useHomeConsole.getState().platform).toBeNull();
-  });
-
-  it('has only games within 25 km "near you", nearest first, whatever radius was chosen', async () => {
-    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 100, pending: false };
-    useBrowsingLocation.setState({
-      location: { source: 'city', lat: 32.0, lng: 34.8, cityId: '5000' },
-    });
-    const at = (lat: number) => ({ _geoloc: { lat, lng: 34.8 } });
-    answer(
-      [hit('a', at(32.15)), hit('b', at(32.42))],
-      [hit('c', at(32.01)), hit('d', at(32.1)), hit('e', at(32.5))],
-    );
-    await renderHome();
-    await settle();
-    expect(screen.getByText('Games near you')).toBeTruthy();
-    expect(tiles('home-near')).toEqual(['c', 'd', 'a']);
-    await fireEvent.press(screen.getByTestId('home-near-all'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'near' } });
-    mockSearch.mockClear();
-    await renderHome(<FeedScreen kind="near" />);
-    await settle();
-    expect(mockSearch.mock.calls[0]?.[0].requests[0]).toMatchObject({ aroundRadius: 25_000 });
-  });
-
   it('opens a category nearest first, from anywhere', async () => {
     useBrowsingLocation.setState({
       location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
@@ -511,20 +563,12 @@ describe('Home feed', () => {
     expect(screen.getByText('Fresh Game')).toBeTruthy();
   });
 
-  it('asks only for the last two weeks, without the viewer’s own or blocked listings', async () => {
+  it('asks without the viewer’s own or blocked listings', async () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me', 'troll'], radiusKm: 10, pending: false };
-    useBrowsingLocation.setState({
-      location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
-    });
     await renderHome();
     await settle();
-    const request = (mockSearch.mock.calls[0]?.[0] as { requests: Record<string, unknown>[] })
-      .requests[0];
-    expect(request).toMatchObject({ query: '', aroundRadius: 10_000 });
-    expect(String(request?.filters)).toMatch(
-      /^createdAtMs > \d+ AND NOT userId:"me" AND NOT userId:"troll"$/,
-    );
-    expect(screen.getByText('Games near you')).toBeTruthy();
+    for (const [call] of mockSearch.mock.calls)
+      expect(call.requests[0].filters).toMatch(/NOT userId:"me" AND NOT userId:"troll"$/);
   });
 
   it('keeps matches to the chosen distance once a location is set', async () => {
@@ -549,7 +593,7 @@ describe('Home feed', () => {
     const home = createRef<HomeHandle>();
     await renderHome(<HomeScreen ref={home} />);
     await settle();
-    expect(screen.getByText('Perfect Game')).toBeTruthy();
+    expect(screen.getByTestId('home-hero-swap')).toBeTruthy();
     const matchesBecome = async (list: typeof mockMatches) => {
       await act(async () => mockMatchListeners.forEach((send) => send(list)));
       await settle();
@@ -558,81 +602,62 @@ describe('Home feed', () => {
     // A game was taken off Wanted: the perfect match goes, and another comes.
     await act(async () => useStill.getState().hold());
     await matchesBecome([match('carol', ['w1'], false, 10)]);
-    expect(screen.getByText('Perfect Game')).toBeTruthy();
-    expect(screen.queryByText('Wanted Game')).toBeNull();
+    expect(screen.getByTestId('home-hero-swap')).toBeTruthy();
     await act(async () => home.current?.deal());
-    expect(screen.queryByText('Perfect Game')).toBeNull();
-    expect(screen.getByText('Wanted Game')).toBeTruthy();
+    expect(screen.queryByTestId('home-hero-swap')).toBeNull();
 
     await act(async () => useStill.getState().hold());
     await matchesBecome([match('bob', ['p1'], true, 90)]);
-    expect(screen.queryByText('Perfect Game')).toBeNull();
+    expect(screen.queryByTestId('home-hero-swap')).toBeNull();
     await act(async () => useStill.getState().openTab('search'));
-    expect(screen.getByText('Perfect Game')).toBeTruthy();
+    expect(screen.getByTestId('home-hero-swap')).toBeTruthy();
     // On another tab there's nothing to hold still.
     await act(async () => useStill.getState().hold());
     expect(useStill.getState().still).toBe(false);
   });
 
-  it('puts the best perfect match first in "For you", each game once', async () => {
+  it('leads with an offer that waits for an answer, before a possible swap', async () => {
     mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
-    mockMatches = [match('bob', ['p1'], true, 120), match('carol', ['w1', 'w2'], false, 20)];
-    await renderHome();
-    await settle();
-    expect(tiles('home-for-you')).toEqual(['p1', 'w1']);
-    expect(screen.getAllByText('Perfect Game')).toHaveLength(1);
-    expect(screen.queryByText('Paused Game')).toBeNull();
-
-    await fireEvent.press(screen.getByTestId('home-for-you-all'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/feed/[kind]',
-      params: { kind: 'wanted' },
+    mockMatches = [match('bob', ['p1'], true, 120)];
+    const game = (ownerId: string, gameTitle: string) => ({
+      ownerId,
+      igdbGameId: 1,
+      gameTitle,
+      platform: 'ps5',
     });
-    await fireEvent.press(screen.getByTestId('listing-tile-w1'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'w1' } });
-  });
-
-  it('offers the next step to a swap: list a game, then fill the Wanted list', async () => {
-    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
-    const first = await renderHome();
-    await settle();
-    await fireEvent.press(screen.getByTestId('home-next-step-go'));
-    expect(mockPush).toHaveBeenLastCalledWith('/add');
-    await first.unmount();
-
-    mockMine = [{ status: 'active' }];
-    const second = await renderHome();
-    await settle();
-    await fireEvent.press(screen.getByTestId('home-next-step-go'));
-    expect(mockPush).toHaveBeenLastCalledWith('/search');
-    await second.unmount();
-
-    mockWants = [{}];
+    mockConversations = [
+      {
+        id: 'C1',
+        participants: ['dana', 'me'],
+        unread: {},
+        about: [],
+        open: {
+          O1: {
+            fromUid: 'dana',
+            toUid: 'me',
+            itemsFrom: ['a'],
+            itemsTo: ['b'],
+            items: { a: game('dana', 'Theirs'), b: game('me', 'Mine') },
+            cashAgorot: 4000,
+            cashPayerId: 'dana',
+            state: 'pending',
+            waitsFor: ['me'],
+            at: at(1),
+          },
+        },
+      } as unknown as Conversation,
+    ];
     await renderHome();
     await settle();
-    expect(screen.queryByTestId('home-next-step')).toBeNull();
-  });
-
-  it('closes its suggestions one by one, for a month', async () => {
-    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
-    const first = await renderHome();
-    await settle();
-    await fireEvent.press(screen.getByTestId('close-add'));
-    expect(screen.queryByTestId('home-next-step')).toBeNull();
-    await first.unmount();
-
-    // Closing "list a game" doesn't close what comes after it.
-    mockMine = [{ status: 'active' }];
-    await renderHome();
-    await settle();
-    expect(screen.getByTestId('home-next-step')).toBeTruthy();
-    expect(mockPush).not.toHaveBeenCalled();
-    expect(useSuggestions.getState().close('want')).toBeUndefined();
-
-    const { merge } = useSuggestions.persist.getOptions();
-    const closed = { add: Date.now() - CLOSED_MS - 1, want: Date.now() - 1000 };
-    const read = merge?.({ closed }, useSuggestions.getState());
-    expect(Object.keys(read?.closed ?? {})).toEqual(['want']);
+    expect(screen.queryByTestId('home-hero-swap')).toBeNull();
+    const hero = within(screen.getByTestId('home-hero-offer'));
+    expect(hero.getByText(/Offer from .?dana/)).toBeTruthy();
+    expect(hero.getByText(/40/)).toBeTruthy();
+    await fireEvent.press(hero.getByTestId('home-hero-go'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/conversations/[id]',
+      params: { id: 'C1' },
+    });
   });
 
   it('shows what alerts found, marks it seen, and records an opening', async () => {
@@ -655,7 +680,6 @@ describe('Home feed', () => {
     mockWants = [{ id: '1_any' }];
     await renderHome();
     await settle();
-    expect(screen.getByText('For you')).toBeTruthy();
     expect(mockUpdateDoc).toHaveBeenCalledWith('newForYou/me/items/p1', { seenAt: 'SERVER_TIME' });
     await fireEvent.press(screen.getAllByTestId('listing-tile-p1')[0]!);
     expect(mockUpdateDoc).toHaveBeenCalledWith('newForYou/me/items/p1', {
@@ -683,7 +707,7 @@ describe('Home feed', () => {
     mockWants = [{ id: '2_any' }];
     await renderHome();
     await settle();
-    expect(tiles('home-for-you')).toEqual(['w1']);
+    expect(tiles('home-fresh')).toEqual(['w1', 'n1']);
   });
 
   it('reads the matched games again after a pull', async () => {
@@ -697,7 +721,7 @@ describe('Home feed', () => {
     await act(async () => void (await home.current?.load()));
     await settle();
     expect(reads()).toBeGreaterThan(before);
-    expect(screen.getByText('Perfect Game')).toBeTruthy();
+    expect(screen.getByTestId('home-hero-swap')).toBeTruthy();
   });
 });
 

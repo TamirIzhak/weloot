@@ -30,7 +30,12 @@ export type ColorToken =
   | 'console-ps'
   | 'console-nintendo'
   | 'console-xbox'
-  | 'on-console';
+  | 'on-console'
+  | 'stage-money'
+  | 'stage-map'
+  | 'stage-road'
+  | 'stage-phone'
+  | 'stage-coin';
 
 export const colors = palette.colors;
 export const radius = palette.radius;
