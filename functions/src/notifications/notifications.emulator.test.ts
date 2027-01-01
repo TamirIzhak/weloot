@@ -49,13 +49,15 @@ beforeEach(async () => {
   await person('owner', 'dana');
   await person('buyer', 'yoni', { preferredLanguage: 'he' });
   await db.doc(`conversations/${CONV}`).set({
-    listingId: 'l1',
-    ownerId: 'owner',
-    otherId: 'buyer',
     participants: ['owner', 'buyer'],
-    listingTitle: 'Elden Ring',
   });
-  await db.doc(`conversations/${CONV}/offers/o1`).set({ fromUid: 'buyer', toUid: 'owner' });
+  await db.doc(`conversations/${CONV}/offers/o1`).set({
+    fromUid: 'buyer',
+    toUid: 'owner',
+    status: 'pending',
+    itemsTo: ['l1'],
+    items: { l1: { gameTitle: 'Elden Ring' } },
+  });
   await db.doc(`conversations/${CONV}/offers/o2`).set({
     fromUid: 'owner',
     toUid: 'buyer',
@@ -113,23 +115,30 @@ describe('notifyForMessage', () => {
   });
 
   it('asks only the person who still has to confirm "Did you swap?", and tells both when it completes', async () => {
-    await db
-      .doc(`conversations/${CONV}`)
-      .update({ deal: { status: 'awaiting_confirmation', confirmedBy: ['owner'] } });
+    await db.doc(`conversations/${CONV}/offers/o1`).update({
+      status: 'accepted',
+      deal: { status: 'awaiting_confirmation', confirmedBy: ['owner'] },
+    });
     await notifyForMessage(deps, CONV, {
       senderId: 'system',
       type: 'system',
       event: 'deal_confirmed',
+      offerId: 'o1',
     });
     expect(sent.map((s) => [s.tokens[0], s.push.body])).toEqual([
-      ['token-buyer', 'החלפת את Elden Ring עם dana?'],
+      ['token-buyer', 'dana אישר/ה את העסקה על Elden Ring. היא קרתה?'],
     ]);
     await notifyForMessage(deps, CONV, {
       senderId: 'system',
       type: 'system',
       event: 'deal_completed',
+      offerId: 'o1',
     });
     expect(sent.slice(1).map((s) => s.tokens[0])).toEqual(['token-owner', 'token-buyer']);
+    // A card that starts as a deal says nothing by itself: the question above does.
+    await expect(
+      notifyForMessage(deps, CONV, { senderId: 'buyer', type: 'offer', offerId: 'o1' }),
+    ).resolves.toBe(0);
   });
 
   it('respects switched-off kinds, skips users without devices, and nothing for the safety tips', async () => {

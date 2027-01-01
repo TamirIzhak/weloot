@@ -10,6 +10,7 @@ const NOW = new Date('2026-12-30T12:00:00Z');
 const ts = Timestamp.fromDate(NOW);
 const CONV = 'ownerGame_buyer';
 const conv = db.doc(`conversations/${CONV}`);
+const offerRef = conv.collection('offers').doc('o1');
 const leave = leaveConversations(db, () => NOW);
 
 const status = async (id: string) => (await db.doc(`listings/${id}`).get()).get('status');
@@ -27,24 +28,24 @@ async function seed(
     .doc('listings/buyerGame')
     .set({ userId: 'buyer', status: statuses.buyer, updatedAt: ts });
   await conv.set({
-    listingId: 'ownerGame',
-    ownerId: 'owner',
-    otherId: 'buyer',
     participants: ['owner', 'buyer'],
     unread: { owner: 0, buyer: 0 },
+    open: { o1: {} },
+  });
+  await offerRef.set({
+    fromUid: 'buyer',
+    toUid: 'owner',
+    itemsFrom: ['buyerGame'],
+    itemsTo: ['ownerGame'],
+    listingIds: ['buyerGame', 'ownerGame'],
+    items: {},
+    cashAgorot: 0,
     ...extra,
   });
 }
 const deal = (overrides: Record<string, unknown> = {}) => ({
-  deal: {
-    status: 'agreed',
-    itemsOwner: ['ownerGame'],
-    itemsOther: ['buyerGame'],
-    cashAgorot: 0,
-    confirmedBy: [],
-    agreedAt: ts,
-    ...overrides,
-  },
+  status: 'accepted',
+  deal: { status: 'agreed', confirmedBy: [], agreedAt: ts, ...overrides },
 });
 
 async function clear() {
@@ -61,22 +62,20 @@ describe('leaveConversations (delete account)', () => {
 
     expect(await status('ownerGame')).toBe('active');
     expect(await status('buyerGame')).toBe('removed');
-    const data = (await conv.get()).data();
-    expect(data?.deal).toMatchObject({ status: 'cancelled', cancelReason: ACCOUNT_DELETED_REASON });
-    expect(data?.unread).toEqual({ owner: 1, buyer: 0 });
+    expect((await offerRef.get()).get('deal')).toMatchObject({
+      status: 'cancelled',
+      cancelReason: ACCOUNT_DELETED_REASON,
+    });
+    expect((await conv.get()).get('unread')).toEqual({ owner: 1, buyer: 0 });
     expect(await events()).toEqual(['deal_cancelled']);
   });
 
   it.each(['owner', 'buyer'])('declines a pending offer when the %s leaves', async (leaver) => {
-    await seed(
-      { currentOfferId: 'o1', pendingOfferTo: 'owner' },
-      { owner: 'active', buyer: 'active' },
-    );
-    await conv.collection('offers').doc('o1').set({ fromUid: 'buyer', status: 'pending' });
+    await seed({ status: 'pending' }, { owner: 'active', buyer: 'active' });
     await leave(leaver);
 
-    expect((await conv.collection('offers').doc('o1').get()).get('status')).toBe('declined');
-    expect((await conv.get()).get('pendingOfferTo')).toBeUndefined();
+    expect((await offerRef.get()).get('status')).toBe('declined');
+    expect((await conv.get()).get('open')).toEqual({});
     expect(await events()).toEqual(['offer_invalidated']);
     // Active games aren't its job: removeListingsOf removes the leaver's, and the other's stay listed.
     expect(await status('ownerGame')).toBe('active');
@@ -88,7 +87,7 @@ describe('leaveConversations (delete account)', () => {
       buyer: 'reserved',
     });
     await leave('owner');
-    expect((await conv.get()).get('deal.status')).toBe('awaiting_confirmation');
+    expect((await offerRef.get()).get('deal.status')).toBe('awaiting_confirmation');
     expect(await status('ownerGame')).toBe('traded');
     expect(await status('buyerGame')).toBe('reserved');
   });
@@ -100,7 +99,7 @@ describe('leaveConversations (delete account)', () => {
     });
     await leave('buyer');
     expect(await status('buyerGame')).toBe('removed');
-    expect((await conv.get()).get('deal.status')).toBe('awaiting_confirmation');
+    expect((await offerRef.get()).get('deal.status')).toBe('awaiting_confirmation');
   });
 
   it('can run twice without repeating messages or touching relisted games', async () => {
@@ -115,7 +114,7 @@ describe('leaveConversations (delete account)', () => {
     await seed(deal({ status: 'completed' }), { owner: 'traded', buyer: 'traded' });
     await leave('buyer');
     await leave('stranger');
-    expect((await conv.get()).get('deal.status')).toBe('completed');
+    expect((await offerRef.get()).get('deal.status')).toBe('completed');
     expect(await events()).toEqual([]);
   });
 });

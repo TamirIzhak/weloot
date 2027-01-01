@@ -30,7 +30,7 @@ import { coverUrl } from '@/features/catalog/igdbImages';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { askedFor } from '@/features/offers/askedFor';
-import { useActiveListingsOf, useConversationFor } from '@/features/offers/offersApi';
+import { useActiveListingsOf, useChatAbout } from '@/features/offers/offersApi';
 import { shareListing } from '@/features/share/share';
 import { MAP_AVAILABLE } from '@/features/search/mapStyle';
 import { useSwapMatch } from '@/features/matches/useSwapMatch';
@@ -305,38 +305,42 @@ function ListingDetail({ listing }: { listing: Listing }) {
           )}
         </View>
       </ScrollView>
-      {own || listing.status !== 'active' ? null : <Openers listingId={listing.id} />}
+      {own || listing.status !== 'active' ? null : (
+        <Openers listingId={listing.id} ownerId={listing.userId} />
+      )}
     </View>
   );
 }
 
 /**
- * Game page openers (PRD W5), always in reach at the bottom: "Make an offer" (primary) and "Ask a question" while the
- * viewer has no conversation about this listing, then "Open chat". Both need an account and a verified phone (asked
+ * Game page openers (PRD W5), always in reach at the bottom: "Make an offer" (primary) and "Ask a question", or the chat
+ * once they asked. While an offer with this listing is open, only "Open chat". Both need an account and a verified phone (asked
  * once, PRD W1).
  */
-function Openers({ listingId }: { listingId: string }) {
+function Openers({ listingId, ownerId }: { listingId: string; ownerId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const auth = useAuth();
   const requireAuth = useRequireAuth();
-  const existing = useConversationFor(
+  const chat = useChatAbout(
     listingId,
+    ownerId,
     auth.status === 'signedIn' ? auth.user.uid : undefined,
   );
-  if (existing === 'loading') return null;
+  if (chat.status === 'loading') return null;
+  const openChat = (id: string) => router.push({ pathname: '/conversations/[id]', params: { id } });
   return (
     <View
       className="flex-row gap-2.5 border-t-[3px] border-border bg-surface px-4 pt-3"
       style={{ paddingBottom: Math.max(12, insets.bottom) }}
     >
-      {existing !== 'none' ? (
+      {chat.status === 'offered' ? (
         <Button
           size="lg"
           className="flex-1"
           label={t('offers.openChat')}
-          onPress={() => router.push({ pathname: '/conversations/[id]', params: { id: existing } })}
+          onPress={() => openChat(chat.id)}
           testID="listing-open-chat"
         />
       ) : (
@@ -355,10 +359,12 @@ function Openers({ listingId }: { listingId: string }) {
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('offers.askQuestion')}
+            accessibilityLabel={t(chat.id ? 'offers.openChat' : 'offers.askQuestion')}
             onPress={() =>
               requireAuth('question', () =>
-                router.push({ pathname: '/listings/[id]/ask', params: { id: listingId } }),
+                chat.id
+                  ? openChat(chat.id)
+                  : router.push({ pathname: '/listings/[id]/ask', params: { id: listingId } }),
               )
             }
             className="h-14 w-14 items-center justify-center rounded-button border-[3px] border-border active:bg-surface-raised"

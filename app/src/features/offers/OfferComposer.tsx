@@ -51,7 +51,7 @@ const MAX_SHEKELS = CASH_TOP_UP_MAX_AGOROT / 100;
 /** The form a new offer starts from: the game page's listing, or a counter-offer with the sides swapped. */
 function initialForm(
   me: string,
-  listing: Listing,
+  listing: Listing | null,
   counter: Offer | null,
   theyWant: string | null,
 ): Form {
@@ -65,11 +65,11 @@ function initialForm(
     };
   }
   // The game page's listing starts on its owner's side: theirs to get, or mine to give when I own it.
-  const own = listing.userId === me;
+  const own = listing?.userId === me;
   return {
     // A perfect match: start with the game of mine they want.
     give: own ? [listing.id] : theyWant ? [theyWant] : [],
-    get: own ? [] : [listing.id],
+    get: own || !listing ? [] : [listing.id],
     cash: 'none',
     shekels: '',
     note: '',
@@ -87,7 +87,8 @@ export function OfferComposer({
   counterOfferId,
 }: {
   me: string;
-  listingId: string;
+  /** The game it starts from. None in a chat: both sides are chosen here. */
+  listingId?: string;
   conversationId?: string;
   counterOfferId?: string;
 }) {
@@ -125,7 +126,7 @@ export function OfferComposer({
 
   const waitingForCounter = counterOfferId !== undefined && counter === null;
   if (
-    listingState.status === 'loading' ||
+    (listingId !== undefined && listingState.status === 'loading') ||
     conversation === 'loading' ||
     mine === null ||
     theirs === null ||
@@ -133,11 +134,11 @@ export function OfferComposer({
   ) {
     return <LoadingSwap />;
   }
-  if (!listing || !them) {
+  if (!them || (listingId !== undefined && !listing)) {
     return <ErrorState title={t('offers.errors.listingUnavailable')} className="m-4" />;
   }
 
-  const suggested = !listing.isForTrade
+  const suggested = !listing?.isForTrade
     ? null
     : match && mine.some((l) => l.id === match.id)
       ? match
@@ -145,7 +146,8 @@ export function OfferComposer({
         ? null
         : askedFor(listing, mine);
   // What they asked for, when I have none of it: said before I choose something else.
-  const asks = listing.userId !== me && listing.isForTrade && !suggested ? listing.swapFor : [];
+  const asks =
+    listing && listing.userId !== me && listing.isForTrade && !suggested ? listing.swapFor : [];
   const form = edited ?? initialForm(me, listing, counter, suggested?.id ?? null);
   const update = (patch: Partial<Form>) => setEdited({ ...form, ...patch });
   const toggle = (side: 'give' | 'get', id: string) =>
@@ -174,11 +176,14 @@ export function OfferComposer({
     setSending(true);
     try {
       const id = conversationId
-        ? (await sendOffer(conversationId, offer, counterOfferId !== undefined), conversationId)
-        : (await startConversation({ listingId, opener: 'offer', offer })).conversationId;
+        ? (await sendOffer(conversationId, offer, counterOfferId), conversationId)
+        : (await startConversation({ listingId: listingId ?? '', opener: 'offer', offer }))
+            .conversationId;
       // A push when they answer is the point of sending an offer: ask now, if not asked yet.
       void registerForPush(true);
-      router.replace({ pathname: '/conversations/[id]', params: { id } });
+      // It was opened from the chat: back there.
+      if (conversationId) router.back();
+      else router.replace({ pathname: '/conversations/[id]', params: { id } });
     } catch (error) {
       toast.show(t(offerErrorKey(error, !conversationId)), 'error');
       setSending(false);
@@ -233,7 +238,7 @@ export function OfferComposer({
         {asks.length > 0 ? (
           <View className="gap-1.5" testID="offer-asks">
             <Text variant="caption" tone="secondary">
-              {t(listing.openToOffers ? 'offers.composer.asksOpen' : 'offers.composer.asksOnly')}
+              {t(listing?.openToOffers ? 'offers.composer.asksOpen' : 'offers.composer.asksOnly')}
             </Text>
             <GameCoverList
               games={asks.map((wish) => ({

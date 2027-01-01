@@ -287,7 +287,7 @@ Pushes need the device registration from #27; until then alerts land in New for 
 
 ## Conversations, offers and deal model (#23)
 
-Server side only; checked through the screens in #24 (offer composer), #25 (chat) and #47 (deals). In the Firestore console after those: one `conversations/{listingId}_{uid}` per listing and interested user, offers under it with `pending` → `accepted`/`declined`/`withdrawn`/`superseded`/`expired`, and listings `reserved` when an offer is accepted.
+Server side only; checked through the screens in #24 (offer composer), #25 (chat) and #47 (deals). In the Firestore console after those: one `conversations/p_{uid}_{uid}` per two people (#326), offers under it with `pending` → `accepted`/`declined`/`withdrawn`/`superseded`/`expired`, and listings `reserved` when an offer is accepted.
 
 ## Offer composer and game-page openers (#24)
 
@@ -306,10 +306,13 @@ Two accounts: A owns a listing, B browses it.
 Two accounts A (owner) and B, after B made an offer or asked a question.
 
 - [ ] Messages appear live on both phones; mine on the end side in the accent colour, theirs on the start side. Opening the chat clears the unread count.
-- [ ] Offer cards: "Your offer" / "Offer from <name>", You give / You get with covers, the cash line ("+ ₪50 paid by you") and the note, a status badge.
-- [ ] The recipient of the latest pending offer sees Accept / Counter / Decline; the sender sees Withdraw; older offers have no buttons.
-- [ ] Counter opens the composer prefilled; sending replaces the old offer ("Replaced").
-- [ ] Accept → "Offer accepted. It's a deal!", the safety tips card, a deal header ("Deal agreed", what each side gives, cash), and the offer button is disabled. The games disappear from search.
+- [ ] One chat per person (#326): offers about different games land in the same chat, each on its own card, and none replaces another.
+- [ ] The strip on top shows every open offer (gold: waits for me, green: a deal); a press scrolls to its card and marks it. "New offer" at its end opens the composer.
+- [ ] Offer cards: whose offer, You give / You get with covers, a top-up as "+₪50" under the side that pays it, a sale as money for a game.
+- [ ] The recipient sees Accept / Counter / Decline, the sender Withdraw. Decline and Withdraw can be undone for 7 seconds.
+- [ ] Counter opens the composer prefilled; sending replaces that offer ("Replaced by a new offer"), and no other.
+- [ ] Accept → the same card turns green with "Swapped" (a sale: "Paid and handed over") and "Cancel deal"; the safety tips come once per chat. The games disappear from search.
+- [ ] One side confirms → their card says who it waits for, with no buttons; the other side sees who confirmed and is asked. Only after both is it "Swapped", and both can rate.
 - [ ] Decline / Withdraw / an offer left 72 h → the right system line, in each phone's language.
 - [ ] Hebrew: bubbles and offer cards mirror; the send arrow points left.
 

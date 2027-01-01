@@ -26,12 +26,12 @@ const hourInIsrael = (now: Date) =>
   );
 
 /** The newest swap's game that `uid` still has and doesn't offer. */
-async function gameToSwapOn(db: Firestore, uid: string, conversationId: string) {
+async function gameToSwapOn(db: Firestore, uid: string, offerId: string) {
   const got = await db
     .collection('library')
     .doc(uid)
     .collection('games')
-    .where('fromDeal', '==', conversationId)
+    .where('fromDeal', '==', offerId)
     .get();
   for (const game of got.docs) {
     const { igdbGameId, platform, gameTitle } = game.data() as {
@@ -62,7 +62,7 @@ export async function runSwapOn(
   const { db, sender } = deps;
   const ago = (days: number) => Timestamp.fromMillis(now.getTime() - days * DAY_MS);
   const swaps = await db
-    .collection('conversations')
+    .collectionGroup('offers')
     .where('deal.status', '==', 'completed')
     .where('deal.completedAt', '>', ago(SWAP_ON_DAYS + MISSED_DAYS))
     .where('deal.completedAt', '<=', ago(SWAP_ON_DAYS))
@@ -77,7 +77,7 @@ export async function runSwapOn(
       return true;
     });
     if (!first) continue;
-    for (const uid of swap.get('participants') as string[]) {
+    for (const uid of [swap.get('fromUid'), swap.get('toUid')] as string[]) {
       const game = await gameToSwapOn(db, uid, swap.id);
       if (!game) continue;
       const sent = await notifyUser(

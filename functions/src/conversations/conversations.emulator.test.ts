@@ -78,10 +78,14 @@ const respond = (
   now?: Date,
 ) => handleRespondToOffer(trader(uid), { conversationId, offerId, action }, deps(now));
 
-const CONV = 'ownerGame_buyer';
+const CONV = 'p_buyer_owner';
 const conv = async (id = CONV) => (await db.doc(`conversations/${id}`).get()).data();
 const offerDoc = async (id: string, conversationId = CONV) =>
   (await db.doc(`conversations/${conversationId}/offers/${id}`).get()).data();
+/** The offers that aren't over, as the conversation keeps them. */
+const open = async (id = CONV) =>
+  ((await conv(id))?.open ?? {}) as Record<string, { state: string; waitsFor: string[] }>;
+const openId = async (id = CONV) => Object.keys(await open(id))[0] as string;
 const messages = async (conversationId = CONV) =>
   (
     await db.collection(`conversations/${conversationId}/messages`).orderBy('createdAt').get()
@@ -106,25 +110,38 @@ beforeEach(async () => {
 afterAll(clear);
 
 describe('startConversation', () => {
-  it('opens one conversation per listing and interested user with a question', async () => {
+  it('opens one conversation per two people, with a question that shows its game', async () => {
     await expect(
       start('buyer', { listingId: 'ownerGame', opener: 'question', text: '  Still available? ' }),
     ).resolves.toEqual({ conversationId: CONV, created: true });
     expect(await conv()).toMatchObject({
-      listingId: 'ownerGame',
-      ownerId: 'owner',
-      otherId: 'buyer',
       participants: ['owner', 'buyer'],
       openedWith: 'question',
+      about: ['ownerGame'],
+      open: {},
       unread: { owner: 1, buyer: 0 },
       lastMessagePreview: 'Still available?',
     });
-    // Asking again reuses it.
+    // Another game, or a question the other way: the same conversation.
     await expect(
-      start('buyer', { listingId: 'ownerGame', opener: 'question', text: 'Hello?' }),
+      start('buyer', { listingId: 'ownerTradeOnly', opener: 'question', text: 'Hello?' }),
     ).resolves.toEqual({ conversationId: CONV, created: false });
     expect((await messages()).map((m) => m.text)).toEqual(['Still available?', 'Hello?']);
-    expect(await conv()).toMatchObject({ unread: { owner: 2 } });
+    expect(await conv()).toMatchObject({
+      unread: { owner: 2 },
+      about: ['ownerGame', 'ownerTradeOnly'],
+      game: { listingId: 'ownerTradeOnly', coverImageId: 'co1' },
+    });
+    await expect(
+      start('owner', { listingId: 'buyerGame', opener: 'question', text: 'And this one?' }),
+    ).resolves.toEqual({ conversationId: CONV, created: false });
+    expect((await messages()).at(-1)?.game).toEqual({
+      listingId: 'buyerGame',
+      igdbGameId: 119388,
+      gameTitle: 'Game of buyer',
+      platform: 'switch',
+      coverImageId: 'co1',
+    });
   });
 
   it('opens with an offer: pending for 72 h, with what each game looked like', async () => {
@@ -136,11 +153,12 @@ describe('startConversation', () => {
     const c = await conv();
     expect(c).toMatchObject({
       openedWith: 'offer',
-      pendingOfferTo: 'owner',
-      listingTitle: 'Game of owner',
-      listingCoverImageId: 'co1',
+      about: ['ownerGame'],
     });
-    const sent = await offerDoc(c?.currentOfferId as string);
+    expect(Object.values(await open())).toMatchObject([
+      { state: 'pending', waitsFor: ['owner'], items: { ownerGame: { coverImageId: 'co1' } } },
+    ]);
+    const sent = await offerDoc(await openId());
     expect(sent).toMatchObject({
       fromUid: 'buyer',
       toUid: 'owner',
@@ -257,22 +275,64 @@ describe('offers', () => {
     });
   });
 
-  it('a counter-offer supersedes the pending one; only the latest can be accepted', async () => {
+  const reply = (uid: string, counterOf: string) =>
+    handleSendOffer(
+      trader(uid),
+      {
+        conversationId: CONV,
+        counterOf,
+        offer: {
+          itemsFrom: ['ownerTradeOnly'],
+          itemsTo: ['buyerGame'],
+          cashAgorot: 5000,
+          cashPayerId: 'buyer',
+        },
+      },
+      deps(),
+    );
+
+  it('a counter-offer replaces the one it answers, and no other', async () => {
     const { offerId: first } = await send('buyer', CONV, {});
-    const { offerId: counter } = await send('owner', CONV, {
-      itemsFrom: ['ownerGame'],
-      itemsTo: ['buyerGame'],
-      cashAgorot: 5000,
-      cashPayerId: 'buyer',
+    const { offerId: second } = await send('buyer', CONV, { itemsTo: ['ownerTradeOnly'] });
+    // Only who got it can counter it.
+    await expect(reply('buyer', first)).rejects.toMatchObject({
+      details: { reason: 'itemNotYours' },
     });
+    const { offerId: counter } = await reply('owner', first);
     expect(await offerDoc(first)).toMatchObject({ status: 'superseded' });
+    expect(await offerDoc(second)).toMatchObject({ status: 'pending' });
     expect(await offerDoc(counter)).toMatchObject({ status: 'pending', supersedesOfferId: first });
-    // Now the buyer has to answer.
-    expect(await conv()).toMatchObject({ pendingOfferTo: 'buyer' });
+    expect(await open()).toMatchObject({
+      [second]: { waitsFor: ['owner'] },
+      [counter]: { waitsFor: ['buyer'] },
+    });
+    expect(await open()).not.toHaveProperty(first);
     await expect(respond('owner', CONV, first, 'accept')).rejects.toMatchObject({
       details: { reason: 'offerNotPending' },
     });
-    expect(await conv()).toMatchObject({ currentOfferId: counter });
+    await expect(reply('owner', first)).rejects.toMatchObject({
+      details: { reason: 'offerNotPending' },
+    });
+  });
+
+  it('the same games again replace the earlier offer', async () => {
+    const { offerId: first } = await send('buyer', CONV, {});
+    const { offerId: better } = await send('buyer', CONV, {
+      cashAgorot: 2000,
+      cashPayerId: 'buyer',
+    });
+    expect(Object.keys(await open())).toEqual([better]);
+    expect(await offerDoc(first)).toMatchObject({ status: 'superseded' });
+  });
+
+  it('stops at 20 offers waiting for the same person', async () => {
+    const entry = { state: 'pending', fromUid: 'buyer', itemsFrom: ['x'], itemsTo: ['y'] };
+    await db.doc(`conversations/${CONV}`).update({
+      open: Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`o${i}`, entry])),
+    });
+    await expect(send('buyer', CONV, {})).rejects.toMatchObject({
+      details: { reason: 'tooManyOffers' },
+    });
   });
 
   it('accept: the recipient only; reserves every game, creates the deal, posts the safety tips', async () => {
@@ -285,35 +345,30 @@ describe('offers', () => {
     });
     expect(await status('ownerGame')).toBe('reserved');
     expect(await status('buyerGame')).toBe('reserved');
-    expect((await conv())?.deal).toMatchObject({
+    expect((await offerDoc(offerId))?.deal).toMatchObject({
       status: 'agreed',
-      offerId,
-      itemsOwner: ['ownerGame'],
-      itemsOther: ['buyerGame'],
-      cashAgorot: 2000,
-      cashPayerId: 'buyer',
       confirmedBy: [],
       fulfillmentMethod: 'in_person',
     });
+    expect(await open()).toMatchObject({ [offerId]: { state: 'agreed', waitsFor: [] } });
     const all = await messages();
     expect(all.slice(-2)).toMatchObject([
       { senderId: 'system', type: 'system', event: 'offer_accepted', offerId },
       { senderId: 'system', type: 'safety_tips' },
     ]);
-    // While the deal is on, no new offers.
-    await expect(
-      send('buyer', CONV, { itemsFrom: [], itemsTo: [], cashAgorot: 0 }),
-    ).rejects.toBeDefined();
   });
 
-  it('no new offer while a deal is on', async () => {
+  it('two deals can be on at once, with the safety tips once', async () => {
     await db.doc('listings/buyerGame2').set(listing('buyer'));
-    const { offerId } = await send('buyer', CONV, {});
-    await respond('owner', CONV, offerId, 'accept');
-    await db.doc('listings/ownerGame3').set(listing('owner'));
-    await expect(
-      send('buyer', CONV, { itemsFrom: ['buyerGame2'], itemsTo: ['ownerGame3'] }),
-    ).rejects.toMatchObject({ details: { reason: 'dealExists' } });
+    const { offerId: a } = await send('buyer', CONV, {});
+    await respond('owner', CONV, a, 'accept');
+    const { offerId: b } = await send('buyer', CONV, {
+      itemsFrom: ['buyerGame2'],
+      itemsTo: ['ownerTradeOnly'],
+    });
+    await respond('owner', CONV, b, 'accept');
+    expect(await open()).toMatchObject({ [a]: { state: 'agreed' }, [b]: { state: 'agreed' } });
+    expect((await messages()).filter((m) => m.type === 'safety_tips')).toHaveLength(1);
   });
 
   it('can’t accept after 72 h, or when a game is no longer active', async () => {
@@ -336,7 +391,7 @@ describe('offers', () => {
       details: { reason: 'notRecipient' },
     });
     await expect(respond('owner', CONV, a, 'decline')).resolves.toEqual({ status: 'declined' });
-    expect(await conv()).not.toHaveProperty('pendingOfferTo');
+    expect(await open()).toEqual({});
     const { offerId: b } = await send('buyer', CONV, {});
     await expect(respond('owner', CONV, b, 'withdraw')).rejects.toMatchObject({
       details: { reason: 'notSender' },
@@ -357,7 +412,9 @@ describe('system changes to pending offers', () => {
       opener: 'offer',
       offer: { itemsFrom: ['otherGame'], itemsTo: ['ownerGame'], cashAgorot: 0 },
     });
-    const accepted = (await conv())?.currentOfferId as string;
+    const accepted = await openId();
+    const other = 'p_buyer2_owner';
+    const otherOffer = await openId(other);
     await respond('owner', CONV, accepted, 'accept');
     await expect(
       invalidateOffersFor(
@@ -368,8 +425,6 @@ describe('system changes to pending offers', () => {
         LATER,
       ),
     ).resolves.toBe(1);
-    const other = 'ownerGame_buyer2';
-    const otherOffer = (await conv(other))?.currentOfferId as string;
     expect(await offerDoc(otherOffer, other)).toMatchObject({ status: 'declined' });
     expect((await messages(other)).at(-1)).toMatchObject({
       type: 'system',
@@ -400,18 +455,18 @@ describe('system changes to pending offers', () => {
 
   it('expires pending offers after 72 h, not before', async () => {
     await start('buyer', { listingId: 'ownerGame', opener: 'offer', offer: offer() }, NOW);
-    const id = (await conv())?.currentOfferId as string;
+    const id = await openId();
     await expect(expireOffers(db, new Date(NOW.getTime() + 71 * HOUR))).resolves.toBe(0);
     await expect(expireOffers(db, new Date(NOW.getTime() + 72 * HOUR))).resolves.toBe(1);
     expect(await offerDoc(id)).toMatchObject({ status: 'expired' });
-    expect(await conv()).not.toHaveProperty('pendingOfferTo');
+    expect(await open()).toEqual({});
     expect((await messages()).at(-1)).toMatchObject({ event: 'offer_expired' });
   });
 
   it('follows the offer expiry from config', async () => {
     await db.doc('config/limits').set({ offerExpiryHours: 24 });
     await start('buyer', { listingId: 'ownerGame', opener: 'offer', offer: offer() }, NOW);
-    const sent = await offerDoc((await conv())?.currentOfferId as string);
+    const sent = await offerDoc(await openId());
     expect((sent?.expiresAt as Timestamp).toMillis()).toBe(NOW.getTime() + 24 * HOUR);
   });
 });

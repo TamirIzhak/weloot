@@ -99,8 +99,8 @@
       ]
     },
     {
-      "collectionGroup": "conversations",
-      "queryScope": "COLLECTION",
+      "collectionGroup": "offers",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
         {
           "fieldPath": "deal.status",
@@ -113,8 +113,8 @@
       ]
     },
     {
-      "collectionGroup": "conversations",
-      "queryScope": "COLLECTION",
+      "collectionGroup": "offers",
+      "queryScope": "COLLECTION_GROUP",
       "fields": [
         {
           "fieldPath": "deal.status",

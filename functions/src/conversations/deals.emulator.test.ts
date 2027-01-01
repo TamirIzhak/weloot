@@ -19,7 +19,7 @@ const trader = (uid: string) =>
 let tick = 0;
 const clock = () => new Date(NOW.getTime() + 1000 * tick++);
 const deps = () => ({ db, now: clock });
-const CONV = 'ownerGame_buyer';
+const CONV = 'p_buyer_owner';
 
 function listing(userId: string, status = 'reserved', overrides: Record<string, unknown> = {}) {
   const ts = Timestamp.fromDate(NOW);
@@ -47,31 +47,46 @@ function listing(userId: string, status = 'reserved', overrides: Record<string, 
 async function agreedDeal(overrides: Record<string, unknown> = {}, agreedAt = NOW) {
   await db.doc('listings/ownerGame').set(listing('owner'));
   await db.doc('listings/buyerGame').set(listing('buyer'));
+  const {
+    itemsTo = ['buyerGame'],
+    cash = {},
+    ...deal
+  } = overrides as {
+    itemsTo?: string[];
+    cash?: object;
+  };
+  const item = { igdbGameId: 1, gameTitle: 'Game', platform: 'ps5' };
   await db.doc(`conversations/${CONV}`).set({
-    listingId: 'ownerGame',
-    ownerId: 'owner',
-    otherId: 'buyer',
     participants: ['owner', 'buyer'],
     openedWith: 'offer',
     unread: { owner: 0, buyer: 0 },
+    about: ['ownerGame'],
+    open: {},
+  });
+  await db.doc(`conversations/${CONV}/offers/o1`).set({
+    fromUid: 'owner',
+    toUid: 'buyer',
+    itemsFrom: ['ownerGame'],
+    itemsTo,
+    listingIds: ['ownerGame', ...itemsTo],
+    items: { ownerGame: { ...item, ownerId: 'owner' } },
+    cashAgorot: 0,
+    ...cash,
+    status: 'accepted',
     deal: {
       status: 'agreed',
-      offerId: 'o1',
-      itemsOwner: ['ownerGame'],
-      itemsOther: ['buyerGame'],
-      cashAgorot: 0,
       confirmedBy: [],
       fulfillmentMethod: 'in_person',
       agreedAt: Timestamp.fromDate(agreedAt),
-      ...overrides,
+      ...deal,
     },
   });
 }
 
-const act = (uid: string, action: string, reason?: string) =>
+const act = (uid: string, action: string, reason?: string, offerId = 'o1') =>
   handleDealAction(
     trader(uid),
-    { conversationId: CONV, action, ...(reason ? { reason } : {}) },
+    { conversationId: CONV, offerId, action, ...(reason ? { reason } : {}) },
     deps(),
   );
 const swapped = (uid: string, listingId: string, withUid: string, action = 'closeTraded') =>
@@ -80,7 +95,18 @@ const swapped = (uid: string, listingId: string, withUid: string, action = 'clos
     { listingId, action, closedWith: { kind: 'deal', userId: withUid, conversationId: CONV } },
     deps(),
   );
-const conv = async () => (await db.doc(`conversations/${CONV}`).get()).data();
+const dealOf = async (offerId = 'o1') =>
+  (await db.doc(`conversations/${CONV}/offers/${offerId}`).get()).get('deal');
+/** Who each open offer waits for, as the conversation keeps it. */
+const waits = async () =>
+  Object.fromEntries(
+    Object.entries(
+      (await db.doc(`conversations/${CONV}`).get()).get('open') as Record<
+        string,
+        { state: string; waitsFor: string[] }
+      >,
+    ).map(([id, o]) => [id, [o.state, ...o.waitsFor]]),
+  );
 const status = async (id: string) => (await db.doc(`listings/${id}`).get()).get('status');
 const library = async (uid: string) =>
   (await db.collection(`library/${uid}/games`).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -110,7 +136,7 @@ describe('confirming a swap', () => {
     expect(await status('ownerGame')).toBe('traded');
     // The other game waits for its owner.
     expect(await status('buyerGame')).toBe('reserved');
-    expect((await conv())?.deal).toMatchObject({
+    expect(await dealOf()).toMatchObject({
       status: 'awaiting_confirmation',
       confirmedBy: ['owner'],
     });
@@ -123,7 +149,7 @@ describe('confirming a swap', () => {
       userId: 'owner',
       conversationId: CONV,
     });
-    expect((await conv())?.deal).toMatchObject({
+    expect(await dealOf()).toMatchObject({
       status: 'completed',
       confirmedBy: ['owner', 'buyer'],
     });
@@ -139,7 +165,7 @@ describe('confirming a swap', () => {
     expect(await status('ownerGame')).toBe('reserved');
     // The owner's own Swapped doubles as the second confirmation.
     await swapped('owner', 'ownerGame', 'buyer');
-    expect((await conv())?.deal).toMatchObject({ status: 'completed' });
+    expect(await dealOf()).toMatchObject({ status: 'completed' });
     expect(await trades('buyer')).toBe(1);
   });
 
@@ -156,16 +182,16 @@ describe('confirming a swap', () => {
         platform: 'ps5',
         gameTitle: 'Game of buyer',
         coverImageId: 'co2',
-        fromDeal: CONV,
+        fromDeal: 'o1',
         createdAt: expect.any(Timestamp),
       },
     ]);
     expect(await library('buyer')).toMatchObject([{ id: '1_ps5', gameTitle: 'Game of owner' }]);
-    expect((await conv())?.deal.inLibrary).toBe(true);
+    expect((await dealOf()).inLibrary).toBe(true);
   });
 
   it('gives a buyer the game they paid for, and the seller nothing', async () => {
-    await agreedDeal({ itemsOther: [], cashAgorot: 9000, cashPayerId: 'buyer' });
+    await agreedDeal({ itemsTo: [], cash: { cashAgorot: 9000, cashPayerId: 'buyer' } });
     await act('owner', 'confirm');
     await act('buyer', 'confirm');
     expect(await library('buyer')).toHaveLength(1);
@@ -173,7 +199,7 @@ describe('confirming a swap', () => {
   });
 
   it('closes a game sold for cash as Sold', async () => {
-    await agreedDeal({ itemsOther: [], cashAgorot: 12000, cashPayerId: 'buyer' });
+    await agreedDeal({ itemsTo: [], cash: { cashAgorot: 12000, cashPayerId: 'buyer' } });
     await act('owner', 'confirm');
     expect(await status('ownerGame')).toBe('sold');
   });
@@ -181,24 +207,50 @@ describe('confirming a swap', () => {
   it('creates the deal when they agreed in chat (no accepted offer): the owner’s Swapped counts', async () => {
     await db.doc('listings/ownerGame').set(listing('owner', 'active'));
     await db.doc(`conversations/${CONV}`).set({
-      listingId: 'ownerGame',
-      ownerId: 'owner',
-      otherId: 'buyer',
       participants: ['owner', 'buyer'],
       openedWith: 'question',
       unread: { owner: 0, buyer: 0 },
+      about: ['ownerGame'],
+      open: {},
     });
     await swapped('owner', 'ownerGame', 'buyer');
-    expect((await conv())?.deal).toMatchObject({
-      status: 'awaiting_confirmation',
-      confirmedBy: ['owner'],
-      itemsOwner: ['ownerGame'],
-      itemsOther: [],
-      fulfillmentMethod: 'in_person',
+    const id = Object.keys(await waits())[0] as string;
+    expect(await waits()).toEqual({ [id]: ['awaiting_confirmation', 'buyer'] });
+    expect((await db.doc(`conversations/${CONV}/offers/${id}`).get()).data()).toMatchObject({
+      itemsFrom: ['ownerGame'],
+      itemsTo: [],
+      items: { ownerGame: { gameTitle: 'Game of owner' } },
+      status: 'accepted',
+      deal: { confirmedBy: ['owner'], fulfillmentMethod: 'in_person' },
     });
-    await act('buyer', 'confirm');
-    expect((await conv())?.deal).toMatchObject({ status: 'completed' });
+    await act('buyer', 'confirm', undefined, id);
+    expect(await dealOf(id)).toMatchObject({ status: 'completed' });
     expect(await trades('buyer')).toBe(1);
+  });
+
+  it('counts nothing until both confirmed, and says who is still asked', async () => {
+    await agreedDeal();
+    await act('owner', 'confirm');
+    expect(await waits()).toEqual({ o1: ['awaiting_confirmation', 'buyer'] });
+    expect([await trades('owner'), await trades('buyer')]).toEqual([3, 0]);
+    await act('buyer', 'confirm');
+    // Now both are asked to rate.
+    expect(await waits()).toEqual({ o1: ['completed', 'owner', 'buyer'] });
+    expect([await trades('owner'), await trades('buyer')]).toEqual([4, 1]);
+  });
+
+  it('confirming one of two deals leaves the other as it is', async () => {
+    await agreedDeal();
+    const second = await db.doc(`conversations/${CONV}/offers/o1`).get();
+    await db.doc(`conversations/${CONV}/offers/o2`).set({
+      ...second.data(),
+      itemsFrom: [],
+      itemsTo: [],
+      listingIds: [],
+    });
+    await act('owner', 'confirm');
+    await act('buyer', 'confirm');
+    expect(await dealOf('o2')).toMatchObject({ status: 'agreed', confirmedBy: [] });
   });
 
   it('confirms once per person, and only participants', async () => {
@@ -230,10 +282,10 @@ describe('dispute and cancel', () => {
       details: { reason: 'alreadyConfirmed' },
     });
     await expect(act('buyer', 'dispute')).resolves.toEqual({ status: 'disputed' });
-    expect((await db.doc(`reports/buyer_deal_${CONV}`).get()).data()).toMatchObject({
+    expect((await db.doc(`reports/buyer_deal_${CONV}~o1`).get()).data()).toMatchObject({
       reporterId: 'buyer',
       targetType: 'deal',
-      targetId: CONV,
+      targetId: `${CONV}~o1`,
       reason: 'swap_didnt_happen',
     });
     expect(await trades('buyer')).toBe(0);
@@ -252,7 +304,7 @@ describe('dispute and cancel', () => {
     });
     expect(await status('ownerGame')).toBe('active');
     expect(await status('buyerGame')).toBe('active');
-    expect((await conv())?.deal).toMatchObject({
+    expect(await dealOf()).toMatchObject({
       status: 'cancelled',
       cancelReason: 'Changed my mind',
     });
@@ -288,7 +340,7 @@ describe('reminders', () => {
     await expect(after(3)).resolves.toBe(1);
     await expect(after(5)).resolves.toBe(0);
     await expect(after(7)).resolves.toBe(1);
-    expect((await conv())?.deal).toMatchObject({ status: 'unconfirmed' });
+    expect(await dealOf()).toMatchObject({ status: 'unconfirmed' });
     expect(await events()).toEqual([
       'deal_confirm_reminder',
       'deal_confirm_reminder',

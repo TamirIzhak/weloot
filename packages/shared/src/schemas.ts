@@ -563,13 +563,10 @@ const cashTopUp = {
   cashPayerId: uid.optional(),
 };
 
+/** What two people agreed on: one per accepted offer, on the offer itself (#326). It counts once both confirmed. */
 export const dealSchema = z
   .object({
     status: z.enum(DEAL_STATUSES),
-    offerId: id.optional(),
-    itemsOwner: z.array(id),
-    itemsOther: z.array(id),
-    ...cashTopUp,
     confirmedBy: z.array(uid).max(2),
     awaitingSince: timestampSchema.optional(),
     /** 🔒 The 2-day "Did the swap happen?" reminder was sent (PRD W6). */
@@ -587,39 +584,72 @@ export const dealSchema = z
     swapOnAt: timestampSchema.optional(),
     cancelReason: z.string().min(1).max(300).optional(),
   })
-  .refine((deal) => deal.cashAgorot === 0 || deal.cashPayerId !== undefined, {
-    message: 'A cash top-up needs a payer',
-    path: ['cashPayerId'],
-  })
   .refine((deal) => new Set(deal.confirmedBy).size === deal.confirmedBy.length, {
     message: 'A participant confirms at most once',
     path: ['confirmedBy'],
   });
 
+/** What each game of an offer looked like when it was sent (🔒): the other side can't read reserved listings. */
+const offerItemsSchema = z.record(
+  id,
+  z.object({
+    ownerId: uid,
+    igdbGameId: z.number().int().positive(),
+    gameTitle: z.string().min(1),
+    platform,
+    coverImageId: z.string().optional(),
+  }),
+);
+
+export const OPEN_OFFER_STATES = [
+  'pending',
+  'agreed',
+  'awaiting_confirmation',
+  'completed',
+] as const;
+
+/** An offer that isn't over, as its conversation keeps it: enough for the inbox and the strip above the chat. */
+export const openOfferSchema = z.object({
+  fromUid: uid,
+  toUid: uid,
+  state: z.enum(OPEN_OFFER_STATES),
+  /** Who has to do something: answer it, confirm the swap, or rate it once it's completed. */
+  waitsFor: z.array(uid).max(2),
+  itemsFrom: z.array(id).max(5),
+  itemsTo: z.array(id).max(5),
+  items: offerItemsSchema,
+  ...cashTopUp,
+  /** When it got to this state. */
+  at: timestampSchema,
+});
+
+/** A game they talk about, as it was then: others can't read a listing once it's reserved or closed. */
+export const talkedGameSchema = z.object({
+  listingId: id,
+  igdbGameId: z.number().int().positive(),
+  gameTitle: z.string().min(1),
+  platform,
+  coverImageId: z.string().optional(),
+});
+export type TalkedGame = z.infer<typeof talkedGameSchema>;
+
 export const conversationSchema = z
   .object({
-    listingId: id,
-    ownerId: uid,
-    otherId: uid,
     participants: z.tuple([uid, uid]),
     openedWith: z.enum(CONVERSATION_OPENERS),
     lastMessageAt: timestampSchema.optional(),
     lastMessagePreview: z.string().max(140).optional(),
     unread: z.record(z.string(), z.number().int().min(0)),
-    currentOfferId: id.optional(),
-    /** 🔒 Who has to answer the current pending offer (the inbox's "Needs action"). */
-    pendingOfferTo: uid.optional(),
-    /** 🔒 The listing as it was when the conversation started (inbox rows). */
-    listingTitle: z.string().min(1).optional(),
-    listingCoverImageId: z.string().optional(),
-    deal: dealSchema.optional(),
+    /** 🔒 The games (listings) they asked about or asked for, newest last. */
+    about: z.array(id).default([]),
+    /** 🔒 The latest of them, for the inbox while no offer is open. */
+    game: talkedGameSchema.optional(),
+    /** 🔒 The offers that aren't over, by ID. */
+    open: z.record(id, openOfferSchema).default({}),
     ...timestamps,
   })
-  .refine((c) => c.ownerId !== c.otherId, {
+  .refine((c) => c.participants[0] !== c.participants[1], {
     message: "You can't start a conversation with yourself",
-  })
-  .refine((c) => c.participants.includes(c.ownerId) && c.participants.includes(c.otherId), {
-    message: 'participants must be the owner and the other user',
   });
 
 export const messageSchema = z
@@ -634,6 +664,8 @@ export const messageSchema = z
     file: z
       .object({ path: z.string().min(1), name: z.string().min(1), size: z.number().int().min(0) })
       .optional(),
+    /** The game a question is about. */
+    game: talkedGameSchema.optional(),
     /** System messages: what happened (shown in each reader's language). */
     event: z.string().min(1).max(40).optional(),
     createdAt: timestampSchema,
@@ -669,27 +701,20 @@ export const offerSchema = z.object({
   itemsTo: z.array(id).max(5),
   /** Both sides' listing IDs together (🔒), to find pending offers that include a listing. */
   listingIds: z.array(id).max(10),
-  /** What each game looked like when the offer was sent (🔒): the other side can't read reserved listings. */
-  items: z.record(
-    id,
-    z.object({
-      ownerId: uid,
-      igdbGameId: z.number().int().positive(),
-      gameTitle: z.string().min(1),
-      platform,
-      coverImageId: z.string().optional(),
-    }),
-  ),
+  items: offerItemsSchema,
   ...cashTopUp,
   note: z.string().max(300).optional(),
   status: z.enum(OFFER_STATUSES),
   supersedesOfferId: id.optional(),
+  /** 🔒 Once accepted. */
+  deal: dealSchema.optional(),
   expiresAt: timestampSchema,
   ...timestamps,
 });
 export type OfferDoc = z.infer<typeof offerSchema>;
 export type ConversationDoc = z.infer<typeof conversationSchema>;
 export type DealDoc = z.infer<typeof dealSchema>;
+export type OpenOffer = z.infer<typeof openOfferSchema>;
 export type MessageDoc = z.infer<typeof messageSchema>;
 
 export const ratingSchema = z.object({
@@ -728,6 +753,9 @@ export function parseMessageTargetId(targetId: string): {
   const [conversationId = '', messageId] = targetId.split('~');
   return { conversationId, messageId: messageId ?? null };
 }
+
+/** A reported deal's target ID: the offer it came from, in its conversation. */
+export const dealTargetId = messageTargetId;
 
 /** Block or unblock a user (PRD W9, #37). */
 export const setBlockedInputSchema = z.object({ userId: id, blocked: z.boolean() });

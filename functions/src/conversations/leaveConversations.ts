@@ -1,13 +1,9 @@
-import {
-  FieldValue,
-  Timestamp,
-  type DocumentReference,
-  type Firestore,
-} from 'firebase-admin/firestore';
+import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 
-import { dealMachine, listingMachine, offerMachine } from '@weloot/shared';
+import { listingMachine, offerMachine } from '@weloot/shared';
 
-import { readDeal, systemMessage } from './deals';
+import { cancelDeal, isOpenDeal, readDeal, systemMessage } from './deals';
+import { keepOpen } from './openOffers';
 
 /** Shown to support as the reason of a deal cancelled this way. */
 export const ACCOUNT_DELETED_REASON = 'account_deleted';
@@ -23,7 +19,7 @@ export const ACCOUNT_DELETED_REASON = 'account_deleted';
  * - The leaving person's own reserved games go straight to removed, never passing through active, so they don't
  *   trigger alerts or matches on the way out.
  *
- * Every conversation is its own transaction and re-checks its state, so running it again only finishes what's left.
+ * Every offer is its own transaction and re-checks its state, so running it again only finishes what's left.
  */
 export function leaveConversations(db: Firestore, clock: () => Date = () => new Date()) {
   return async (uid: string): Promise<void> => {
@@ -32,39 +28,36 @@ export function leaveConversations(db: Firestore, clock: () => Date = () => new 
       .where('participants', 'array-contains', uid)
       .get();
     for (const conversation of conversations.docs) {
-      await leaveConversation(db, conversation.id, uid, clock);
+      for (const offerId of Object.keys((conversation.get('open') as object | undefined) ?? {})) {
+        await leaveOffer(db, conversation.id, offerId, uid, clock);
+      }
     }
   };
 }
 
-async function leaveConversation(
+async function leaveOffer(
   db: Firestore,
   conversationId: string,
+  offerId: string,
   uid: string,
   clock: () => Date,
 ): Promise<void> {
   await db.runTransaction(async (tx) => {
-    const read = await readDeal(tx, db, conversationId, uid);
-    const { deal, participants, currentOfferId } = read.conversation;
-    const offerRef: DocumentReference | null = currentOfferId
-      ? read.ref.collection('offers').doc(currentOfferId)
-      : null;
-    const offer = offerRef ? await tx.get(offerRef) : null;
-
+    const read = await readDeal(tx, db, conversationId, offerId, uid);
+    const { offer } = read;
     const now = Timestamp.fromDate(clock());
-    const others = participants.filter((p) => p !== uid);
+    const others = read.participants.filter((p) => p !== uid);
 
-    if (offerRef && offer?.get('status') === 'pending') {
-      tx.update(offerRef, {
-        status: offerMachine.transition('pending', 'invalidate'),
-        updatedAt: now,
-      });
-      tx.update(read.ref, { pendingOfferTo: FieldValue.delete() });
-      systemMessage(tx, read.ref, 'offer_invalidated', now, others, offerRef.id);
+    if (offer.status === 'pending') {
+      const status = offerMachine.transition('pending', 'invalidate');
+      tx.update(read.offerRef, { status, updatedAt: now });
+      keepOpen(tx, read.ref, offerId, { ...offer, status }, now);
+      systemMessage(tx, read.ref, 'offer_invalidated', now, others, offerId);
+      return;
     }
 
-    if (deal?.status !== 'agreed' && deal?.status !== 'awaiting_confirmation') return;
-    const cancelled = deal.status === 'agreed';
+    if (!isOpenDeal(offer.deal)) return;
+    const cancelled = offer.deal?.status === 'agreed';
     for (const listing of read.listings.values()) {
       if (listing.get('status') !== 'reserved') continue;
       const mine = listing.get('userId') === uid;
@@ -75,13 +68,6 @@ async function leaveConversation(
         updatedAt: now,
       });
     }
-    if (cancelled) {
-      tx.update(read.ref, {
-        'deal.status': dealMachine.transition(deal.status, 'cancel'),
-        'deal.cancelReason': ACCOUNT_DELETED_REASON,
-        updatedAt: now,
-      });
-      systemMessage(tx, read.ref, 'deal_cancelled', now, others);
-    }
+    if (cancelled) cancelDeal(tx, read, ACCOUNT_DELETED_REASON, now, others);
   });
 }

@@ -9,6 +9,7 @@ import {
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
+  ABOUT_MAX,
   chatFilePath,
   chatPhotoPath,
   conversationIdFor,
@@ -17,6 +18,7 @@ import {
   markReadInputSchema,
   OFFER_EXPIRY_HOURS,
   offerMachine,
+  PENDING_OFFERS_MAX,
   respondToOfferInputSchema,
   sendMessageInputSchema,
   sendOfferInputSchema,
@@ -28,9 +30,12 @@ import {
   type OfferStatus,
   type StartConversationResult,
   type SystemEvent,
+  type TalkedGame,
 } from '@weloot/shared';
 
 import { requireTrader } from '../auth/requireTrader';
+
+import { dropOld, keepOpen, type OfferData, type OpenOffer } from './openOffers';
 
 // Conversations, offers and deals (PRD W5, #23). Clients never write these docs (Security Rules); every change goes
 // through these callables and the offer / listing state machines, in transactions that re-read what they check.
@@ -43,12 +48,10 @@ function fail(code: Code, reason: ConversationError): never {
 }
 
 type Conversation = {
-  listingId: string;
-  ownerId: string;
-  otherId: string;
   participants: [string, string];
-  currentOfferId?: string;
-  deal?: { status: string };
+  about?: string[];
+  open?: Record<string, OpenOffer>;
+  safetyTipsAt?: Timestamp;
 };
 
 const conversations = (db: Firestore) => db.collection('conversations');
@@ -86,13 +89,6 @@ async function offerExpiryHours(db: Firestore): Promise<number> {
   return (parsed.success ? parsed.data.offerExpiryHours : undefined) ?? OFFER_EXPIRY_HOURS;
 }
 
-/** A deal that's still on (agreed, or waiting for a confirmation) blocks new offers and accepts. */
-function hasOpenDeal(conversation: Conversation): boolean {
-  return (
-    conversation.deal?.status === 'agreed' || conversation.deal?.status === 'awaiting_confirmation'
-  );
-}
-
 type NewMessage = {
   senderId: string;
   type: 'text' | 'offer' | 'system' | 'safety_tips';
@@ -100,6 +96,7 @@ type NewMessage = {
   photoPaths?: string[];
   file?: { path: string; name: string; size: number };
   offerId?: string;
+  game?: TalkedGame;
   event?: SystemEvent;
 };
 
@@ -134,7 +131,19 @@ function writeMessage(
   tx.update(conversationRef, update);
 }
 
-type ListingData = {
+/** The games they talk about, the latest last. */
+function talkAbout(
+  tx: Transaction,
+  conversationRef: DocumentReference,
+  conversation: Conversation | null,
+  listingIds: readonly string[],
+  game: TalkedGame,
+) {
+  const before = (conversation?.about ?? []).filter((id) => !listingIds.includes(id));
+  tx.update(conversationRef, { about: [...before, ...listingIds].slice(-ABOUT_MAX), game });
+}
+
+export type ListingData = {
   userId: string;
   status: ListingStatus;
   igdbGameId: number;
@@ -181,38 +190,64 @@ async function readOfferItems(
     fail('invalid-argument', 'cashPayer');
   }
   const items: Record<string, OfferItem> = {};
-  for (const [id, l] of listings) {
-    items[id] = {
-      ownerId: l.userId,
-      igdbGameId: l.igdbGameId,
-      gameTitle: l.gameTitle,
-      platform: l.platform,
-      ...(l.coverImageId ? { coverImageId: l.coverImageId } : {}),
-    };
-  }
+  for (const [id, l] of listings) items[id] = itemOf(l);
   return { items, listingIds: ids };
 }
 
-type PendingOffer = { ref: DocumentReference; fromUid: string; toUid: string; status: OfferStatus };
+/** What an offer or a question shows of a game. */
+export const itemOf = (l: ListingData): OfferItem => ({
+  ownerId: l.userId,
+  igdbGameId: l.igdbGameId,
+  gameTitle: l.gameTitle,
+  platform: l.platform,
+  ...(l.coverImageId ? { coverImageId: l.coverImageId } : {}),
+});
 
-async function currentPendingOffer(
+export const talkedGame = (
+  listingId: string,
+  { igdbGameId, gameTitle, platform, coverImageId }: OfferItem,
+): TalkedGame => ({
+  listingId,
+  igdbGameId,
+  gameTitle,
+  platform,
+  ...(coverImageId ? { coverImageId } : {}),
+});
+
+type PendingOffer = { ref: DocumentReference; offer: OfferData };
+
+const sameGames = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
+/**
+ * The pending offer a new one replaces: the one it counters, or one about exactly the same games (then only the cash
+ * or the note is new). Any other offer stays open next to it.
+ */
+async function replacedOffer(
   tx: Transaction,
   conversationRef: DocumentReference,
   conversation: Conversation | null,
+  listingIds: readonly string[],
+  uid: string,
+  counterOf?: string,
 ): Promise<PendingOffer | null> {
-  if (!conversation?.currentOfferId) return null;
-  const ref = conversationRef.collection('offers').doc(conversation.currentOfferId);
-  const snapshot = await tx.get(ref);
-  if (!snapshot.exists || snapshot.get('status') !== 'pending') return null;
-  return {
-    ref,
-    fromUid: snapshot.get('fromUid') as string,
-    toUid: snapshot.get('toUid') as string,
-    status: 'pending',
-  };
+  const id =
+    counterOf ??
+    Object.entries(conversation?.open ?? {}).find(
+      ([, o]) => o.state === 'pending' && sameGames([...o.itemsFrom, ...o.itemsTo], listingIds),
+    )?.[0];
+  if (!id) return null;
+  const ref = conversationRef.collection('offers').doc(id);
+  const offer = (await tx.get(ref)).data() as OfferData | undefined;
+  if (counterOf && offer?.toUid !== uid) fail('permission-denied', 'notRecipient');
+  if (offer?.status !== 'pending') {
+    if (counterOf) fail('failed-precondition', 'offerNotPending');
+    return null;
+  }
+  return { ref, offer };
 }
 
-/** Writes a new offer (and its chat card); a pending one is superseded (a counter-offer, PRD W5). */
+/** Writes a new offer (and its chat card) next to the open ones; `previous` is superseded (PRD W5). */
 function writeOffer(
   tx: Transaction,
   conversationRef: DocumentReference,
@@ -222,20 +257,26 @@ function writeOffer(
     offer: OfferInput;
     items: Record<string, OfferItem>;
     listingIds: string[];
+    conversation: Conversation | null;
     previous: PendingOffer | null;
     now: Timestamp;
     expiryHours: number;
   },
 ): string {
   const ref = conversationRef.collection('offers').doc();
-  const { offer, now } = args;
-  if (args.previous) {
-    tx.update(args.previous.ref, {
-      status: offerMachine.transition('pending', 'counter'),
-      updatedAt: now,
-    });
+  const { offer, now, conversation, previous } = args;
+  const waiting = Object.values(conversation?.open ?? {}).filter(
+    (o) => o.state === 'pending' && o.fromUid === args.fromUid,
+  );
+  if (!previous && waiting.length >= PENDING_OFFERS_MAX)
+    fail('failed-precondition', 'tooManyOffers');
+  if (previous) {
+    const status = offerMachine.transition('pending', 'counter');
+    tx.update(previous.ref, { status, updatedAt: now });
+    keepOpen(tx, conversationRef, previous.ref.id, { ...previous.offer, status }, now);
   }
-  tx.set(ref, {
+  dropOld(tx, conversationRef, conversation?.open, now);
+  const written: OfferData & Record<string, unknown> = {
     fromUid: args.fromUid,
     toUid: args.toUid,
     itemsFrom: offer.itemsFrom,
@@ -246,12 +287,17 @@ function writeOffer(
     ...(offer.cashAgorot > 0 && offer.cashPayerId ? { cashPayerId: offer.cashPayerId } : {}),
     ...(offer.note?.trim() ? { note: offer.note.trim() } : {}),
     status: 'pending',
-    ...(args.previous ? { supersedesOfferId: args.previous.ref.id } : {}),
+    ...(previous ? { supersedesOfferId: previous.ref.id } : {}),
     expiresAt: Timestamp.fromMillis(now.toMillis() + args.expiryHours * 3_600_000),
     createdAt: now,
     updatedAt: now,
-  });
-  tx.update(conversationRef, { currentOfferId: ref.id, pendingOfferTo: args.toUid });
+  };
+  tx.set(ref, written);
+  keepOpen(tx, conversationRef, ref.id, written, now);
+  const asked = offer.itemsTo.length > 0 ? offer.itemsTo : offer.itemsFrom;
+  const listingId = asked[0] as string;
+  const game = talkedGame(listingId, args.items[listingId] as OfferItem);
+  talkAbout(tx, conversationRef, conversation, asked, game);
   writeMessage(
     tx,
     conversationRef,
@@ -263,8 +309,8 @@ function writeOffer(
 }
 
 /**
- * "Make an offer" / "Ask a question" on a game page (PRD W5). One conversation per listing and interested user:
- * starting again reuses it (the question or offer is added to it). Needs a verified phone.
+ * "Make an offer" / "Ask a question" on a game page (PRD W5). Two people have one conversation (#326): another offer
+ * or question, about any game, is added to it. Needs a verified phone.
  */
 export async function handleStartConversation(
   auth: CallableRequest['auth'],
@@ -285,51 +331,53 @@ export async function handleStartConversation(
   await assertNotBlocked(db, uid, ownerId);
   const expiryHours = input.opener === 'offer' ? await offerExpiryHours(db) : 0;
 
-  const conversationId = conversationIdFor(input.listingId, uid);
+  const conversationId = conversationIdFor(ownerId, uid);
   const conversationRef = conversations(db).doc(conversationId);
   return db.runTransaction(async (tx) => {
     const [listing, existing] = await Promise.all([tx.get(listingRef), tx.get(conversationRef)]);
     if (listing.get('status') !== 'active') fail('failed-precondition', 'listingUnavailable');
     const conversation = existing.exists ? (existing.data() as Conversation) : null;
-    const offerReads =
-      input.opener === 'offer'
-        ? {
-            items: await readOfferItems(tx, db, input.offer, uid, ownerId),
-            previous: await currentPendingOffer(tx, conversationRef, conversation),
-          }
-        : null;
-    if (offerReads && conversation && hasOpenDeal(conversation))
-      fail('failed-precondition', 'dealExists');
+    const items =
+      input.opener === 'offer' ? await readOfferItems(tx, db, input.offer, uid, ownerId) : null;
+    const previous = items
+      ? await replacedOffer(tx, conversationRef, conversation, items.listingIds, uid)
+      : null;
 
     const now = Timestamp.fromDate(deps.now?.() ?? new Date());
     if (!conversation) {
       tx.set(conversationRef, {
-        listingId: input.listingId,
-        ownerId,
-        otherId: uid,
         participants: [ownerId, uid],
         openedWith: input.opener,
-        // What the inbox shows, even once the listing is reserved or closed (others can't read it then).
-        listingTitle: listing.get('gameTitle') as string,
-        ...(listing.get('coverImageId')
-          ? { listingCoverImageId: listing.get('coverImageId') as string }
-          : {}),
+        about: [],
+        open: {},
         unread: { [ownerId]: 0, [uid]: 0 },
         createdAt: now,
         updatedAt: now,
       });
     }
     if (input.opener === 'question') {
-      writeMessage(tx, conversationRef, { senderId: uid, type: 'text', text: input.text }, now, [
-        ownerId,
-      ]);
-    } else if (offerReads) {
+      const game = talkedGame(input.listingId, itemOf(listing.data() as ListingData));
+      writeMessage(
+        tx,
+        conversationRef,
+        {
+          senderId: uid,
+          type: 'text',
+          text: input.text,
+          game,
+        },
+        now,
+        [ownerId],
+      );
+      talkAbout(tx, conversationRef, conversation, [input.listingId], game);
+    } else if (items) {
       writeOffer(tx, conversationRef, {
         fromUid: uid,
         toUid: ownerId,
         offer: input.offer,
-        ...offerReads.items,
-        previous: offerReads.previous,
+        ...items,
+        conversation,
+        previous,
         now,
         expiryHours,
       });
@@ -377,7 +425,7 @@ export async function handleSendMessage(
   return { ok: true };
 }
 
-/** An offer (or a counter-offer) from either participant, at any time while no deal is on (PRD W5). */
+/** An offer (or a counter-offer) from either participant, at any time (PRD W5). */
 export async function handleSendOffer(
   auth: CallableRequest['auth'],
   data: unknown,
@@ -395,14 +443,21 @@ export async function handleSendOffer(
     const conversation = conversationOf(await tx.get(ref));
     otherParticipant(conversation, uid);
     const items = await readOfferItems(tx, db, parsed.data.offer, uid, other);
-    const previous = await currentPendingOffer(tx, ref, conversation);
-    if (hasOpenDeal(conversation)) fail('failed-precondition', 'dealExists');
+    const previous = await replacedOffer(
+      tx,
+      ref,
+      conversation,
+      items.listingIds,
+      uid,
+      parsed.data.counterOf,
+    );
     const now = Timestamp.fromDate(deps.now?.() ?? new Date());
     const offerId = writeOffer(tx, ref, {
       fromUid: uid,
       toUid: other,
       offer: parsed.data.offer,
       ...items,
+      conversation,
       previous,
       now,
       expiryHours,
@@ -412,9 +467,9 @@ export async function handleSendOffer(
 }
 
 /**
- * Accept / decline (the recipient) or withdraw (the sender) the conversation's pending offer (PRD W5). Accepting
- * the latest pending offer reserves every listing in it and creates the deal; other pending offers that include
- * those listings are then declined by `invalidateOffersFor` (listing trigger).
+ * Accept / decline (the recipient) or withdraw (the sender) a pending offer (PRD W5). Accepting reserves every listing
+ * in it and makes it a deal; other pending offers that include those listings are then declined by
+ * `invalidateOffersFor` (listing trigger).
  */
 export async function handleRespondToOffer(
   auth: CallableRequest['auth'],
@@ -434,55 +489,24 @@ export async function handleRespondToOffer(
     const other = otherParticipant(conversation, uid);
     const offerSnap = await tx.get(offerRef);
     if (!offerSnap.exists) fail('not-found', 'notFound');
-    const offer = offerSnap.data() as {
-      fromUid: string;
-      toUid: string;
-      status: OfferStatus;
-      listingIds: string[];
-      cashAgorot: number;
-      cashPayerId?: string;
-      expiresAt: Timestamp;
-    };
+    const offer = offerSnap.data() as OfferData;
     if (offer.status !== 'pending') fail('failed-precondition', 'offerNotPending');
     const now = Timestamp.fromDate(deps.now?.() ?? new Date());
 
-    if (action === 'withdraw') {
-      if (offer.fromUid !== uid) fail('permission-denied', 'notSender');
-      const status = offerMachine.transition('pending', 'withdraw');
+    if (action === 'withdraw' || action === 'decline') {
+      if (action === 'withdraw' && offer.fromUid !== uid) fail('permission-denied', 'notSender');
+      if (action === 'decline' && offer.toUid !== uid) fail('permission-denied', 'notRecipient');
+      const status = offerMachine.transition('pending', action);
       tx.update(offerRef, { status, updatedAt: now });
-      // The inbox's "needs action" marker goes with the offer.
-      if (conversation.currentOfferId === offerId)
-        tx.update(ref, { pendingOfferTo: FieldValue.delete() });
-      writeMessage(
-        tx,
-        ref,
-        { senderId: 'system', type: 'system', event: 'offer_withdrawn', offerId },
-        now,
-        [other],
-      );
-      return { status };
-    }
-    if (offer.toUid !== uid) fail('permission-denied', 'notRecipient');
-    if (action === 'decline') {
-      const status = offerMachine.transition('pending', 'decline');
-      tx.update(offerRef, { status, updatedAt: now });
-      // The inbox's "needs action" marker goes with the offer.
-      if (conversation.currentOfferId === offerId)
-        tx.update(ref, { pendingOfferTo: FieldValue.delete() });
-      writeMessage(
-        tx,
-        ref,
-        { senderId: 'system', type: 'system', event: 'offer_declined', offerId },
-        now,
-        [other],
-      );
+      keepOpen(tx, ref, offerId, { ...offer, status }, now);
+      const event = action === 'withdraw' ? 'offer_withdrawn' : 'offer_declined';
+      writeMessage(tx, ref, { senderId: 'system', type: 'system', event, offerId }, now, [other]);
       return { status };
     }
 
-    // Accept: only the latest pending offer, before it expires, while no deal is on, with every game still active.
-    if (conversation.currentOfferId !== offerId) fail('failed-precondition', 'notLatestOffer');
+    // Accept: before it expires, with every game still active.
+    if (offer.toUid !== uid) fail('permission-denied', 'notRecipient');
     if (offer.expiresAt.toMillis() <= now.toMillis()) fail('failed-precondition', 'offerExpired');
-    if (hasOpenDeal(conversation)) fail('failed-precondition', 'dealExists');
     const listingRefs = offer.listingIds.map((id) => db.collection('listings').doc(id));
     const listings = await Promise.all(listingRefs.map((r) => tx.get(r)));
     for (const listing of listings) {
@@ -491,29 +515,19 @@ export async function handleRespondToOffer(
       }
     }
     const status = offerMachine.transition('pending', 'accept');
-    tx.update(offerRef, { status, updatedAt: now });
-    if (conversation.currentOfferId === offerId)
-      tx.update(ref, { pendingOfferTo: FieldValue.delete() });
+    const deal = {
+      status: 'agreed' as const,
+      confirmedBy: [],
+      fulfillmentMethod: 'in_person',
+      agreedAt: now,
+    };
+    tx.update(offerRef, { status, deal, updatedAt: now });
+    keepOpen(tx, ref, offerId, { ...offer, status, deal }, now);
     listings.forEach((listing, i) => {
       tx.update(listingRefs[i] as DocumentReference, {
         status: listingMachine.transition(listing.get('status') as ListingStatus, 'reserve'),
         updatedAt: now,
       });
-    });
-    const owned = (owner: string) =>
-      listings.filter((l) => l.get('userId') === owner).map((l) => l.id);
-    tx.update(ref, {
-      deal: {
-        status: 'agreed',
-        offerId,
-        itemsOwner: owned(conversation.ownerId),
-        itemsOther: owned(conversation.otherId),
-        cashAgorot: offer.cashAgorot,
-        ...(offer.cashAgorot > 0 && offer.cashPayerId ? { cashPayerId: offer.cashPayerId } : {}),
-        confirmedBy: [],
-        fulfillmentMethod: 'in_person',
-        agreedAt: now,
-      },
     });
     writeMessage(
       tx,
@@ -522,14 +536,17 @@ export async function handleRespondToOffer(
       now,
       [other],
     );
-    // The safety tips card, once per deal (PRD W6); a millisecond later so it always shows after the acceptance.
-    writeMessage(
-      tx,
-      ref,
-      { senderId: 'system', type: 'safety_tips' },
-      Timestamp.fromMillis(now.toMillis() + 1),
-      [],
-    );
+    // The safety tips card, once per chat (PRD W6); a millisecond later so it always shows after the acceptance.
+    if (!conversation.safetyTipsAt) {
+      tx.update(ref, { safetyTipsAt: now });
+      writeMessage(
+        tx,
+        ref,
+        { senderId: 'system', type: 'safety_tips' },
+        Timestamp.fromMillis(now.toMillis() + 1),
+        [],
+      );
+    }
     return { status };
   });
 }
@@ -563,10 +580,9 @@ async function closeOffer(
   return db.runTransaction(async (tx) => {
     const [offer, conversation] = await Promise.all([tx.get(offerRef), tx.get(conversationRef)]);
     if (offer.get('status') !== 'pending' || !conversation.exists) return false;
-    tx.update(offerRef, { status: offerMachine.transition('pending', event), updatedAt: now });
-    if (conversation.get('currentOfferId') === offerRef.id) {
-      tx.update(conversationRef, { pendingOfferTo: FieldValue.delete() });
-    }
+    const status = offerMachine.transition('pending', event);
+    tx.update(offerRef, { status, updatedAt: now });
+    keepOpen(tx, conversationRef, offerRef.id, { ...(offer.data() as OfferData), status }, now);
     const participants = (conversation.get('participants') as string[] | undefined) ?? [];
     writeMessage(
       tx,

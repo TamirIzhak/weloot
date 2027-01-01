@@ -9,6 +9,7 @@ import { QuestionComposer } from '@/features/offers/QuestionComposer';
 
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
+const mockBack = jest.fn();
 const mockStart = jest.fn();
 const mockSendOffer = jest.fn();
 let mockListings: Record<string, unknown[]> = {};
@@ -43,7 +44,7 @@ const listing = (id: string, userId: string, overrides: Record<string, unknown> 
 
 jest.mock('@/features/wantlist/useCovers', () => ({ useCovers: () => ({}) }));
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ replace: mockReplace, push: mockPush }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush, back: mockBack }),
   useFocusEffect: (cb: () => void) => {
     mockFocus = cb;
   },
@@ -198,9 +199,7 @@ describe('OfferComposer', () => {
       cashAgorot: 3000,
       cashPayerId: 'me',
     };
-    await renderComposer(
-      <OfferComposer me="me" listingId="theirs1" conversationId="theirs1_me" counterOfferId="o1" />,
-    );
+    await renderComposer(<OfferComposer me="me" conversationId="theirs1_me" counterOfferId="o1" />);
     expect(screen.getByTestId('give-mine2').props.accessibilityState).toMatchObject({
       checked: true,
     });
@@ -213,7 +212,7 @@ describe('OfferComposer', () => {
     expect(mockSendOffer).toHaveBeenCalledWith(
       'theirs1_me',
       { itemsFrom: ['mine2'], itemsTo: ['theirs1'], cashAgorot: 2000, cashPayerId: 'me' },
-      true,
+      'o1',
     );
     expect(mockStart).not.toHaveBeenCalled();
   });
@@ -248,7 +247,7 @@ describe('OfferComposer', () => {
     expect(mockSendOffer).toHaveBeenCalledWith(
       'mine1_buyer',
       { itemsFrom: ['mine1'], itemsTo: ['b1'], cashAgorot: 0 },
-      false,
+      undefined,
     );
   });
 

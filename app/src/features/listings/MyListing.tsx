@@ -301,13 +301,12 @@ function WhoWithChoices({
   const [since] = useState(() => Date.now() - RECENT_MS);
   if (!conversations) return null;
   const about = conversations.filter(
-    (c) =>
-      c.listingId === listing.id ||
-      (c.deal?.itemsOwner ?? []).includes(listing.id) ||
-      (c.deal?.itemsOther ?? []).includes(listing.id),
+    (c) => c.about.includes(listing.id) || Object.values(c.open).some((o) => o.items[listing.id]),
   );
   const openDeal = (c: (typeof about)[number]) =>
-    c.deal?.status === 'agreed' || c.deal?.status === 'awaiting_confirmation';
+    Object.values(c.open).some(
+      (o) => o.items[listing.id] && (o.state === 'agreed' || o.state === 'awaiting_confirmation'),
+    );
   const choices = [
     ...about.filter(openDeal),
     ...about.filter((c) => !openDeal(c) && c.updatedAt.toMillis() >= since),

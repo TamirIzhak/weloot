@@ -2,13 +2,15 @@ import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
 import { checkMatches, repairMatches, timeMatches } from '../matching/checkMatches';
+import { oneChat } from './oneChat';
 import { addTestData, clearTestData, isTestPerson } from './testData';
 
-// The `test-data`, `clear-test-data` and `check-matches` jobs (.github/workflows/dev-jobs.yml). The project is fixed on purpose: test
+// The `test-data`, `clear-test-data`, `one-chat` and `check-matches` jobs (.github/workflows/dev-jobs.yml). The project is fixed on purpose: test
 // data must never reach staging or production. Output is public: counts and error codes only.
 const JOBS = {
   'test-data': addTestData,
   'clear-test-data': clearTestData,
+  'one-chat': oneChat,
   'check-matches': async (db: Firestore) => {
     const { counts, wrong } = await checkMatches(db);
     const repaired = await repairMatches(db, wrong);

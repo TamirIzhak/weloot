@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { Button, Input, Text, useToast } from '@/components';
-import { OfferError, rateUser, useMyRating } from '@/features/offers/offersApi';
+import { OfferError, rateUser } from '@/features/offers/offersApi';
 import { colors } from '@/theme/tokens';
 
 const STARS = [1, 2, 3, 4, 5] as const;
@@ -12,24 +12,22 @@ const STARS = [1, 2, 3, 4, 5] as const;
 /** After a completed swap (PRD W9, #36): rate the other trader once, 1–5 stars and an optional comment. */
 export function RateCard({
   conversationId,
-  me,
+  offerId,
   name,
 }: {
   conversationId: string;
-  me: string;
+  offerId: string;
   name: string;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const rated = useMyRating(conversationId, me);
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
-  // The listener can't see a rating that didn't exist when it started (the rules refuse it, which ends it).
+  // At once: the deal says so a moment later, and then this card goes.
   const [sent, setSent] = useState(false);
 
-  if (rated === 'loading') return null;
-  if (rated || sent) {
+  if (sent) {
     return (
       <Text variant="caption" tone="muted" testID="rate-done">
         {t('chat.rate.thanks')}
@@ -42,6 +40,7 @@ export function RateCard({
     try {
       await rateUser({
         conversationId,
+        offerId,
         stars,
         ...(comment.trim() ? { comment: comment.trim() } : {}),
       });
@@ -60,7 +59,7 @@ export function RateCard({
   };
 
   return (
-    <View className="gap-2 rounded-card bg-surface-raised p-3" testID="rate-card">
+    <View className="gap-2" testID="rate-card">
       <Text className="font-medium">{t('chat.rate.title', { name })}</Text>
       <View className="flex-row gap-1" accessibilityRole="radiogroup">
         {STARS.map((n) => (

@@ -6,7 +6,7 @@ import { ReadySwap } from '@/features/matches/ReadySwap';
 const mockStart = jest.fn();
 const mockReplace = jest.fn();
 const mockPush = jest.fn();
-let mockChat = 'none';
+let mockChat: object = { status: 'none', id: null };
 let mockMatch: { loading: boolean; mine: unknown } = { loading: false, mine: null };
 let mockListings: Record<string, unknown> = {};
 
@@ -27,7 +27,7 @@ jest.mock('@/features/listings/useListing', () => ({
 jest.mock('@/features/matches/useSwapMatch', () => ({ useSwapMatchState: () => mockMatch }));
 jest.mock('@/features/offers/offersApi', () => ({
   OfferError: class extends Error {},
-  useConversationFor: () => mockChat,
+  useChatAbout: () => mockChat,
   startConversation: (...args: unknown[]) => mockStart(...args),
 }));
 jest.mock('@/features/notifications/push', () => ({ registerForPush: jest.fn() }));
@@ -59,7 +59,7 @@ const show = (mineId?: string) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockChat = 'none';
+  mockChat = { status: 'none', id: null };
   mockMatch = { loading: false, mine: null };
   mockListings = {
     mine: listing('mine', 'me', 'Returnal'),
@@ -93,11 +93,11 @@ it('finds my game by the match when it comes from a push', async () => {
 });
 
 it('goes to the chat when there is one, and to the game when the match is gone', async () => {
-  mockChat = 'theirs_me';
+  mockChat = { status: 'offered', id: 'theirs_me' };
   const first = await show('mine');
   expect(screen.getByTestId('redirect')).toHaveTextContent(/conversations.*theirs_me/);
   await first.unmount();
-  mockChat = 'none';
+  mockChat = { status: 'none', id: null };
   await show();
   expect(screen.getByTestId('redirect')).toHaveTextContent(/listings.*theirs/);
 });

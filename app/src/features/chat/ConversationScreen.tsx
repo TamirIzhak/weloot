@@ -1,8 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { Stack } from 'expo-router/stack';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,15 +12,13 @@ import {
   MESSAGE_PHOTOS_MAX,
   MESSAGE_TEXT_MAX,
   messageTargetId,
-  PLATFORMS,
+  type TalkedGame,
 } from '@weloot/shared';
 
 import {
   ActionSheet,
-  Button,
   Card,
   cn,
-  ConsoleName,
   EmptyState,
   KeyboardView,
   Text,
@@ -30,10 +27,9 @@ import {
   type Sheet,
   LoadingChat,
 } from '@/components';
-import { coverUrl } from '@/features/catalog/igdbImages';
+import { GameCover } from '@/features/catalog/GameCovers';
 import { preparePhoto } from '@/features/listings/photos';
 import { pickPhotos, type PhotoSource } from '@/features/listings/pickPhotos';
-import { useListing } from '@/features/listings/useListing';
 import {
   markConversationRead,
   OfferError,
@@ -42,6 +38,7 @@ import {
   type Conversation,
   type Offer,
 } from '@/features/offers/offersApi';
+import { openOffers } from '@/features/offers/stage';
 import { useUserSettings } from '@/features/profile/settingsApi';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
@@ -55,12 +52,15 @@ import { FileToSend, MessageFile } from './ChatFile';
 import { pickFile, uploadChatFile, type PickedFile } from './pickChatFile';
 import { MessagePhotos, PhotosToSend } from './ChatPhotos';
 import { uploadChatPhotos } from './uploadChatPhotos';
-import { DealPanel } from './DealPanel';
 import { OfferCard } from './OfferCard';
+import { OfferStrip } from './OfferStrip';
+import { goneOffers, streamOf, type StreamItem } from './stream';
+import { SwapPair } from './SwapPair';
+import { useClosingOffers } from './closingOffers';
 
 /**
- * A conversation (PRD W5, #25): live messages, offer cards with their actions, system messages in the reader's
- * language, the safety tips card and the deal header. Messages and offers go through Cloud Functions.
+ * Everything with one person (PRD W5, #25, #326): live messages, a card for every offer, the open ones in a strip on
+ * top, and the safety tips card. Messages and offers go through Cloud Functions.
  */
 export function ConversationScreen({ conversationId, me }: { conversationId: string; me: string }) {
   const { t } = useTranslation();
@@ -88,7 +88,6 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
   const them = conversation.participants.find((p) => p !== me) ?? '';
   const profile = usePublicProfile(them);
   const theirName = profile.status === 'ready' ? profile.profile.username : t('chat.someone');
-  const names = { me: t('chat.you'), them: theirName };
   const messages = useMessages(conversation.id);
   const offers = useOffers(conversation.id);
   const [text, setText] = useState('');
@@ -115,13 +114,31 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
 
   const openComposer = (counter?: Offer) =>
     router.push({
-      pathname: '/offer/[listingId]',
-      params: {
-        listingId: conversation.listingId,
-        conversationId: conversation.id,
-        ...(counter ? { counter: counter.id } : {}),
-      },
+      pathname: '/offer/in/[conversationId]',
+      params: { conversationId: conversation.id, ...(counter ? { counter: counter.id } : {}) },
     });
+
+  const closing = useClosingOffers((s) => s.closing);
+  const open = openOffers(conversation, me).filter((o) => !closing[o.id]);
+  const stream = streamOf(
+    messages ?? [],
+    offers,
+    open.map((o) => o.id),
+  );
+  const gone = goneOffers(messages ?? []);
+  const list = useRef<FlatList<StreamItem>>(null);
+  const [marked, setMarked] = useState<string | null>(null);
+  useEffect(() => {
+    if (!marked) return;
+    const timer = setTimeout(() => setMarked(null), MARKED_MS);
+    return () => clearTimeout(timer);
+  }, [marked]);
+  const goTo = (offerId: string) => {
+    const index = stream.findIndex((item) => item.kind === 'offer' && item.key === offerId);
+    if (index < 0) return;
+    setMarked(offerId);
+    list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+  };
 
   const nothingToSend = text.trim() === '' && photos.length === 0 && !file;
   const send = async () => {
@@ -216,8 +233,6 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       ],
     });
 
-  const dealOn =
-    conversation.deal?.status === 'agreed' || conversation.deal?.status === 'awaiting_confirmation';
   const iBlocked = blockedByMe.includes(them);
 
   const report = (targetType: 'user' | 'message', targetId: string, quote?: string) =>
@@ -283,8 +298,6 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       ],
     });
 
-  const listing = useListing(conversation.listingId);
-  const available = listing.status === 'ready' && listing.listing.status === 'active';
   const iWroteYet = messages?.some((m) => m.type === 'text' && m.senderId === me) ?? true;
 
   return (
@@ -292,6 +305,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       <Stack.Screen
         options={{
           title: theirName,
+          headerStyle: { backgroundColor: colors.header },
           headerTitle: () => (
             <View className="flex-row items-center gap-2.5">
               <Avatar
@@ -318,21 +332,12 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
           ),
         }}
       />
-      <GameStrip
-        title={conversation.listingTitle ?? t('inbox.aGame')}
-        coverImageId={conversation.listingCoverImageId}
-        platform={
-          listing.status === 'ready' ? PLATFORMS[listing.listing.platform].label : undefined
-        }
-        onOpen={() =>
-          router.push({ pathname: '/listings/[id]', params: { id: conversation.listingId } })
-        }
-        // One deal at a time: while it's on, its panel is below. A game that's gone takes no offers.
-        onOffer={dealOn || iBlocked || !available ? undefined : () => openComposer()}
+      <OfferStrip
+        offers={open}
+        me={me}
+        onOpen={goTo}
+        onNew={iBlocked ? undefined : () => openComposer()}
       />
-      {conversation.deal ? (
-        <DealPanel conversation={conversation} offers={offers} me={me} names={names} />
-      ) : null}
       {messages === null ? (
         <View className="flex-1">
           <LoadingChat />
@@ -341,8 +346,18 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
         <FlatList
           inverted
           className="flex-1"
-          data={messages}
-          keyExtractor={(m) => m.id}
+          ref={list}
+          data={stream}
+          extraData={marked}
+          keyExtractor={(item) => `${item.kind}-${item.key}`}
+          // Not drawn yet: go near it first, then to it.
+          onScrollToIndexFailed={({ index, averageItemLength }) => {
+            list.current?.scrollToOffset({ offset: averageItemLength * index, animated: false });
+            setTimeout(
+              () => list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true }),
+              120,
+            );
+          }}
           keyboardShouldPersistTaps="handled"
           contentContainerClassName="gap-2 px-4 py-3"
           // The list is upside down, so its footer is the start of the conversation.
@@ -353,21 +368,36 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
           }
           renderItem={({ item, index }) => (
             <View className="gap-2">
-              {startsDay(item, messages[index + 1]) ? (
+              {startsDay(item, stream[index + 1]) ? (
                 <Text variant="caption" tone="muted" className="self-center py-1">
-                  {formatDate(item.createdAt.toMillis(), currentLanguage())}
+                  {formatDate(item.at, currentLanguage())}
                 </Text>
               ) : null}
-              <MessageRow
-                message={item}
-                me={me}
-                offer={item.offerId ? offers.get(item.offerId) : undefined}
-                latestOfferId={conversation.currentOfferId}
-                conversationId={conversation.id}
-                names={names}
-                onCounter={openComposer}
-                onMenu={openMessageMenu}
-              />
+              {item.kind === 'message' ? (
+                <MessageRow message={item.message} me={me} onMenu={openMessageMenu} />
+              ) : item.kind === 'offer' ? (
+                <OfferCard
+                  offer={item.offer}
+                  me={me}
+                  conversationId={conversation.id}
+                  name={theirName}
+                  gone={gone.has(item.key)}
+                  marked={marked === item.key}
+                  onCounter={openComposer}
+                />
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => goTo(item.offer.id)}
+                  className="flex-row items-center justify-center gap-2.5 px-4 py-1 active:opacity-80"
+                  testID={`event-${item.event}`}
+                >
+                  <SwapPair offer={item.offer} me={me} width={28} />
+                  <Text variant="caption" tone="secondary" className="shrink">
+                    {t(`chat.system.${item.event}`, { defaultValue: t('chat.system.unknown') })}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           )}
           testID="chat-messages"
@@ -485,94 +515,28 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
 /** Ready-made first questions: tapping one writes it in the message box, to send or change. */
 const QUESTIONS = ['available', 'where', 'when'] as const;
 
-/** Whether a message is the first of its day (`older` is the one before it). */
-function startsDay(message: Message, older: Message | undefined): boolean {
-  const day = (m: Message) => new Date(m.createdAt.toMillis()).toDateString();
-  return !older || day(message) !== day(older);
+/** How long a card stays marked after the strip led to it. */
+const MARKED_MS = 1100;
+
+/** Whether an item is the first of its day (`older` is the one before it). */
+function startsDay(item: StreamItem, older: StreamItem | undefined): boolean {
+  const day = (i: StreamItem) => new Date(i.at).toDateString();
+  return !older || day(item) !== day(older);
 }
 
-/** What the chat is about: the game, which opens its page, and the way to make an offer for it. */
-function GameStrip({
-  title,
-  coverImageId,
-  platform,
-  onOpen,
-  onOffer,
-}: {
-  title: string;
-  coverImageId: string | undefined;
-  platform: string | undefined;
-  onOpen: () => void;
-  onOffer: (() => void) | undefined;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View className="flex-row items-center gap-3 border-b-[3px] border-border bg-surface px-4 py-2">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('chat.openGame', { title })}
-        onPress={onOpen}
-        className="flex-1 flex-row items-center gap-3 active:opacity-80"
-        testID="chat-game"
-      >
-        <View className="h-14 w-10 overflow-hidden rounded-button bg-surface-raised">
-          {coverImageId ? (
-            <Image
-              source={coverUrl(coverImageId, 'cover_small')}
-              style={{ width: '100%', height: '100%' }}
-              contentFit="cover"
-            />
-          ) : null}
-        </View>
-        <View className="flex-1">
-          <Text className="font-medium" numberOfLines={2}>
-            {title}
-          </Text>
-          {platform ? <ConsoleName label={platform} /> : null}
-        </View>
-      </Pressable>
-      {onOffer ? (
-        <Button label={t('chat.makeOffer')} onPress={onOffer} testID="chat-offer" />
-      ) : null}
-    </View>
-  );
-}
-
-/** The safety tips card (PRD W6), shown once when a deal is agreed. */
+/** The safety tips card (PRD W6), shown once, with the first deal. */
 const SAFETY_TIPS = ['public', 'check', 'bit', 'prepay', 'report'] as const;
 
 function MessageRow({
   message,
   me,
-  offer,
-  latestOfferId,
-  conversationId,
-  names,
-  onCounter,
   onMenu,
 }: {
   message: Message;
   me: string;
-  offer: Offer | undefined;
-  latestOfferId: string | undefined;
-  conversationId: string;
-  names: { me: string; them: string };
-  onCounter: (offer: Offer) => void;
   onMenu: (message: Message) => void;
 }) {
   const { t } = useTranslation();
-  if (message.type === 'offer') {
-    return offer ? (
-      <OfferCard
-        offer={offer}
-        me={me}
-        latest={offer.id === latestOfferId}
-        conversationId={conversationId}
-        names={names}
-        onCounter={onCounter}
-      />
-    ) : null;
-  }
   if (message.type === 'safety_tips') {
     return (
       <Card className="gap-1.5 border border-accent/40 p-3" testID="safety-tips">
@@ -611,6 +575,7 @@ function MessageRow({
       )}
       testID={`message-${message.id}`}
     >
+      {message.game ? <AskedGame game={message.game} /> : null}
       {message.photoPaths ? (
         <View className="py-1">
           <MessagePhotos paths={message.photoPaths} onLongPress={onLongPress} />
@@ -629,6 +594,23 @@ function MessageRow({
       >
         {formatTime(message.createdAt.toMillis(), currentLanguage())}
       </Text>
+    </Pressable>
+  );
+}
+
+/** The game a question is about, by its cover. A press opens its page. */
+function AskedGame({ game }: { game: TalkedGame }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('chat.openGame', { title: game.gameTitle })}
+      onPress={() => router.push({ pathname: '/listings/[id]', params: { id: game.listingId } })}
+      className="self-start py-1 active:opacity-80"
+      testID={`asked-${game.listingId}`}
+    >
+      <GameCover game={{ key: game.listingId, ...game }} width={64} />
     </Pressable>
   );
 }

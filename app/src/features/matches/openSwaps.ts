@@ -31,15 +31,16 @@ export function swapIsOpen(
   offered: readonly string[],
 ): (theirs: { id: string; ownerId: string }, mineId: string) => boolean {
   const talked = new Set(
-    chats.flatMap((chat) => [
-      chat.listingId,
-      // Theirs to me, about my game: it's answered in the chat.
-      ...chat.participants.map((person) => `${chat.listingId}/${person}`),
-    ]),
+    // Also theirs to me, about my game: it's answered in the chat.
+    chats.flatMap((chat) =>
+      chat.about.flatMap((id) => chat.participants.map((person) => `${id}/${person}`)),
+    ),
   );
   const sent = new Set(offered);
   return ({ id, ownerId }, mineId) =>
-    !talked.has(id) && !talked.has(`${mineId}/${ownerId}`) && !sent.has(`${id}:${mineId}`);
+    !talked.has(`${id}/${ownerId}`) &&
+    !talked.has(`${mineId}/${ownerId}`) &&
+    !sent.has(`${id}:${mineId}`);
 }
 
 /** The perfect matches that still wait for an offer. `null` while loading. */

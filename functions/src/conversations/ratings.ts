@@ -1,4 +1,4 @@
-import { FieldValue, Timestamp, type Firestore } from 'firebase-admin/firestore';
+import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
@@ -7,8 +7,9 @@ import {
   rateUserInputSchema,
   ratingIdFor,
   type ConversationError,
-  type DealStatus,
 } from '@weloot/shared';
+
+import { keepOpen, type OfferData } from './openOffers';
 
 // Ratings (PRD W9, #36): only for completed deals, once per deal and rater. The rated user's public average and
 // count change in the same transaction, so the trust signals on profiles and owner cards are always real.
@@ -33,24 +34,27 @@ export async function handleRateUser(
   if (!auth) fail('unauthenticated', 'signInRequired');
   const parsed = rateUserInputSchema.safeParse(data);
   if (!parsed.success) fail('invalid-argument', 'invalidInput');
-  const { conversationId, stars, comment } = parsed.data;
+  const { conversationId, offerId, stars, comment } = parsed.data;
   const { db } = deps;
   const uid = auth.uid;
-  const ratingId = ratingIdFor(conversationId, uid);
+  const ratingId = ratingIdFor(offerId, uid);
 
   await db.runTransaction(async (tx) => {
     const conversation = await tx.get(db.collection('conversations').doc(conversationId));
     if (!conversation.exists) fail('not-found', 'notFound');
     const participants = (conversation.get('participants') as string[] | undefined) ?? [];
     if (!participants.includes(uid)) fail('permission-denied', 'notParticipant');
-    const status = conversation.get('deal.status') as DealStatus | undefined;
-    if (!status || !dealCountsForTrust(status)) fail('failed-precondition', 'notCompleted');
+    const offerRef = conversation.ref.collection('offers').doc(offerId);
+    const offer = (await tx.get(offerRef)).data() as OfferData | undefined;
+    const deal = offer?.deal;
+    if (!offer || !deal || !dealCountsForTrust(deal.status))
+      fail('failed-precondition', 'notCompleted');
     const ratee = participants.find((p) => p !== uid) as string;
 
     const ratingRef = db.collection('ratings').doc(ratingId);
     const rateeRef = db.collection('users').doc(ratee);
     const [existing, rateeProfile] = await Promise.all([tx.get(ratingRef), tx.get(rateeRef)]);
-    if (existing.exists) fail('failed-precondition', 'alreadyRated');
+    if (existing.exists || deal.ratedBy?.includes(uid)) fail('failed-precondition', 'alreadyRated');
 
     const now = Timestamp.fromDate(deps.now?.() ?? new Date());
     tx.set(ratingRef, {
@@ -60,7 +64,15 @@ export async function handleRateUser(
       ...(comment ? { comment } : {}),
       createdAt: now,
     });
-    tx.update(conversation.ref, { 'deal.ratedBy': FieldValue.arrayUnion(uid) });
+    const ratedBy = [...(deal.ratedBy ?? []), uid];
+    tx.update(offerRef, { 'deal.ratedBy': ratedBy });
+    keepOpen(
+      tx,
+      conversation.ref,
+      offerId,
+      { ...offer, deal: { ...deal, ratedBy } },
+      deal.completedAt ?? now,
+    );
     const average = (rateeProfile.get('ratingAvg') as number | undefined) ?? 0;
     const count = (rateeProfile.get('ratingCount') as number | undefined) ?? 0;
     tx.set(

@@ -44,13 +44,20 @@ export function useMessages(conversationId: string): Message[] | null {
   return state?.id === conversationId ? state.messages : null;
 }
 
-/** Every offer of a conversation by ID, so each offer card reads from one listener. */
+/** The newest offers a conversation shows. */
+const OFFERS_SHOWN = 200;
+
+/** A conversation's offers by ID, so each offer card reads from one listener. */
 export function useOffers(conversationId: string): ReadonlyMap<string, Offer> {
   const [state, setState] = useState<{ id: string; offers: Map<string, Offer> } | null>(null);
 
   useEffect(() => {
     return onSnapshot(
-      collection(getFirestore(), 'conversations', conversationId, 'offers'),
+      query(
+        collection(getFirestore(), 'conversations', conversationId, 'offers'),
+        orderBy('createdAt', 'desc'),
+        limit(OFFERS_SHOWN),
+      ),
       (snapshot) => {
         const offers = new Map<string, Offer>();
         for (const d of snapshot.docs) {

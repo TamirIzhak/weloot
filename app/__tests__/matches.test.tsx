@@ -248,8 +248,8 @@ describe('the trade window', () => {
 
   it('leaves out swaps that are already talked about, from either side', async () => {
     mockChats = [
-      { listingId: 'a', participants: ['me', 'dan'] },
-      { listingId: 'mine2', participants: ['me', 'noa'] },
+      { about: ['a'], open: {}, participants: ['me', 'dan'] },
+      { about: ['mine2'], open: {}, participants: ['me', 'noa'] },
     ];
     await open();
     expect(chosen()).toEqual(['Returnal', 'Mario Kart']);

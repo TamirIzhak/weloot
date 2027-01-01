@@ -7,10 +7,17 @@ import { offerInputSchema, type OfferDoc } from './schemas';
 
 const id = z.string().min(1).max(128);
 
-/** One conversation per (listing, interested user) (PRD W5): its ID is derived, so starting twice finds it again. */
-export function conversationIdFor(listingId: string, interestedUid: string): string {
-  return `${listingId}_${interestedUid}`;
+/** One conversation per two people (#326): its ID is derived, the same from either side, so both find it. */
+export function conversationIdFor(a: string, b: string): string {
+  return ['p', ...[a, b].sort()].join('_');
 }
+
+/** Offers one person can have waiting for the other at a time. */
+export const PENDING_OFFERS_MAX = 20;
+/** The latest games a conversation remembers talking about. */
+export const ABOUT_MAX = 50;
+/** How long a finished swap asks for its rating. */
+export const RATING_DAYS = 14;
 
 export const MESSAGE_TEXT_MAX = 2000;
 
@@ -72,7 +79,12 @@ export const sendMessageInputSchema = z
   });
 export type SendMessageInput = z.infer<typeof sendMessageInputSchema>;
 
-export const sendOfferInputSchema = z.object({ conversationId: id, offer: offerInputSchema });
+/** `counterOf`: the other side's pending offer that this one answers and replaces. */
+export const sendOfferInputSchema = z.object({
+  conversationId: id,
+  offer: offerInputSchema,
+  counterOf: id.optional(),
+});
 export type SendOfferInput = z.infer<typeof sendOfferInputSchema>;
 export type SendOfferResult = { offerId: string };
 
@@ -96,6 +108,7 @@ export type DealAction = (typeof DEAL_ACTIONS)[number];
 export const dealActionInputSchema = z
   .object({
     conversationId: id,
+    offerId: id,
     action: z.enum(DEAL_ACTIONS),
     reason: z.string().trim().min(1).max(300).optional(),
   })
@@ -108,14 +121,14 @@ export type DealActionInput = z.infer<typeof dealActionInputSchema>;
 /** Rating the other trader after a completed deal (PRD W9, #36): 1–5 stars and an optional comment. */
 export const rateUserInputSchema = z.object({
   conversationId: id,
+  offerId: id,
   stars: z.number().int().min(1).max(5),
   comment: z.string().trim().max(500).optional(),
 });
 export type RateUserInput = z.infer<typeof rateUserInputSchema>;
 
-/** A rating's ID: one per deal and rater (PRD §10 `ratings/{dealConversationId_raterId}`). */
-export const ratingIdFor = (conversationId: string, raterId: string) =>
-  `${conversationId}_${raterId}`;
+/** A rating's ID: one per deal and rater (PRD §10 `ratings/{offerId_raterId}`). */
+export const ratingIdFor = (offerId: string, raterId: string) => `${offerId}_${raterId}`;
 
 /** The new average after one more rating, kept to two decimals. */
 export function addToAverage(average: number, count: number, stars: number): number {
@@ -137,9 +150,8 @@ export type ConversationError =
   | 'offerNotPending'
   | 'notRecipient'
   | 'notSender'
-  | 'notLatestOffer'
   | 'offerExpired'
-  | 'dealExists'
+  | 'tooManyOffers'
   | 'noDeal'
   | 'invalidTransition'
   | 'alreadyConfirmed'
