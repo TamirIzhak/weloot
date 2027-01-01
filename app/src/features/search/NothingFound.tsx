@@ -4,11 +4,11 @@ import { View } from 'react-native';
 import { PLATFORMS, type ListingFilters, type PlatformKey } from '@weloot/shared';
 
 import { Button, Chip, Skeleton, Text } from '@/components';
+import { GameCoverRow } from '@/features/catalog/GameCovers';
 import { useNotifyMe } from '@/features/alerts/useNotifyMe';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
-import { GameChips } from './SuggestedGames';
 import type { EmptySuggestions } from './useEmptySuggestions';
 import type { SearchArea } from './useListingSearch';
 import { useViewer } from './useViewer';
@@ -100,12 +100,21 @@ export function NothingFound({
       ) : null}
 
       {didYouMean.length > 0 ? (
-        <GameChips
-          title={t('search.empty.didYouMean')}
-          games={didYouMean}
-          onSearch={onSearch}
-          testID="empty-did-you-mean"
-        />
+        <View className="gap-2">
+          <Text variant="label" tone="secondary">
+            {t('search.empty.didYouMean')}
+          </Text>
+          <GameCoverRow
+            games={didYouMean.map((meant) => ({
+              key: meant.title,
+              igdbGameId: Number(meant.objectID),
+              gameTitle: meant.title,
+              coverImageId: meant.coverImageId,
+            }))}
+            onToggle={onSearch}
+            testID="empty-did-you-mean"
+          />
+        </View>
       ) : null}
 
       {otherPlatforms.length > 0 || wider || unfiltered > 0 ? (

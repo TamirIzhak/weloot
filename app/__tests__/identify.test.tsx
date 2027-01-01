@@ -13,6 +13,7 @@ let mockPermission: Record<string, unknown> | null = { granted: true, canAskAgai
 let mockScan: ((result: { data: string }) => void) | undefined;
 let mockSelectGame: ((record: unknown) => void) | undefined;
 
+jest.mock('@/features/wantlist/useCovers', () => ({ useCovers: () => ({}) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush }),
   useIsFocused: () => true,

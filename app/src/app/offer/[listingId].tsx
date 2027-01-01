@@ -1,6 +1,5 @@
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { KeyboardView } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -21,14 +20,12 @@ export default function ComposeOffer() {
       <Stack.Screen
         options={{ title: t(counter ? 'offers.composer.counterTitle' : 'offers.composer.title') }}
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-4 py-4 pb-12">
-        <OfferComposer
-          me={auth.user.uid}
-          listingId={listingId}
-          {...(conversationId ? { conversationId } : {})}
-          {...(counter ? { counterOfferId: counter } : {})}
-        />
-      </ScrollView>
+      <OfferComposer
+        me={auth.user.uid}
+        listingId={listingId}
+        {...(conversationId ? { conversationId } : {})}
+        {...(counter ? { counterOfferId: counter } : {})}
+      />
     </KeyboardView>
   );
 }

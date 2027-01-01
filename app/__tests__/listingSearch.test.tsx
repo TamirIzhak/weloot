@@ -795,8 +795,8 @@ describe('Search tab', () => {
       await searchFor('rio');
       expect(screen.queryByText(/^No one has/)).toBeNull();
       expect(screen.queryByTestId('empty-notify')).toBeNull();
-      expect(screen.getByText('Riot: Civil Unrest')).toBeTruthy();
-      expect(screen.getByText('Rocket Riot')).toBeTruthy();
+      expect(screen.getByLabelText('Riot: Civil Unrest')).toBeTruthy();
+      expect(screen.getByLabelText('Rocket Riot')).toBeTruthy();
     });
 
     it('suggests close titles, and searches for one', async () => {

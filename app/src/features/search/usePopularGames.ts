@@ -5,8 +5,22 @@ import { SEARCH_INDEXES } from '@weloot/shared';
 import { searchClient } from './algolia';
 import type { SearchArea } from './useListingSearch';
 
-export type PopularGame = { title: string; count: number };
+export type PopularGame = {
+  title: string;
+  count: number;
+  /** Missing when none of the newest listings is of it. */
+  igdbGameId?: number;
+  coverImageId?: string;
+};
 export const POPULAR_GAMES_COUNT = 8;
+
+const gameOf = (hits: Record<string, unknown>[] | undefined, title: string) => {
+  const hit = hits?.find((listing) => listing.gameTitle === title);
+  return {
+    ...(typeof hit?.igdbGameId === 'number' ? { igdbGameId: hit.igdbGameId } : {}),
+    ...(typeof hit?.coverImageId === 'string' ? { coverImageId: hit.coverImageId } : {}),
+  };
+};
 
 /**
  * The games with the most active listings in the search area (PRD W4, empty query). Real counts from the index's
@@ -27,7 +41,9 @@ export function usePopularGames(area: SearchArea | null): PopularGame[] | null {
           {
             indexName: SEARCH_INDEXES.listings,
             query: '',
-            hitsPerPage: 0,
+            // The counts have only names: the covers come from listings, in the same search.
+            hitsPerPage: 100,
+            attributesToRetrieve: ['gameTitle', 'igdbGameId', 'coverImageId'],
             facets: ['gameTitle'],
             maxValuesPerFacet: POPULAR_GAMES_COUNT,
             ...(request
@@ -44,7 +60,7 @@ export function usePopularGames(area: SearchArea | null): PopularGame[] | null {
           if (cancelled) return;
           const counts = results[0]?.facets?.gameTitle ?? {};
           const games = Object.entries(counts)
-            .map(([title, count]) => ({ title, count }))
+            .map(([title, count]) => ({ title, count, ...gameOf(results[0]?.hits, title) }))
             .sort((a, b) => b.count - a.count || a.title.localeCompare(b.title))
             .slice(0, POPULAR_GAMES_COUNT);
           setResult({ key, games });

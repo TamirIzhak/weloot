@@ -1,7 +1,7 @@
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { KeyboardView, LoadingForm } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -32,9 +32,7 @@ export default function EditListing() {
   return (
     <KeyboardView>
       <Stack.Screen options={{ title: t('listings.form.editTitle') }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-4 py-4 pb-12">
-        <ListingForm uid={auth.user.uid} editing={first} />
-      </ScrollView>
+      <ListingForm uid={auth.user.uid} editing={first} />
     </KeyboardView>
   );
 }

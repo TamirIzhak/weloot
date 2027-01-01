@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { Button, Input, Text, useToast } from '@/components';
+import { GameCoverList, type CoverGame } from '@/features/catalog/GameCovers';
 import { feel } from '@/features/feel/feel';
 import { dealAction, OfferError, type Conversation, type Offer } from '@/features/offers/offersApi';
 import { currentLanguage, formatPrice, isolate } from '@/i18n';
@@ -41,6 +42,11 @@ export function DealPanel({
       .map((id) => offer?.items[id]?.gameTitle)
       .filter(Boolean)
       .join(', ');
+  const covers = (ids: string[]) =>
+    ids.flatMap((id) => {
+      const item = offer?.items[id];
+      return item ? [{ key: id, ...item }] : [];
+    });
   const mineIds = conversation.ownerId === me ? deal.itemsOwner : deal.itemsOther;
   const theirIds = conversation.ownerId === me ? deal.itemsOther : deal.itemsOwner;
   const iConfirmed = deal.confirmedBy.includes(me);
@@ -68,12 +74,10 @@ export function DealPanel({
     <View className="gap-2 border-b border-border bg-surface px-4 py-3" testID="deal-header">
       <Text className="font-medium">{t(`chat.deal.status.${deal.status}`)}</Text>
       {offer ? (
-        <Text variant="caption" tone="secondary">
-          {t('chat.deal.summary', {
-            give: title(mineIds) || t('chat.offer.noGames'),
-            get: title(theirIds) || t('chat.offer.noGames'),
-          })}
-        </Text>
+        <View className="flex-row items-center gap-4" testID="deal-games">
+          <Side title={t('offers.composer.youGive')} games={covers(mineIds)} />
+          <Side title={t('offers.composer.youGet')} games={covers(theirIds)} />
+        </View>
       ) : null}
       {deal.cashAgorot > 0 ? (
         <Text variant="caption" tone="secondary">
@@ -180,6 +184,32 @@ export function DealPanel({
           {t('chat.deal.waitingFor', { name: names.them })}
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** What fits beside the other side on a narrow phone. */
+const SHOWN = 3;
+
+/** One side's games, small: the chat below needs the room. */
+function Side({ title, games }: { title: string; games: CoverGame[] }) {
+  const { t } = useTranslation();
+  const more = games.length - SHOWN;
+  return (
+    <View className="flex-1 gap-1">
+      <Text variant="caption" tone="secondary">
+        {title}
+      </Text>
+      {games.length === 0 ? (
+        <Text variant="caption" tone="muted">
+          {t('chat.offer.noGames')}
+        </Text>
+      ) : (
+        <View className="flex-row items-center gap-2">
+          <GameCoverList games={games.slice(0, SHOWN)} width={40} />
+          {more > 0 ? <Text variant="caption">{isolate(`+${more}`)}</Text> : null}
+        </View>
+      )}
     </View>
   );
 }

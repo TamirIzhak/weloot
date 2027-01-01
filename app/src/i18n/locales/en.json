@@ -481,7 +481,7 @@
     },
     "swapFor": {
       "ask": "What would you like for it?",
-      "hint": "Choose up to {{max}} games, from your Wanted list or by search. They show on the listing.",
+      "hint": "Up to {{max}} games",
       "search": "Search for a game",
       "alsoOpen": "Open to other offers too",
       "none": "No game chosen: your listing says it’s open to offers.",
@@ -837,8 +837,8 @@
     "askQuestion": "Ask a question",
     "openChat": "Open chat",
     "composer": {
-      "asksOpen": "They’d like: {{titles}}. Other offers are welcome too.",
-      "asksOnly": "They only want: {{titles}}.",
+      "asksOpen": "They’d like one of these, or another offer",
+      "asksOnly": "They only want one of these",
       "title": "Make an offer",
       "counterTitle": "Counter-offer",
       "youGive": "You give",
@@ -957,7 +957,6 @@
         "unconfirmed": "Swap not confirmed",
         "disputed": "Under review by support"
       },
-      "summary": "You give: {{give}} · You get: {{get}}",
       "theGames": "the games",
       "swapped": "Swapped",
       "cancel": "Cancel deal",

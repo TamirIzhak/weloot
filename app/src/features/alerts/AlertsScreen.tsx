@@ -16,6 +16,7 @@ import {
   IconButton,
   LoadingRows,
 } from '@/components';
+import { GameCover } from '@/features/catalog/GameCovers';
 import { currentLanguage, formatNumber } from '@/i18n';
 
 import { deleteAlert, useAlerts } from './alertsApi';
@@ -60,6 +61,14 @@ export function AlertsScreen({ uid }: { uid: string }) {
             className="flex-row items-center gap-3 p-3"
             testID={`alert-${alert.id}`}
           >
+            <GameCover
+              game={{
+                key: alert.id,
+                igdbGameId: alert.igdbGameId,
+                gameTitle: alert.gameTitle,
+              }}
+              width={48}
+            />
             <View className="flex-1 gap-1.5">
               <Text className="font-medium" numberOfLines={2}>
                 {alert.gameTitle}

@@ -1,6 +1,5 @@
 import { Redirect, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ScrollView } from 'react-native';
 
 import { KeyboardView } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
@@ -16,9 +15,7 @@ export default function AddDetails() {
   return (
     <KeyboardView>
       <Stack.Screen options={{ title: t('listings.form.title') }} />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerClassName="px-4 py-4 pb-12">
-        <ListingForm uid={auth.user.uid} />
-      </ScrollView>
+      <ListingForm uid={auth.user.uid} />
     </KeyboardView>
   );
 }

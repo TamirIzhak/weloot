@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   Chip,
   ErrorState,
   Input,
+  FormScreen,
   KeyboardView,
   Text,
   LoadingForm,
@@ -189,9 +190,18 @@ function AddressForm({
             <Ionicons name="close" size={28} color={colors['text-secondary']} />
           </Pressable>
         </View>
-        <ScrollView
-          contentContainerClassName="gap-6 px-6 pb-10"
-          keyboardShouldPersistTaps="handled"
+        <FormScreen
+          footer={
+            <Button
+              size="lg"
+              fullWidth
+              label={t('location.form.save')}
+              loading={busy === 'saving'}
+              disabled={!canSave}
+              onPress={() => void save()}
+              testID="save-address"
+            />
+          }
         >
           <View className="gap-2">
             <Text variant="title">
@@ -276,15 +286,6 @@ function AddressForm({
             </Text>
           ) : null}
 
-          <Button
-            size="lg"
-            fullWidth
-            label={t('location.form.save')}
-            loading={busy === 'saving'}
-            disabled={!canSave}
-            onPress={() => void save()}
-            testID="save-address"
-          />
           {existing ? (
             <Button
               variant="danger"
@@ -296,7 +297,7 @@ function AddressForm({
               testID="delete-address"
             />
           ) : null}
-        </ScrollView>
+        </FormScreen>
       </KeyboardView>
     </Screen>
   );

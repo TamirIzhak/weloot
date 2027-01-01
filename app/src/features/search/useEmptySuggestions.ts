@@ -24,7 +24,7 @@ export type EmptySuggestions = {
   /** The catalog game the text means, when only one fits (for "Add to my want list" and "Notify me"). */
   game: GameRecord | null;
   /** A few catalog games with nearly the same title. */
-  didYouMean: string[];
+  didYouMean: GameRecord[];
   /** The same game listed on other consoles, with counts. */
   otherPlatforms: { platform: PlatformKey; count: number }[];
   /** Similar games (IGDB) that are listed. */
@@ -106,6 +106,7 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
     : [];
   const game = meantGame(rankGames(toGames(catalog[0]?.hits), text), text);
   const typed = text.toLowerCase();
+  const ranked = catalog.flatMap(({ hits }) => rankGames(toGames(hits), text));
   const titles = (hits: unknown[] | undefined) =>
     rankGames(toGames(hits), text).map((g) => g.title);
   // Titles that match every word come first (also by another name); of the partial ones, only the close.
@@ -113,7 +114,8 @@ async function suggestionsFor(params: ListingSearchParams): Promise<EmptySuggest
     ...new Set([...titles(catalog[0]?.hits), ...closeTitles(titles(catalog[1]?.hits), text)]),
   ]
     .filter((title) => title !== game?.title && title.toLowerCase() !== typed)
-    .slice(0, DID_YOU_MEAN);
+    .slice(0, DID_YOU_MEAN)
+    .flatMap((title) => ranked.find((g) => g.title === title) ?? []);
   const igdbGameId = game ? Number(game.objectID) : null;
 
   // Similar games from the catalog doc (public), when there's a game.
