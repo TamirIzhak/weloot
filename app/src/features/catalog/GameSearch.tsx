@@ -2,11 +2,20 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { PLATFORM_KEYS, PLATFORMS, type GameRecord, type PlatformKey } from '@weloot/shared';
 
-import { Chip, cn, ConsoleName, EmptyState, ErrorState, Input, Text } from '@/components';
+import {
+  Chip,
+  cn,
+  ConsoleName,
+  EmptyState,
+  ErrorState,
+  Input,
+  Text,
+  LoadingRows,
+} from '@/components';
 import { SuggestedGames } from '@/features/search/SuggestedGames';
 import { useGameSearch } from '@/features/search/useGameSearch';
 import { colors } from '@/theme/tokens';
@@ -115,7 +124,7 @@ function Results({
         </Text>
       );
     case 'loading':
-      return <ActivityIndicator color={colors.primary} testID={`${testID}-loading`} />;
+      return <LoadingRows testID={`${testID}-loading`} />;
     case 'error':
       return <ErrorState title={t('catalog.search.error')} testID={`${testID}-error`} />;
     case 'ready':

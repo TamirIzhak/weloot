@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { libraryKey, PLATFORMS } from '@weloot/shared';
 
@@ -16,6 +16,7 @@ import {
   Text,
   useSave,
   IconButton,
+  LoadingRows,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { isCalled, StashSearch } from '@/features/stash/StashSearch';
@@ -25,7 +26,6 @@ import { useNews, waitingKey } from '@/features/news/news';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { removeWant } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
-import { colors } from '@/theme/tokens';
 
 import { useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
 import { ListedSwitch } from './ListedSwitch';
@@ -84,8 +84,7 @@ export function LibraryScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, offering]);
 
-  if (library.status === 'loading' || mine.status === 'loading')
-    return <ActivityIndicator color={colors.primary} />;
+  if (library.status === 'loading' || mine.status === 'loading') return <LoadingRows />;
   if (library.status === 'error' || mine.status === 'error')
     return <ErrorState title={t('library.loadFailed')} />;
   const live = mine.listings.filter(isLive);

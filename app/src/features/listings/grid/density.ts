@@ -64,10 +64,16 @@ export function gridLayout(contentWidth: number, density: Density, gap: number) 
   const tileWidth = (contentWidth - gap * (density - 1)) / density;
   const coverHeight = (tileWidth * 4) / 3;
   const tileHeight =
-    density === 1 ? FULL_CARD_HEIGHT : density === 2 ? coverHeight + TILE_INFO_HEIGHT : coverHeight;
+    density === 1
+      ? FULL_CARD_HEIGHT
+      : density === 2
+        ? coverHeight + TILE_INFO_HEIGHT
+        : coverHeight + CASE_STRIP_HEIGHT;
   return { tileWidth, tileHeight, rowHeight: tileHeight + gap };
 }
 
+/** The console's strip over the cover at 3 per row (CaseStrip). */
+export const CASE_STRIP_HEIGHT = 22;
 /** Full card (1 per row): cover thumbnail beside the details. */
 export const FULL_CARD_HEIGHT = 132;
 /** From a card's edges to the Wanted sign on it: 1.5 in classes. */

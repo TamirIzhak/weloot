@@ -1,11 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Stack, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView } from 'react-native';
+import { ScrollView } from 'react-native';
 
 import { MAX_SAVED_LOCATIONS } from '@weloot/shared';
 
-import { Button, EmptyState, ErrorState } from '@/components';
+import { Button, EmptyState, ErrorState, LoadingRows } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { SavedLocationList } from '@/features/location/SavedLocationList';
 import { useSavedLocations } from '@/features/location/savedLocations';
@@ -25,7 +25,7 @@ export default function SavedAddressesScreen() {
   return (
     <ScrollView className="flex-1 bg-bg" contentContainerClassName="gap-4 px-4 py-4">
       <Stack.Screen options={{ title: t('settings.account.addresses') }} />
-      {saved.status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
+      {saved.status === 'loading' ? <LoadingRows picture="none" rows={3} /> : null}
       {saved.status === 'error' ? <ErrorState title={t('location.errors.loadFailed')} /> : null}
       {saved.status === 'ready' && saved.items.length === 0 ? (
         <EmptyState title={t('settings.addresses.emptyTitle')} body={t('location.picker.empty')} />

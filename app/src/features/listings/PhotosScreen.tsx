@@ -2,9 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
-import { ActionSheet, Badge, Button, ErrorState, Text } from '@/components';
+import { ActionSheet, Badge, Button, ErrorState, Text, Skeleton, LoadingForm } from '@/components';
 import { colors } from '@/theme/tokens';
 
 import {
@@ -45,7 +45,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
       : undefined;
   };
 
-  if (listing.status === 'loading') return <ActivityIndicator color={colors.primary} />;
+  if (listing.status === 'loading') return <LoadingForm />;
   if (listing.status !== 'ready') return <ErrorState title={t('listings.photos.loadFailed')} />;
 
   const usedPaths = [
@@ -305,6 +305,6 @@ function RemotePhoto({ path }: { path: string }) {
   return url ? (
     <Image source={url} style={{ width: '100%', height: '100%' }} contentFit="cover" />
   ) : (
-    <ActivityIndicator color={colors.primary} style={{ flex: 1 }} />
+    <Skeleton className="flex-1" />
   );
 }

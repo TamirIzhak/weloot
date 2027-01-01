@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
@@ -15,6 +15,7 @@ import {
   GameIcon,
   Text,
   IconButton,
+  LoadingRows,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { isCalled, StashSearch } from '@/features/stash/StashSearch';
@@ -43,7 +44,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
   );
   const { near, copies } = useWantedCopies(state.status === 'ready' ? state.items : []);
 
-  if (state.status === 'loading') return <ActivityIndicator color={colors.primary} />;
+  if (state.status === 'loading') return <LoadingRows />;
   if (state.status === 'error') return <ErrorState title={t('wantlist.loadFailed')} />;
   if (state.items.length === 0) {
     return (

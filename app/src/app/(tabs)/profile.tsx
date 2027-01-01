@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { UserProfile } from '@weloot/shared';
 
-import { Button, Card, Dot, Text } from '@/components';
+import { Button, Card, Dot, Text, LoadingPerson } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { useNews } from '@/features/news/news';
@@ -75,8 +75,8 @@ export default function ProfileTab() {
 
   if (auth.profile.status === 'loading') {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-bg" testID="profile-loading">
-        <ActivityIndicator color={colors.primary} />
+      <SafeAreaView className="flex-1 bg-bg">
+        <LoadingPerson testID="profile-loading" />
       </SafeAreaView>
     );
   }

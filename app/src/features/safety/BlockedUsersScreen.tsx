@@ -1,11 +1,10 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card, EmptyState, Text, useToast } from '@/components';
+import { Button, Card, EmptyState, Text, useToast, LoadingRows } from '@/components';
 import { useUserSettings } from '@/features/profile/settingsApi';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
-import { colors } from '@/theme/tokens';
 
 import { setBlocked } from './blockApi';
 
@@ -13,7 +12,7 @@ import { setBlocked } from './blockApi';
 export function BlockedUsersScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
   const settings = useUserSettings(uid);
-  if (settings.status === 'loading') return <ActivityIndicator color={colors.primary} />;
+  if (settings.status === 'loading') return <LoadingRows picture="person" />;
   const blocked = settings.status === 'ready' ? settings.settings.blockedUserIds : [];
   if (blocked.length === 0) {
     return (

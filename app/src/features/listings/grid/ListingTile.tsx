@@ -4,14 +4,20 @@ import { Pressable, View } from 'react-native';
 
 import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
-import { cn, Text } from '@/components';
+import { CaseStrip, cn, Text } from '@/components';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { CardPictures } from '../CardPictures';
 import { facts, useListingLabels } from './listingLabels';
 import { Terms } from './Terms';
-import { FULL_CARD_HEIGHT, SIGN_INSET, TILE_INFO_HEIGHT, type Density } from './density';
+import {
+  CASE_STRIP_HEIGHT,
+  FULL_CARD_HEIGHT,
+  SIGN_INSET,
+  TILE_INFO_HEIGHT,
+  type Density,
+} from './density';
 
 /** What a listing tile shows (from the listings search index, #18, or Firestore). */
 export type ListingTileData = {
@@ -137,7 +143,9 @@ export function ListingTile({
     );
   } else {
     content = (
-      <View className={slot} style={{ height: (width * 4) / 3 }}>
+      <View className={slot} style={{ height: (width * 4) / 3 + CASE_STRIP_HEIGHT }}>
+        {/* No room to write the console below, so it's on the case, as on Home's covers (owner, 2027-01-01). */}
+        <CaseStrip label={PLATFORMS[item.platform].label} />
         {cover(width - BORDER * 2)}
         <View className="px-1.5 py-0.5" style={{ height: infoHeight }}>
           {price}

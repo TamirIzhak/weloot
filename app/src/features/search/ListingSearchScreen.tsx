@@ -20,17 +20,7 @@ import {
   type PlatformKey,
 } from '@weloot/shared';
 
-import {
-  Button,
-  Chip,
-  cn,
-  ErrorState,
-  GameIcon,
-  Input,
-  Skeleton,
-  Text,
-  SignHeading,
-} from '@/components';
+import { Button, Chip, cn, ErrorState, GameIcon, Input, Text, SignHeading } from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
@@ -38,6 +28,7 @@ import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { LocationChip } from '@/features/location/LocationChip';
 import { useDeal } from '@/features/refresh/useDeal';
 import { usePull } from '@/features/refresh/usePull';
+import { LoadingGrid } from '@/features/listings/grid/LoadingGrid';
 import { ChestLoader } from '@/features/wantlist/ChestLoader';
 import { useWantButton } from '@/features/wantlist/useWantButton';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
@@ -228,7 +219,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
       ) : null}
       {idle && !mapOpen ? <Recent onSearch={search} /> : null}
       {viewer.pending ? (
-        <SkeletonGrid />
+        <LoadingGrid testID="search-loading" />
       ) : (
         <Results
           state={state}
@@ -355,7 +346,7 @@ function Results({
           <ChestLoader label={t('search.map.loading')} testID="map-loading" />
         </View>
       ) : (
-        <SkeletonGrid />
+        <LoadingGrid testID="search-loading" />
       );
     case 'error':
       return (
@@ -483,19 +474,6 @@ function End({ onSearch }: { onSearch: (query: string) => void }) {
         testID="search-end-quick-match"
       />
       <SuggestedGames onSearch={onSearch} />
-    </View>
-  );
-}
-
-const SKELETON_TILES = Array.from({ length: 6 }, (_, i) => i);
-
-/** Placeholder tiles while the first page loads (real work in progress, PRD §1.2). */
-function SkeletonGrid() {
-  return (
-    <View className="flex-row flex-wrap gap-3 px-4" testID="search-loading">
-      {SKELETON_TILES.map((i) => (
-        <Skeleton key={i} className="aspect-[3/4] w-[47%] rounded-card" />
-      ))}
     </View>
   );
 }
