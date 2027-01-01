@@ -107,6 +107,7 @@ function RootNavigator() {
         <Stack.Screen name="add/done" options={{ gestureEnabled: false }} />
         <Stack.Screen name="feed/[kind]" options={withHeader} />
         <Stack.Screen name="copies/[id]" options={withHeader} />
+        <Stack.Screen name="people/[id]" options={withHeader} />
         <Stack.Screen name="listings/[id]/index" options={withHeader} />
         <Stack.Screen name="listings/[id]/map" options={withHeader} />
         <Stack.Screen name="listings/[id]/edit" options={withHeader} />

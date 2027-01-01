@@ -16,6 +16,7 @@ import type { Swap } from '@/features/matches/openSwaps';
 import type { Conversation } from '@/features/offers/offersApi';
 import { openOffers, sidesFor, type Open } from '@/features/offers/stage';
 import { Avatar } from '@/features/profile/Avatar';
+import { PersonLink } from '@/features/profile/PersonLink';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { addWant } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
@@ -65,12 +66,12 @@ const Person = ({ uid, title }: { uid: string; title: (name: string) => string }
   const owner = usePublicProfile(uid);
   const profile = owner.status === 'ready' ? owner.profile : undefined;
   return (
-    <View className="flex-row items-center justify-center gap-2.5">
+    <PersonLink uid={uid} className="flex-row items-center justify-center gap-2.5">
       <Avatar uid={uid} profile={profile} size={42} />
       <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit className="shrink">
         {title(isolate(profile?.username ?? t('chat.someone')))}
       </Text>
-    </View>
+    </PersonLink>
   );
 };
 

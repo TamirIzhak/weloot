@@ -450,6 +450,13 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 - [ ] On a slow connection, open each tab, a game, a chat, the stash and an offer: the shapes of what's coming pulse, and nothing jumps when it arrives. With reduced motion they stand still.
 - [ ] Search at 3 per row has the console's strip, as Home's covers do.
 
+## Anyone's page (2027-01-01)
+
+- [ ] Tap the person on a game's page, in a match, at the top of a chat, in a ready offer and among the top traders: their page opens with their picture, rating and games, and Back returns to the same place.
+- [ ] As a guest: the page opens, without the menu. Signed in: report and block work from it; a blocked person's games go.
+- [ ] Someone without listed games: the page says so. Someone with hundreds: it opens quickly and more come while scrolling.
+- [ ] The stash, Wanted: the star has nothing behind it. On covers it keeps its dark ground.
+
 ## Home is never empty (2027-01-01)
 
 - [ ] A new user far from every listing still gets a full Home: it's from all of Israel.

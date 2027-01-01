@@ -5,6 +5,7 @@ import type { HomeBoards } from '@weloot/shared';
 
 import { cn, Sign, Text } from '@/components';
 import { Avatar } from '@/features/profile/Avatar';
+import { PersonLink } from '@/features/profile/PersonLink';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { currentLanguage, formatNumber, isolate } from '@/i18n';
 
@@ -54,8 +55,8 @@ function Step({ trader, i }: { trader: Trader; i: (typeof PODIUM)[number] }) {
   const first = i === 0;
   const size = first ? 96 : 66;
   return (
-    <View
-      accessible
+    <PersonLink
+      uid={trader.userId}
       accessibilityLabel={label}
       className="flex-1 items-center gap-1.5"
       testID={`home-trader-${i + 1}`}
@@ -92,15 +93,15 @@ function Step({ trader, i }: { trader: Trader; i: (typeof PODIUM)[number] }) {
           </Text>
         </View>
       </View>
-    </View>
+    </PersonLink>
   );
 }
 
 function Row({ trader, place }: { trader: Trader; place: number }) {
   const { profile, n, name, label } = useTrader(trader, place);
   return (
-    <View
-      accessible
+    <PersonLink
+      uid={trader.userId}
       accessibilityLabel={label}
       className={cn(
         'h-14 flex-row items-center gap-3 px-3',
@@ -117,6 +118,6 @@ function Row({ trader, place }: { trader: Trader; place: number }) {
       </Text>
       <Sign name="swap" size={24} />
       <Text className="font-display text-[22px] leading-[26px]">{n}</Text>
-    </View>
+    </PersonLink>
   );
 }

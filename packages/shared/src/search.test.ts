@@ -120,6 +120,10 @@ describe('rankGames', () => {
 });
 
 describe('listingFilters', () => {
+  it('keeps to one person’s listings, sales too', () => {
+    expect(listingFilters({ userIds: ['u1'] })).toBe('userId:"u1"');
+  });
+
   it('is empty with no filters', () => {
     expect(listingFilters({})).toBe('');
   });

@@ -41,8 +41,9 @@ import {
 import { openOffers } from '@/features/offers/stage';
 import { useUserSettings } from '@/features/profile/settingsApi';
 import { Avatar } from '@/features/profile/Avatar';
+import { PersonLink } from '@/features/profile/PersonLink';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
-import { setBlocked } from '@/features/safety/blockApi';
+import { usePersonMenu } from '@/features/safety/usePersonMenu';
 import { currentLanguage, formatDate, formatTime, isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -235,53 +236,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
 
   const iBlocked = blockedByMe.includes(them);
 
-  const report = (targetType: 'user' | 'message', targetId: string, quote?: string) =>
-    router.push({
-      pathname: '/report',
-      params: { targetType, targetId, name: theirName, ...(quote ? { quote } : {}) },
-    });
-  const toggleBlock = () =>
-    setBlocked(them, !iBlocked).then(
-      () =>
-        toast.show(
-          t(iBlocked ? 'safety.block.unblocked' : 'safety.block.blocked', { name: theirName }),
-          'success',
-        ),
-      () => toast.show(t('offers.errors.failed'), 'error'),
-    );
-  const confirmBlock = () =>
-    setSheet({
-      title: t('safety.block.confirmTitle', { name: theirName }),
-      body: t('safety.block.confirmBody'),
-      actions: [
-        {
-          label: t('safety.block.block'),
-          icon: 'ban-outline',
-          danger: true,
-          onPress: () => void toggleBlock(),
-          testID: 'chat-block-confirm',
-        },
-      ],
-    });
-  const openMenu = () =>
-    setSheet({
-      title: theirName,
-      actions: [
-        {
-          label: t('safety.report.user'),
-          icon: 'flag-outline',
-          onPress: () => report('user', them),
-          testID: 'chat-report',
-        },
-        {
-          label: t(iBlocked ? 'safety.block.unblock' : 'safety.block.block'),
-          icon: 'ban-outline',
-          danger: !iBlocked,
-          onPress: iBlocked ? () => void toggleBlock() : confirmBlock,
-          testID: 'chat-block',
-        },
-      ],
-    });
+  const { report, toggleBlock, openMenu } = usePersonMenu(them, theirName, iBlocked, setSheet);
   const openMessageMenu = (message: Message) =>
     setSheet({
       title: t('safety.report.messageTitle'),
@@ -307,7 +262,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
           title: theirName,
           headerStyle: { backgroundColor: colors.header },
           headerTitle: () => (
-            <View className="flex-row items-center gap-2.5">
+            <PersonLink uid={them} className="flex-row items-center gap-2.5">
               <Avatar
                 uid={them}
                 profile={profile.status === 'ready' ? profile.profile : undefined}
@@ -316,7 +271,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
               <Text variant="heading" numberOfLines={1} className="shrink">
                 {theirName}
               </Text>
-            </View>
+            </PersonLink>
           ),
           headerRight: () => (
             <Pressable

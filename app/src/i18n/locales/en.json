@@ -1122,5 +1122,9 @@
     "offer": "Offer",
     "none": "No matches right now",
     "loadFailed": "We couldn’t load your matches"
+  },
+  "person": {
+    "noGames": "No games listed right now",
+    "unavailable": "This person isn’t here any more"
   }
 }
