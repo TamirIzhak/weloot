@@ -9,6 +9,8 @@ on:
       - app/modules/**
       - app/package.json
       - app/plugins/**
+      - app/src/features/auth/MethodsStep.tsx
+      - app/src/features/auth/socialSignIn.ts
       - .github/workflows/phone-check.yml
       - scripts/phone-check/**
 
