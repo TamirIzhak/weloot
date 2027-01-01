@@ -1,13 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 
 import { Button, cn, Text } from '@/components';
 import { brandColors, colors } from '@/theme/tokens';
 
 import { authErrorKey } from './errors';
+import { GOOGLE_LOGO } from './googleLogo';
 import {
   isMethodConfigured,
   SignInCancelled,
@@ -23,7 +23,8 @@ function Logo({ method }: { method: SocialMethod }) {
   if (method === 'google')
     return (
       <Image
-        source={require('../../../assets/images/google.png') as number}
+        source={{ uri: GOOGLE_LOGO }}
+        fadeDuration={0}
         style={{ width: LOGO_SIZE, height: LOGO_SIZE }}
         accessible={false}
       />
