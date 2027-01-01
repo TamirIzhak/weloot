@@ -27,13 +27,12 @@ const BASE: ListingTileData = {
 const PHOTOS = { hasPhotos: true, photoPaths: ['a', 'b', 'c', 'd'] };
 const EVERY_CARD: ListingTileData[] = [
   BASE,
-  { ...BASE, id: 'new', justListed: true, isForTrade: true },
+  { ...BASE, id: 'new', isForTrade: true },
   { ...BASE, id: 'perfect', isForTrade: true, isForSale: false },
   {
     ...BASE,
     ...PHOTOS,
     id: 'perfect-all',
-    justListed: true,
     isForTrade: true,
     worksOn: 'xbox_series',
     copies: 12,
@@ -44,7 +43,6 @@ const EVERY_CARD: ListingTileData[] = [
     ...BASE,
     ...PHOTOS,
     id: 'new-photos',
-    justListed: true,
     worksOn: 'ps5',
     platform: 'xbox_series',
   },

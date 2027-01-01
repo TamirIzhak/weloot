@@ -10,9 +10,8 @@ import { colors } from '@/theme/tokens';
 
 import { CardPictures } from '../CardPictures';
 import { facts, useListingLabels } from './listingLabels';
-import { PictureSigns, SIGN_INSET } from './PictureSigns';
 import { Terms } from './Terms';
-import { FULL_CARD_HEIGHT, TILE_INFO_HEIGHT, type Density } from './density';
+import { FULL_CARD_HEIGHT, SIGN_INSET, TILE_INFO_HEIGHT, type Density } from './density';
 
 /** What a listing tile shows (from the listings search index, #18, or Firestore). */
 export type ListingTileData = {
@@ -42,8 +41,6 @@ export type ListingTileData = {
   copies?: number;
   /** Found for the viewer and not opened yet: it has a dot (Home). */
   isNew?: boolean;
-  /** Listed within the last day: the picture says so. */
-  justListed?: boolean;
 };
 
 const BORDER = 3;
@@ -53,7 +50,7 @@ const SMALL_INFO_HEIGHT = 50;
 
 /**
  * One listing in the adaptive grid (PRD §3.3): the picture, the name, what it goes for, which console and how far. Its
- * condition is on its own page (owner, 2027-01-01). Content adapts to density; every density has the same screen-reader
+ * picture has no labels on it, only the Wanted sign and the circles of its photos; condition is on its own page (owner, 2027-01-01). Content adapts to density; every density has the same screen-reader
  * label (title, platform, condition, offer, distance).
  */
 export function ListingTile({
@@ -70,7 +67,7 @@ export function ListingTile({
   /** A control on the tile's end side (e.g. the Wanted sign), reachable on its own by screen readers. */
   accessory?: ReactNode;
 }) {
-  const { distance, wantsYours, all: label } = useListingLabels(item);
+  const { distance, wantsYours, worksOn, all: label } = useListingLabels(item);
 
   const cover = (coverWidth: number) => (
     <View className="flex-1 overflow-hidden bg-surface-raised">
@@ -83,7 +80,6 @@ export function ListingTile({
           </View>
         }
       />
-      <PictureSigns item={item} width={coverWidth} />
     </View>
   );
 
@@ -117,9 +113,9 @@ export function ListingTile({
               {item.gameTitle}
             </Text>
             {where}
-            {wantsYours ? (
+            {(worksOn ?? wantsYours) ? (
               <Text variant="caption" tone="accent" numberOfLines={1}>
-                {wantsYours}
+                {[worksOn, wantsYours].filter(Boolean).join(' · ')}
               </Text>
             ) : null}
           </View>

@@ -7,7 +7,7 @@ import { PLATFORMS } from '@weloot/shared';
 import { Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
 import { facts, useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
-import { PictureSigns, SIGN_INSET, WANT_SIZE } from '@/features/listings/grid/PictureSigns';
+import { SIGN_INSET } from '@/features/listings/grid/density';
 import { Terms } from '@/features/listings/grid/Terms';
 import { CardPicture, CardPictures } from '@/features/listings/CardPictures';
 import { isolate } from '@/i18n';
@@ -18,6 +18,8 @@ import { ScrollingName } from './ScrollingName';
 /** Three and a bit to a phone's width: the cut one says there's more. */
 export const COVER_WIDTH = 106;
 const COVER_HEIGHT = 142;
+/** The Wanted sign's plate (WantButton). */
+const WANT_SIZE = 36;
 /** Fewer than this look lost in a row of covers: they're listed instead. */
 export const MIN_COVERS = 3;
 
@@ -37,7 +39,7 @@ const NoPicture = ({ item, size }: { item: ListingTileData; size: number }) => (
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, wantButton }: CardProps) {
   const { t } = useTranslation();
-  const { all, distance } = useListingLabels(item);
+  const { all, distance, copies } = useListingLabels(item);
   return (
     <View style={{ width: COVER_WIDTH }}>
       <Pressable
@@ -57,7 +59,6 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
             width={COVER_WIDTH}
             empty={<NoPicture item={item} size={44} />}
           />
-          <PictureSigns item={item} width={COVER_WIDTH} />
         </View>
         {item.isNew ? <Dot className="absolute -end-1 -top-1" testID={`new-${item.id}`} /> : null}
         <View className="pt-1.5">
@@ -65,9 +66,13 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
           <View className="flex-row">
             <Terms item={item} />
           </View>
-          {/* The distance first: a long city gives way. */}
+          {/* The distance before the city: a long city gives way. Several copies may be in several cities. */}
           <Text variant="caption" tone="secondary" numberOfLines={1}>
-            {facts([distance, item.areaName && isolate(item.areaName)])}
+            {facts([
+              copies,
+              distance,
+              copies ? undefined : item.areaName && isolate(item.areaName),
+            ])}
           </Text>
         </View>
       </Pressable>
@@ -120,7 +125,7 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
         </View>
         {/* Under the Wanted sign, which stands in the corner. */}
         <View className="min-w-9 flex-row items-center justify-end gap-1.5 self-end">
-          <Terms item={item} perfectSign />
+          <Terms item={item} />
         </View>
       </Pressable>
       <View className="absolute end-1.5 top-1.5">{wantButton}</View>

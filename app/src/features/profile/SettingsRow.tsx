@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ComponentProps, ReactNode } from 'react';
 import { I18nManager, Pressable, View } from 'react-native';
 
-import { ChestIcon, cn, Text, WantedIcon } from '@/components';
+import { ChestIcon, GameIcon, cn, Text, WantedIcon } from '@/components';
 import { colors } from '@/theme/tokens';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -43,8 +43,8 @@ export function SettingsRow({
   first,
   testID,
 }: {
-  /** `chest` and `wanted`: the signs of the stash and of Wanted. */
-  icon: IconName | 'chest' | 'wanted';
+  /** `chest`, `wanted` and `swap`: our signs of the stash, of Wanted and of swapping. */
+  icon: IconName | 'chest' | 'wanted' | 'swap';
   label: string;
   value?: string;
   onPress?: () => void;
@@ -59,6 +59,8 @@ export function SettingsRow({
         <ChestIcon filled={false} size={20} color={colors['text-secondary']} />
       ) : icon === 'wanted' ? (
         <WantedIcon filled={false} size={20} color={colors['text-secondary']} />
+      ) : icon === 'swap' ? (
+        <GameIcon name="swap" size={20} color={colors['text-secondary']} />
       ) : (
         <Ionicons name={icon} size={20} color={colors['text-secondary']} />
       )}

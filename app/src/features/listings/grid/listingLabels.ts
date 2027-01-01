@@ -45,7 +45,6 @@ export function useListingLabels(item: ListingTileData) {
       : undefined;
   const all = [
     item.gameTitle,
-    item.justListed ? t('listings.tile.justListed') : null,
     copies,
     PLATFORMS[item.platform].label,
     worksOn,

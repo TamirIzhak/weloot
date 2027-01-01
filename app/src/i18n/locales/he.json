@@ -629,8 +629,7 @@
       "distance": "~{{km}} ק״מ",
       "wantsYours": "רוצים את {{title}} שלך",
       "worksOn": "עובד ב־{{console}}",
-      "copies": "{{n}} עותקים",
-      "justListed": "חדש"
+      "copies": "{{n}} עותקים"
     },
     "detail": {
       "title": "משחק",

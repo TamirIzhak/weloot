@@ -407,6 +407,7 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 - [ ] Search shows what's listed near you at once, nearest first, with your last searches in one line above. Typing replaces them; clearing the text brings them back.
 - [ ] A card has the picture, the name, the price, and the console with the distance. No condition: that's on the game's page. One listed within the last day says "New".
 
-## Signs on cards (2027-01-01)
+## Clean pictures on cards (2027-01-01)
 
-- [ ] The development page `/dev/cards` has every sign in every size, in both languages. On each picture: what's special (a perfect match, how many copies, or "New", one at a time) in the top start corner, the console it also works on in the top end one, the photos' circles at the bottom start, and the Wanted sign at the bottom end. In a row, the Wanted sign is in the row's top corner and the price under it.
+- [ ] The development page `/dev/cards` has every kind of card in every size, in both languages. Pictures have no labels: only the Wanted sign at the bottom end and the photos' circles at the bottom start. A perfect match has the gold swap sign beside its price. In a row, the Wanted sign is in the row's top corner and the price under it.
+- [ ] Settings, Notifications: offers have the two cards sign, not two arrows.

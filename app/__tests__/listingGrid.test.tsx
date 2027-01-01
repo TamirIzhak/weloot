@@ -78,25 +78,11 @@ describe('ListingTile', () => {
     expect(screen.queryByText('Like new')).toBeNull();
   });
 
-  it.each([1, 2, 3] as const)('has one special sign at a time at density %i', async (density) => {
-    setPerfect(['l1']);
-    const all = { ...ITEM, justListed: true, copies: 3, worksOn: 'ps5' as const };
-    const { rerender } = await render(<ListingTile item={all} density={density} width={170} />);
-    const special = () => screen.getAllByTestId(/^(perfect|copies|just-listed)-l1$/);
-    expect(special().map((sign) => sign.props.testID as string)).toEqual(['perfect-l1']);
-    expect(screen.getByTestId('works-l1')).toBeTruthy();
-    await act(async () => setPerfect([]));
-    await rerender(<ListingTile item={all} density={density} width={170} />);
-    expect(special().map((sign) => sign.props.testID as string)).toEqual(['copies-l1']);
-  });
-
-  it('says it is new within a day of being listed', async () => {
-    const { rerender } = await render(
-      <ListingTile item={{ ...ITEM, justListed: true }} density={2} width={170} />,
-    );
-    expect(screen.getByText('New')).toBeTruthy();
-    await rerender(<ListingTile item={ITEM} density={2} width={170} />);
-    expect(screen.queryByText('New')).toBeNull();
+  it.each([1, 2, 3] as const)('has no labels on the picture at density %i', async (density) => {
+    const all = { ...ITEM, copies: 3, hasPhotos: true, photoPath: 'a' };
+    await render(<ListingTile item={all} density={density} width={170} />);
+    expect(screen.queryByText('×3')).toBeNull();
+    expect(screen.queryByTestId(/^(copies|works|photos)-/)).toBeNull();
   });
 
   it('shows the title as text at 1 and 2 per row, and only the cover at 3', async () => {
