@@ -424,7 +424,7 @@ Automatic, on every change (`functions/src/matching`, `packages/shared/src/match
 - The database fails: each pair is tried three times, and one that fails doesn't stop the others.
 - Pushes: once, within the radius, with alerts on, only for a real swap.
 
-On the dev project, after a change to the matching: run the `check-matches` job (docs/CLOUD.md). `missing`, `different`, `leftOver` and `signsWithoutWish` must be 0.
+On the dev project, after a change to the matching: run the `check-matches` job (docs/CLOUD.md). `missing`, `different`, `leftOver` and `signsWithoutWish` must be 0, or `stillWrong` after a rule changed.
 
 On a phone:
 

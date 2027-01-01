@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, type Firestore } from 'firebase-admin/firestore';
 
-import { checkMatches, timeMatches } from '../matching/checkMatches';
+import { checkMatches, repairMatches, timeMatches } from '../matching/checkMatches';
 import { addTestData, clearTestData, isTestPerson } from './testData';
 
 // The `test-data`, `clear-test-data` and `check-matches` jobs (.github/workflows/dev-jobs.yml). The project is fixed on purpose: test
@@ -9,10 +9,12 @@ import { addTestData, clearTestData, isTestPerson } from './testData';
 const JOBS = {
   'test-data': addTestData,
   'clear-test-data': clearTestData,
-  'check-matches': async (db: Firestore) => ({
-    ...(await checkMatches(db)),
-    ...(await timeMatches(db, isTestPerson, 6)),
-  }),
+  'check-matches': async (db: Firestore) => {
+    const { counts, wrong } = await checkMatches(db);
+    const repaired = await repairMatches(db, wrong);
+    const stillWrong = repaired > 0 ? (await checkMatches(db)).wrong.length : 0;
+    return { ...counts, repaired, stillWrong, ...(await timeMatches(db, isTestPerson, 6)) };
+  },
 };
 
 const job = JOBS[process.argv[2] as keyof typeof JOBS];

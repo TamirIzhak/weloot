@@ -4,7 +4,7 @@ import { getFirestore, Timestamp, type DocumentReference } from 'firebase-admin/
 import type { PlatformKey } from '@weloot/shared';
 
 import { handleSetBlocked } from '../safety/block';
-import { checkMatches } from './checkMatches';
+import { checkMatches, repairMatches } from './checkMatches';
 import { matchOnListingWrite, matchOnWantWrite } from './matches';
 
 jest.mock('firebase-functions/v2/https', () => jest.requireActual('../testing/https'));
@@ -186,7 +186,7 @@ describe('matches after many changes at once', () => {
       const failures = await storm(seed, 25);
       expect(failures).toEqual([]);
       expect(await stored()).toEqual(await expected());
-      expect(await checkMatches(db)).toMatchObject({
+      expect((await checkMatches(db)).counts).toMatchObject({
         unreadable: 0,
         missing: 0,
         different: 0,
@@ -197,10 +197,13 @@ describe('matches after many changes at once', () => {
     60_000,
   );
 
-  it('are reported by the check when they are wrong', async () => {
+  it('are reported and repaired by the check when they are wrong', async () => {
     const match = { theirListingIds: ['gone'], myListingIds: ['gone2'], perfect: true, score: 1 };
     await db.doc('matches/ann/items/ben').set({ ...match, updatedAt: now });
     await db.doc('newForYou/ann/items/gone').set({ alertKey: 'w_101_any' });
-    expect(await checkMatches(db)).toMatchObject({ leftOver: 1, signsWithoutWish: 1, found: 0 });
+    const { counts, wrong } = await checkMatches(db);
+    expect(counts).toMatchObject({ leftOver: 1, signsWithoutWish: 1, found: 0 });
+    await repairMatches(db, wrong);
+    expect((await checkMatches(db)).wrong).toEqual([]);
   });
 });
