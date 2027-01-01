@@ -39,6 +39,9 @@ Before building something the owner asks for, check it: does it do what they wan
 - Small and easy to undo: build the better way, and say plainly that it differs from the request. Otherwise wait for an answer.
 - Without a doubt, just build; don't invent one. Never keep a disagreement to yourself, also when you notice it later.
 
+### Big collections (owner decision, 2027-01-01)
+Collectors and dealers with hundreds of games are users too, maybe the ones who will pay. For every screen and server change, check it with one game and with 1,000, and with many matches, offers and chats: does the layout hold, does it hide something else (a pile of matches above the chats), is a list drawn only as far as it's seen, can a game be found, and how many documents does it read? Say so in the PR.
+
 ### The owner's list of open topics (owner decision, 2027-01-01)
 The owner jumps between topics, so questions get lost in the chat. A private artifact in the owner's account, "מה פתוח ב־WeLoot" (slug `573f04fc-a23f-4791-83e8-1b4e6eb52682`), holds them, in its database's `items` collection.
 - **Read it** when a session starts and before each report. `status: "answered"` is waiting for you: the owner answered or added it there.
