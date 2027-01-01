@@ -186,11 +186,11 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Matches, the trade window (#315)
 
-- [ ] Matches: a game of mine above, what it gets below, whose it is and how far. A swipe or a press on another game of mine changes what's below. A perfect match comes first, with a gold line.
+- [ ] Matches: two wheels side by side, a game of mine on one and what it gets on the other, whose it is and how far. A swipe up or down turns a wheel, a strong one further, and it always locks on a game; a finger stops it on the way. Another game of mine brings another wheel. From five games it goes round. A perfect match comes first, with a gold ring around the swap sign. A short tick for each game passed, unless vibration is off.
 - [ ] A press on the chosen game opens its page; back returns to the same swap.
 - [ ] The grid sign by each side: all its games; from 13, a search and consoles. A press chooses one. Back closes it.
 - [ ] Offer: the covers cross over, and after 7 seconds it's sent, with a way to its chat. Undo brings the swap back and sends nothing.
-- [ ] With 1 game and with hundreds: nothing jumps, and a swipe moves four games at most.
+- [ ] With 1 game and with hundreds: nothing jumps, and a strong swipe turns twelve games at most.
 - [ ] Nobody wants a game of mine: "No matches right now" and adding games.
 - [ ] Inbox: one row above the chats, the same height for 1 match and for 20 and more. One opens its ready offer; more open Matches. The push of a perfect match opens the ready offer too.
 - [ ] The ready offer: nothing is sent until the button; then the chat opens. A chat that exists opens at once; a game that's gone leads to the other's page.

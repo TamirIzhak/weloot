@@ -2,10 +2,9 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { I18nManager, Pressable, View } from 'react-native';
 import Animated, {
   Easing,
-  FadeInDown,
   useReducedMotion,
   useSharedValue,
   withTiming,
@@ -14,7 +13,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Button, cn, Sign, Text } from '@/components';
-import { coverHeight, type CoverGame } from '@/features/catalog/GameCovers';
+import { type CoverGame } from '@/features/catalog/GameCovers';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { Listing } from '@/features/listings/useListing';
 import { Avatar } from '@/features/profile/Avatar';
@@ -23,22 +22,22 @@ import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { AllGames } from './AllGames';
-import { Carousel } from './Carousel';
 import type { Get, Trade } from './trades';
+import { Wheel } from './Wheel';
 
-const LABEL = 40;
-const SIGN = 60;
+const LABEL = 44;
 const WHO = 62;
 const BUTTON = 72;
+const SIGN = 48;
 const CROSS = { duration: 620, easing: Easing.inOut(Easing.cubic) };
 type Side = 'give' | 'get';
 
-/** As wide as the height lets them be: what's given is smaller than what's got. */
-export function coverWidths(height: number): Record<Side, number> {
-  const room = height - LABEL * 2 - SIGN - WHO - BUTTON;
-  const width = (share: number, most: number) =>
-    Math.round(Math.max(56, Math.min(most, ((room * share - 22) * 3) / 4)));
-  return { give: width(0.44, 132), get: width(0.56, 172) };
+/** The wheels get what's left above the names and the button; a cover, half of that and what fits beside the other. */
+export function wheelSize(width: number, height: number): { wheel: number; cover: number } {
+  const wheel = Math.max(160, height - LABEL - WHO - BUTTON);
+  const beside = width / 2 - SIGN + 4;
+  const inside = ((wheel * 0.52 - 22) * 3) / 4;
+  return { wheel, cover: Math.round(Math.max(60, Math.min(180, beside, inside))) };
 }
 
 export const coverOf = (game: {
@@ -72,7 +71,8 @@ export function TradeWindow({
   const { t } = useTranslation();
   const router = useRouter();
   const calm = useReducedMotion();
-  const [height, setHeight] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [turning, setTurning] = useState(false);
   const [all, setAll] = useState<Side | null>(null);
   const [crossing, setCrossing] = useState<string | null>(null);
   const flown = useSharedValue(0);
@@ -90,8 +90,9 @@ export function TradeWindow({
   if (!trade || !chosen) return null;
   const { mine, gets } = trade;
 
-  const widths = coverWidths(height);
-  const apart = (coverHeight(widths.give) + coverHeight(widths.get)) / 2 + SIGN + LABEL;
+  const { wheel, cover } = wheelSize(size.width, size.height);
+  /** The other wheel is half the screen away: to the left in Hebrew. */
+  const across = (size.width / 2) * (I18nManager.isRTL ? -1 : 1);
   const commit = () => {
     setCrossing(null);
     onOffer(mine, chosen);
@@ -109,15 +110,17 @@ export function TradeWindow({
   return (
     <View
       className="flex-1"
-      onLayout={({ nativeEvent }) => setHeight(Math.floor(nativeEvent.layout.height))}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSize({ width: Math.floor(layout.width), height: Math.floor(layout.height) })
+      }
       pointerEvents={crossing === key ? 'none' : 'auto'}
       testID="trade-window"
     >
-      {height === 0 ? null : (
+      {size.height === 0 ? null : (
         <>
-          <Label title={t('matches.give')} onPress={() => setAll('give')} testID="give-all" />
-          <View style={{ zIndex: 1 }}>
-            <Carousel
+          {/* Side by side, so a thumb turns either one. */}
+          <View className="flex-row overflow-hidden" style={{ height: wheel }}>
+            <Wheel
               games={trades.map((other) => coverOf(other.mine))}
               index={giveAt}
               onIndex={(to) => {
@@ -125,45 +128,56 @@ export function TradeWindow({
                 if (next) onPair(next.mine.id, null);
               }}
               onOpen={() => router.push({ pathname: '/listings/[id]', params: { id: mine.id } })}
-              width={widths.give}
-              height={coverHeight(widths.give)}
-              flight={{ at: flown, by: apart }}
+              onTurning={setTurning}
+              width={cover}
+              height={wheel}
+              flight={{ at: flown, by: across }}
               label={t('matches.give')}
               testID="give"
             />
-          </View>
-          <View
-            className="flex-row items-center gap-3.5 px-4"
-            style={{ height: SIGN }}
-            testID={chosen.perfect ? 'trade-perfect' : 'trade-other'}
-          >
-            <Line gold={chosen.perfect} />
-            <Animated.View key={key} {...(chosen.perfect ? { entering: ZoomIn } : {})}>
-              <Sign name="swap" size={52} />
-            </Animated.View>
-            <Line gold={chosen.perfect} />
-          </View>
-          <Label title={t('matches.get')} onPress={() => setAll('get')} testID="get-all" />
-          {/* What another game of mine gets is another row: it drops in from above. */}
-          <Animated.View key={mine.id} entering={FadeInDown.duration(260)} style={{ zIndex: 2 }}>
-            <Carousel
+            {/* What another game of mine gets is another wheel: it turns in. */}
+            <Wheel
+              key={mine.id}
+              spinIn
               games={gets.map(coverOf)}
               index={getAt}
               onIndex={(to) => onPair(mine.id, gets[to]?.id ?? null)}
               onOpen={() => router.push({ pathname: '/listings/[id]', params: { id: chosen.id } })}
-              width={widths.get}
-              height={coverHeight(widths.get)}
-              flight={{ at: flown, by: -apart }}
+              onTurning={setTurning}
+              width={cover}
+              height={wheel}
+              flight={{ at: flown, by: -across }}
               label={t('matches.get')}
               testID="get"
             />
-          </Animated.View>
+            <View
+              className="absolute inset-0 items-center justify-center"
+              pointerEvents="none"
+              testID={chosen.perfect ? 'trade-perfect' : 'trade-other'}
+            >
+              <Animated.View key={key} {...(chosen.perfect ? { entering: ZoomIn } : {})}>
+                <View
+                  className={cn(
+                    'rounded-chip border-[3px] bg-bg p-1',
+                    chosen.perfect ? 'border-primary' : 'border-border',
+                  )}
+                >
+                  <Sign name="swap" size={SIGN - 14} />
+                </View>
+              </Animated.View>
+            </View>
+          </View>
+          <View className="flex-row">
+            <Label title={t('matches.give')} onPress={() => setAll('give')} testID="give-all" />
+            <Label title={t('matches.get')} onPress={() => setAll('get')} testID="get-all" />
+          </View>
           <Who get={chosen} />
           <View className="px-4 pt-2">
             <Button
               size="lg"
               fullWidth
               label={t('matches.offer')}
+              disabled={turning}
               onPress={offer}
               testID="swap-offer"
             />
@@ -193,10 +207,6 @@ export function TradeWindow({
   );
 }
 
-const Line = ({ gold }: { gold: boolean }) => (
-  <View className={cn('h-[3px] flex-1 rounded-chip', gold ? 'bg-primary' : 'bg-border')} />
-);
-
 /** Which side this is, and the way to all of its games. */
 function Label({ title, onPress, testID }: { title: string; onPress: () => void; testID: string }) {
   const { t } = useTranslation();
@@ -206,7 +216,7 @@ function Label({ title, onPress, testID }: { title: string; onPress: () => void;
       accessibilityLabel={t('matches.all', { side: title })}
       onPress={onPress}
       hitSlop={6}
-      className="flex-row items-center justify-center gap-2 self-center px-4 active:opacity-70"
+      className="flex-row items-center flex-1 justify-center gap-2 px-4 active:opacity-70"
       style={{ height: LABEL }}
       testID={testID}
     >
