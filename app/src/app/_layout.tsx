@@ -13,7 +13,7 @@ import { DarkTheme, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Stack } from 'expo-router/stack';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { ToastProvider } from '@/components';
@@ -24,6 +24,7 @@ import { initMonitoring } from '@/features/monitoring/crash';
 import { MonitoringBridge } from '@/features/monitoring/MonitoringBridge';
 import { PushBridge } from '@/features/notifications/PushBridge';
 import { initFirebase } from '@/lib/firebase';
+import { freshImages } from '@/lib/freshImages';
 import { colors, fontFamily } from '@/theme/tokens';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components';
@@ -31,7 +32,7 @@ export { AppErrorBoundary as ErrorBoundary } from '@/components';
 // Connect to the local emulators (dev only) before any screen touches Firebase.
 initFirebase();
 
-// Keep the splash screen up until the fonts are ready, so text never flashes in a fallback font.
+// Keep the splash screen up until the fonts and pictures are ready, so text never flashes in a fallback font.
 void SplashScreen.preventAutoHideAsync();
 
 const navigationTheme: Theme = {
@@ -138,7 +139,13 @@ export default function RootLayout() {
     IBMPlexSansHebrew_500Medium,
     IBMPlexSansHebrew_700Bold,
   });
-  const ready = fontsLoaded || fontError !== null;
+  const [fresh, setFresh] = useState(false);
+  const ready = fresh && (fontsLoaded || fontError !== null);
+
+  // Once the app is on screen: emptying the store needs that.
+  useEffect(() => {
+    void freshImages().then(() => setFresh(true));
+  }, []);
 
   useEffect(() => {
     if (fontError)

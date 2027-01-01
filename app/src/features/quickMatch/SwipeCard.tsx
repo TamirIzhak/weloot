@@ -37,10 +37,10 @@ export function swiped(moved: number, speed: number): Answer | null {
   return null;
 }
 
-/** Why this game is shown, in words. */
+/** Who near here offers or looks for this game. Nothing about why it's suggested: people know games (owner, 2027-01-01). */
 export function useWhy() {
   const { t } = useTranslation();
-  return ({ reason, offered, wanted, platform }: QuickMatchCard) => {
+  return ({ reason, offered, wanted }: QuickMatchCard) => {
     switch (reason.kind) {
       case 'offered':
         return offered === 1
@@ -50,10 +50,8 @@ export function useWhy() {
         return wanted === 1
           ? t('quickMatch.why.wantedOne')
           : t('quickMatch.why.wanted', { people: wanted });
-      case 'like':
-        return t('quickMatch.why.like', { title: isolate(reason.title) });
-      case 'known':
-        return t('quickMatch.why.known', { console: isolate(PLATFORMS[platform].label) });
+      default:
+        return null;
     }
   };
 }
@@ -66,12 +64,14 @@ export function AnswerSign({ answer, size }: { answer: Answer; size: number }) {
 }
 
 function Face({ card }: { card: QuickMatchCard }) {
-  const why = useWhy();
+  const why = useWhy()(card);
   return (
     <>
-      <Text variant="subheading" tone="accent" className="text-center">
-        {why(card)}
-      </Text>
+      {why ? (
+        <Text variant="subheading" tone="accent" className="text-center">
+          {why}
+        </Text>
+      ) : null}
       <View className="min-h-0 w-full flex-1 overflow-hidden rounded-[14px] bg-surface-raised">
         {card.coverImageId ? (
           <Image
@@ -187,7 +187,7 @@ export function SwipeCard({
       <Animated.View
         style={[{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 }, place]}
         accessible
-        accessibilityLabel={`${card.title}, ${PLATFORMS[card.platform].label}. ${why(card)}`}
+        accessibilityLabel={`${card.title}, ${PLATFORMS[card.platform].label}. ${why(card) ?? ''}`}
         testID={`quick-card-${card.igdbGameId}`}
       >
         <View className={FACE}>

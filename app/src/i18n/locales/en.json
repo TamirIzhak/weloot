@@ -302,7 +302,7 @@
     "noRatings": "No ratings yet",
     "trades": "Swaps completed",
     "games": {
-      "wantlist": "Wanted",
+      "wantlist": "Wanted games",
       "alerts": "Alerts",
       "library": "My library"
     },
@@ -1070,9 +1070,7 @@
       "offered": "{{people}} people near you offer this",
       "offeredOne": "Someone near you offers this",
       "wanted": "{{people}} people near you want this",
-      "wantedOne": "Someone near you wants this",
-      "like": "Similar to {{title}}",
-      "known": "Well known on {{console}}"
+      "wantedOne": "Someone near you wants this"
     },
     "left": "{{games}} games, then we look for swaps.",
     "leftOne": "One game, then we look for swaps.",
@@ -1096,8 +1094,8 @@
       "foundBody": "They want a game you have, and have a game you want. They can’t see your library.",
       "none": "No swaps yet",
       "noneBody": "The more games you answer, the better the chance.",
-      "noGames": "We know what you want. Now tell us which games you have, so there’s something to swap.",
-      "noWants": "We don’t know what you want yet. Pick a few games you’d like to get.",
+      "noGames": "Which games do you have to swap?",
+      "noWants": "Which games would you like to get?",
       "failed": "Couldn’t look for swaps",
       "failedBody": "Your answers may not be saved yet. Check your connection.",
       "forYours": "For your {{title}}",
@@ -1111,7 +1109,7 @@
     "loadFailed": "Couldn’t load games. Check your connection.",
     "saveFailed": "Couldn’t save that. Try again.",
     "consoles": "My consoles",
-    "consolesMore": "\u2066{{console}} +{{n}}\u2069"
+    "consolesMore": "⁦{{console}} +{{n}}⁩"
   },
   "library": {
     "private": "Only you see it",
@@ -1144,7 +1142,9 @@
   },
   "stash": {
     "title": "The stash",
-    "count": "{{list}} ({{n}})"
+    "count": "{{list}} ({{n}})",
+    "notFound": "No such game here",
+    "search": "Search ({{n}})"
   },
   "addGames": {
     "title": "Add games",

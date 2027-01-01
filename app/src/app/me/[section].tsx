@@ -1,17 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Image, Keyboard, Pressable, ScrollView, View } from 'react-native';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PageTabs, SwipeBetween, Text } from '@/components';
+import { PageTabs, SwipePages, Text } from '@/components';
 import { AlertsScreen } from '@/features/alerts/AlertsScreen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { StashList } from '@/features/library/AddGamesScreen';
 import { LibraryScreen } from '@/features/library/LibraryScreen';
-import { useStashCounts } from '@/features/library/useStashCounts';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
-import { currentLanguage, formatNumber } from '@/i18n';
 import { StashBar } from '@/navigation/TabBar';
 import { TAB_BAR_HEIGHT } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
@@ -19,25 +18,19 @@ import { colors } from '@/theme/tokens';
 const CHEST = require('../../../assets/images/chest.png') as number;
 const TABS = ['wantlist', 'library'] as const;
 
-/** What the user looks for and what they have, side by side (#226), with how many. */
-function GameTabs({ open, uid }: { open: StashList; uid: string }) {
+/** What the user looks for and what they have, side by side (#226). */
+function GameTabs({ open, at }: { open: StashList; at: SharedValue<number> }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const counts = useStashCounts(uid);
   return (
     <PageTabs
-      tabs={TABS.map((key) => {
-        const name = t(`profile.games.${key}`);
-        const count = counts[key];
-        return {
-          key,
-          label:
-            count === null
-              ? name
-              : t('stash.count', { list: name, n: formatNumber(count, currentLanguage()) }),
-        };
-      })}
+      tabs={TABS.map((key) => ({
+        key,
+        label: t(`profile.games.${key}`),
+        sign: key === 'wantlist' ? 'wanted' : 'library',
+      }))}
       open={open}
+      at={at}
       // Changes this page, so Back leaves it at once.
       onOpen={(section) => router.setParams({ section })}
       testID="games-tab"
@@ -63,6 +56,8 @@ export default function MySection() {
   const auth = useAuth();
   const inset = useSafeAreaInsets().bottom + TAB_BAR_HEIGHT + 32;
   const { section, manage } = useLocalSearchParams<{ section: string; manage?: string }>();
+  const list = section === 'library' ? 'library' : 'wantlist';
+  const at = useSharedValue(TABS.indexOf(list));
   if (auth.status !== 'signedIn') return <Redirect href="/" />;
   const { uid } = auth.user;
   if (section === 'alerts')
@@ -72,7 +67,6 @@ export default function MySection() {
         <AlertsScreen uid={uid} />
       </ScrollView>
     );
-  const list = section === 'library' ? 'library' : 'wantlist';
   return (
     <View className="flex-1 bg-bg">
       <Stack.Screen
@@ -83,26 +77,33 @@ export default function MySection() {
         }}
       />
       <View className="rounded-b-3xl bg-header px-4 pb-4">
-        <GameTabs open={list} uid={uid} />
+        <GameTabs open={list} at={at} />
       </View>
-      <SwipeBetween
+      <SwipePages
         keys={TABS}
         value={list}
-        onChange={(next) => router.setParams({ section: next })}
-      >
-        <ScrollView
-          className="flex-1"
-          contentContainerClassName="px-4 pt-4"
-          // The last game scrolls clear of the plus.
-          contentContainerStyle={{ paddingBottom: inset + 60 }}
-        >
-          {list === 'library' ? (
-            <LibraryScreen uid={uid} managing={manage} />
-          ) : (
-            <WantlistScreen uid={uid} />
-          )}
-        </ScrollView>
-      </SwipeBetween>
+        onChange={(next) => {
+          Keyboard.dismiss();
+          router.setParams({ section: next });
+        }}
+        at={at}
+        renderPage={(page) => (
+          <ScrollView
+            className="flex-1"
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerClassName="px-4 pt-4"
+            // The last game scrolls clear of the plus.
+            contentContainerStyle={{ paddingBottom: inset + 60 }}
+          >
+            {page === 'library' ? (
+              <LibraryScreen uid={uid} managing={manage} open={list === 'library'} />
+            ) : (
+              <WantlistScreen uid={uid} />
+            )}
+          </ScrollView>
+        )}
+      />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('tabs.add')}

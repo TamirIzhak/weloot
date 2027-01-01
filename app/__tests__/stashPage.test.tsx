@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import MySection from '@/app/me/[section]';
@@ -33,9 +33,6 @@ jest.mock('@/features/wantlist/WantlistScreen', () => ({
   WantlistScreen: () => mockList('wanted list'),
 }));
 
-jest.mock('@/features/library/useStashCounts', () => ({
-  useStashCounts: () => ({ library: 4, wantlist: null }),
-}));
 jest.mock('@/navigation/TabBar', () => ({
   StashBar: () => mockList('bar'),
 }));
@@ -55,15 +52,25 @@ describe('the stash', () => {
       pathname: '/add',
       params: { to: 'wantlist', from: 'stash' },
     });
-    // How many, once it's known.
-    expect(screen.getByText('My library (4)')).toBeTruthy();
-    expect(screen.getByText('Wanted')).toBeTruthy();
+    expect(screen.getByText('My library')).toBeTruthy();
+    expect(screen.getByText('Wanted games')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('games-tab-library'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'library' });
     // The navigator calls this on its own, outside the page: a component with hooks there crashed.
     const title = mockOptions.headerTitle?.();
     await render(<>{title}</>);
     expect(screen.getByText('The stash')).toBeTruthy();
+  });
+
+  it('has the other list ready beside the open one, hidden from screen readers', async () => {
+    jest.useFakeTimers();
+    mockParams = { section: 'wantlist' };
+    await render(<MySection />);
+    expect(screen.queryByText(/^library/, { includeHiddenElements: true })).toBeNull();
+    await act(async () => jest.advanceTimersByTime(400));
+    expect(screen.getByText(/^library/, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText(/^library/, { includeHiddenElements: false })).toBeNull();
+    jest.useRealTimers();
   });
 
   it('opens the library on the listing to manage', async () => {

@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
@@ -16,6 +17,7 @@ import {
   IconButton,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { isCalled, StashSearch } from '@/features/stash/StashSearch';
 import { shareDomain, shareWantlist } from '@/features/share/share';
 import { colors } from '@/theme/tokens';
 
@@ -35,6 +37,7 @@ export function WantlistScreen({ uid }: { uid: string }) {
   const router = useRouter();
   const state = useWantlist(uid);
   const want = useWantToggle();
+  const [query, setQuery] = useState('');
   const covers = useCovers(
     state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
   );
@@ -61,9 +64,17 @@ export function WantlistScreen({ uid }: { uid: string }) {
       </>
     );
   }
+  const shown = state.items.filter((item) => isCalled(item.gameTitle, query));
   return (
     <View className="gap-3" testID="wantlist">
-      {state.items.map((item) => {
+      <StashSearch
+        count={state.items.length}
+        query={query}
+        onQuery={setQuery}
+        testID="wantlist-search"
+      />
+      {shown.length === 0 ? <Text tone="secondary">{t('stash.notFound')}</Text> : null}
+      {shown.map((item) => {
         const cover = covers[item.igdbGameId];
         return (
           <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>

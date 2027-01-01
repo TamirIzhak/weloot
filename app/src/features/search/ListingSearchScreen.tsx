@@ -20,7 +20,17 @@ import {
   type PlatformKey,
 } from '@weloot/shared';
 
-import { Button, Chip, cn, ErrorState, GameIcon, Input, Skeleton, Text } from '@/components';
+import {
+  Button,
+  Chip,
+  cn,
+  ErrorState,
+  GameIcon,
+  Input,
+  Skeleton,
+  Text,
+  SignHeading,
+} from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
 import { onConsoles } from '@/features/listings/grid/worksOn';
@@ -152,7 +162,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
     <SafeAreaView className="flex-1 bg-bg" edges={['top']} testID="search-screen">
       <View className="gap-3 px-4 pb-3 pt-2">
         <View className="flex-row items-center justify-between gap-3">
-          <Text variant="heading">{t('tabs.search')}</Text>
+          <SignHeading sign="search" title={t('tabs.search')} />
           <LocationChip />
         </View>
         <View className="flex-row items-center gap-2.5">

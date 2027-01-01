@@ -391,3 +391,9 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 
 - [ ] **Build Android app (cloud)** finishes on Expo, and the app installs and opens on a phone.
 - [ ] iPhone, once there is a build: the camera, photo and location permission texts are in the phone's language.
+
+## The stash's lists, and pictures after an installation (2027-01-01)
+
+- [ ] In the stash, swipe slowly between the lists: both move with your finger, side by side, and the gold line goes along. Let go halfway: it turns or goes back smoothly. Going back to a list, it's where you left it.
+- [ ] Each list has a search that says how many games it has. "spider man" finds "Marvel's Spider-Man".
+- [ ] Install a build over an older one: consoles show a disc or a cartridge, never another sign.
