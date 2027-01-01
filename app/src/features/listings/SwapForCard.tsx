@@ -2,9 +2,10 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { PLATFORMS, wantKey } from '@weloot/shared';
+import { wantKey } from '@weloot/shared';
 
-import { Card, ConsoleName, GameIcon, Text } from '@/components';
+import { Card, Text } from '@/components';
+import { GameCoverList } from '@/features/catalog/GameCovers';
 import { colors } from '@/theme/tokens';
 
 import type { Listing } from './useListing';
@@ -26,13 +27,12 @@ export function SwapForCard({ listing }: { listing: Listing }) {
       <Text variant="label" tone="secondary">
         {t('listings.swapFor.wants')}
       </Text>
-      {listing.swapFor.map((wish) => (
-        <View key={wantKey(wish.igdbGameId, wish.platform)} className="flex-row items-center gap-2">
-          <GameIcon name="trade" size={18} />
-          <Text className="shrink font-medium">{wish.gameTitle}</Text>
-          {wish.platform ? <ConsoleName label={PLATFORMS[wish.platform].label} /> : null}
-        </View>
-      ))}
+      <GameCoverList
+        games={listing.swapFor.map((wish) => ({
+          key: wantKey(wish.igdbGameId, wish.platform),
+          ...wish,
+        }))}
+      />
       <Text variant="caption" tone="secondary">
         {t(listing.openToOffers ? 'listings.swapFor.alsoOpen' : 'listings.swapFor.only')}
       </Text>

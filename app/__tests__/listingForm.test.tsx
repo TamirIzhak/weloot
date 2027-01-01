@@ -9,6 +9,7 @@ const mockPush = jest.fn();
 const mockPublish = jest.fn();
 let mockSaved: Record<string, unknown> = { status: 'ready', items: [] };
 
+jest.mock('@/features/wantlist/useCovers', () => ({ useCovers: () => ({}) }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -132,7 +133,9 @@ describe('ListingForm', () => {
     await fireEvent.press(screen.getByTestId('swap-for-5_any'));
     await fireEvent.press(screen.getByTestId('swap-for-search'));
     await fireEvent.press(screen.getByTestId('found-returnal'));
-    expect(screen.getByText('Returnal · PS5')).toBeTruthy();
+    expect(screen.getByLabelText('Returnal, PS5').props.accessibilityState).toMatchObject({
+      checked: true,
+    });
     await fireEvent(screen.getByTestId('open-to-offers'), 'valueChange', false);
     await fireEvent.press(publishButton());
     expect(mockPublish).toHaveBeenCalledWith(

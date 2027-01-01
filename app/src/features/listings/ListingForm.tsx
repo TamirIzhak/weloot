@@ -15,7 +15,7 @@ import {
   type SwapWish,
 } from '@weloot/shared';
 
-import { Button, Card, Chip, ConsoleName, Input, Text, useToast } from '@/components';
+import { Button, Card, Chip, ConsoleName, FormScreen, Input, Text, useToast } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { LocationPicker } from '@/features/location/LocationPicker';
 import { isolate } from '@/i18n';
@@ -149,7 +149,33 @@ export function ListingForm({ uid, editing }: { uid: string; editing?: Listing }
   };
 
   return (
-    <View className="gap-6" testID="listing-form">
+    <FormScreen
+      testID="listing-form"
+      footer={
+        <>
+          {error ? (
+            <Text tone="danger" accessibilityLiveRegion="polite" testID="publish-error">
+              {error}
+            </Text>
+          ) : null}
+          {missing.length > 0 ? (
+            <Text variant="caption" tone="secondary" testID="publish-missing">
+              {t('listings.form.missing.title', { items: missing.join(', ') })}
+            </Text>
+          ) : null}
+
+          <Button
+            size="lg"
+            fullWidth
+            label={t(editing ? 'listings.form.save' : 'listings.form.publish')}
+            loading={publishing}
+            disabled={!canPublish}
+            onPress={() => void publish()}
+            testID="publish"
+          />
+        </>
+      }
+    >
       <Card className="flex-row items-center gap-3 p-3">
         <View className="h-20 w-14 overflow-hidden rounded-button bg-surface-raised">
           {game.coverImageId ? (
@@ -285,29 +311,7 @@ export function ListingForm({ uid, editing }: { uid: string; editing?: Listing }
         helper={t('listings.form.notesHint', { count: notes.length })}
         testID="notes-input"
       />
-
-      {error ? (
-        <Text tone="danger" accessibilityLiveRegion="polite" testID="publish-error">
-          {error}
-        </Text>
-      ) : null}
-
-      {missing.length > 0 ? (
-        <Text variant="caption" tone="secondary" testID="publish-missing">
-          {t('listings.form.missing.title', { items: missing.join(', ') })}
-        </Text>
-      ) : null}
-
-      <Button
-        size="lg"
-        fullWidth
-        label={t(editing ? 'listings.form.save' : 'listings.form.publish')}
-        loading={publishing}
-        disabled={!canPublish}
-        onPress={() => void publish()}
-        testID="publish"
-      />
-    </View>
+    </FormScreen>
   );
 }
 

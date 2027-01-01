@@ -4,14 +4,14 @@ import { Switch, View } from 'react-native';
 
 import {
   MAX_SWAP_FOR,
-  PLATFORMS,
   wantKey,
   type GameRecord,
   type PlatformKey,
   type SwapWish,
 } from '@weloot/shared';
 
-import { Button, Chip, Text } from '@/components';
+import { Text } from '@/components';
+import { AddGameCard, GameCoverRow } from '@/features/catalog/GameCovers';
 import { GameSearchModal } from '@/features/catalog/GameSearchModal';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
 import { colors } from '@/theme/tokens';
@@ -75,7 +75,7 @@ export function SwapForPicker({
   };
 
   return (
-    <View className="gap-3" testID="swap-for">
+    <View className="gap-3">
       <View className="gap-0.5">
         <Text variant="label" tone="secondary">
           {t('listings.swapFor.ask')}
@@ -84,31 +84,26 @@ export function SwapForPicker({
           {t('listings.swapFor.hint', { max: MAX_SWAP_FOR })}
         </Text>
       </View>
-      {choices.length > 0 ? (
-        <View className="flex-row flex-wrap gap-2">
-          {choices.map((wish) => (
-            <Chip
-              key={keyOf(wish)}
-              label={
-                wish.platform
-                  ? `${wish.gameTitle} · ${PLATFORMS[wish.platform].label}`
-                  : wish.gameTitle
-              }
-              selected={chosenKeys.has(keyOf(wish))}
-              onPress={() => toggle(wish)}
-              testID={`swap-for-${keyOf(wish)}`}
-            />
-          ))}
-        </View>
-      ) : null}
-      {full ? null : (
-        <Button
-          variant="secondary"
-          label={t('listings.swapFor.search')}
-          onPress={() => setSearching(true)}
-          testID="swap-for-search"
-        />
-      )}
+      <GameCoverRow
+        games={choices.map((wish) => ({ key: keyOf(wish), ...wish }))}
+        selected={chosenKeys}
+        onToggle={(key) => {
+          const wish = choices.find((choice) => keyOf(choice) === key);
+          if (wish) toggle(wish);
+        }}
+        {...(full
+          ? {}
+          : {
+              first: (
+                <AddGameCard
+                  label={t('listings.swapFor.search')}
+                  onPress={() => setSearching(true)}
+                  testID="swap-for-search"
+                />
+              ),
+            })}
+        testID="swap-for"
+      />
       {chosen.length > 0 ? (
         <View className="flex-row items-center justify-between gap-3">
           <Text className="flex-1">{t('listings.swapFor.alsoOpen')}</Text>

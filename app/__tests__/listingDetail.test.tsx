@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider } from '@/components';
+import { useKeptDetails } from '@/features/listings/useGameDetails';
 import { ListingDetailScreen } from '@/features/listings/ListingDetailScreen';
 import { ListingMapScreen } from '@/features/listings/ListingMapScreen';
 import { useListing } from '@/features/listings/useListing';
@@ -226,6 +227,16 @@ describe('ListingDetailScreen', () => {
       ageRating: { system: 'PEGI', label: '16', minAge: 16 },
       summary: 'Rise, Tarnished. '.repeat(20).trim(),
     };
+
+    beforeEach(() => useKeptDetails.setState({ kept: [] }));
+
+    it('reads nothing for a game opened before', async () => {
+      const details = { summary: 'Known already.' };
+      useKeptDetails.setState({ kept: [{ id: 119133, at: Date.now(), details }] });
+      await renderScreen(<ListingDetailScreen listingId="l1" />);
+      expect(screen.getByText('Known already.')).toBeTruthy();
+      expect(mockDetails).not.toHaveBeenCalledWith('gameDetails/119133');
+    });
 
     it('shows the age and the description from the saved copy, folded until asked', async () => {
       mockDetails.mockReturnValue({ ...DETAILS, loadedAt: at(Date.now()) });

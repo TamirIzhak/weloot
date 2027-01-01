@@ -3,14 +3,24 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { CASH_TOP_UP_MAX_AGOROT, shekelsToAgorot, type OfferInput } from '@weloot/shared';
+import { CASH_TOP_UP_MAX_AGOROT, shekelsToAgorot, wantKey, type OfferInput } from '@weloot/shared';
 
-import { Button, Chip, ErrorState, Input, Text, useToast, LoadingSwap } from '@/components';
+import {
+  Button,
+  Chip,
+  ErrorState,
+  FormScreen,
+  Input,
+  Text,
+  useToast,
+  LoadingSwap,
+} from '@/components';
+import { GameCoverList } from '@/features/catalog/GameCovers';
 import { useAddDraft } from '@/features/listings/addDraft';
 import { useListing, type Listing } from '@/features/listings/useListing';
 import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { parseShekels } from '@/features/search/searchFilters';
-import { currentLanguage, formatPrice, isolate } from '@/i18n';
+import { currentLanguage, formatPrice } from '@/i18n';
 
 import { registerForPush } from '@/features/notifications/push';
 
@@ -176,7 +186,37 @@ export function OfferComposer({
   };
 
   return (
-    <View className="gap-6" testID="offer-composer">
+    <FormScreen
+      testID="offer-composer"
+      footer={
+        <>
+          {!hasGames ? (
+            <Text variant="caption" tone="muted" testID="offer-needs-game">
+              {t('offers.composer.needsGame')}
+            </Text>
+          ) : !cashOnlyOk ? (
+            // An error only once cash was chosen; before that, it's just the next step.
+            <Text
+              variant="caption"
+              tone={form.cash === 'none' ? 'secondary' : 'danger'}
+              testID="offer-not-for-sale"
+            >
+              {t(form.cash === 'none' ? 'offers.composer.needsReturn' : 'offers.errors.notForSale')}
+            </Text>
+          ) : null}
+
+          <Button
+            size="lg"
+            fullWidth
+            label={t(counterOfferId ? 'offers.composer.sendCounter' : 'offers.composer.send')}
+            disabled={!canSend}
+            loading={sending}
+            onPress={() => void send()}
+            testID="offer-send"
+          />
+        </>
+      }
+    >
       <View className="gap-2">
         <Text variant="label" tone="secondary">
           {t('offers.composer.youGive')}
@@ -191,11 +231,17 @@ export function OfferComposer({
           </Text>
         ) : null}
         {asks.length > 0 ? (
-          <Text variant="caption" tone="secondary" testID="offer-asks">
-            {t(listing.openToOffers ? 'offers.composer.asksOpen' : 'offers.composer.asksOnly', {
-              titles: asks.map((wish) => isolate(wish.gameTitle)).join(', '),
-            })}
-          </Text>
+          <View className="gap-1.5" testID="offer-asks">
+            <Text variant="caption" tone="secondary">
+              {t(listing.openToOffers ? 'offers.composer.asksOpen' : 'offers.composer.asksOnly')}
+            </Text>
+            <GameCoverList
+              games={asks.map((wish) => ({
+                key: wantKey(wish.igdbGameId, wish.platform),
+                ...wish,
+              }))}
+            />
+          </View>
         ) : null}
         <GamePicker
           listings={mine}
@@ -264,30 +310,6 @@ export function OfferComposer({
         maxLength={300}
         testID="offer-note"
       />
-
-      {!hasGames ? (
-        <Text variant="caption" tone="muted" testID="offer-needs-game">
-          {t('offers.composer.needsGame')}
-        </Text>
-      ) : !cashOnlyOk ? (
-        // An error only once cash was chosen; before that, it's just the next step.
-        <Text
-          variant="caption"
-          tone={form.cash === 'none' ? 'secondary' : 'danger'}
-          testID="offer-not-for-sale"
-        >
-          {t(form.cash === 'none' ? 'offers.composer.needsReturn' : 'offers.errors.notForSale')}
-        </Text>
-      ) : null}
-
-      <Button
-        size="lg"
-        label={t(counterOfferId ? 'offers.composer.sendCounter' : 'offers.composer.send')}
-        disabled={!canSend}
-        loading={sending}
-        onPress={() => void send()}
-        testID="offer-send"
-      />
-    </View>
+    </FormScreen>
   );
 }

@@ -41,6 +41,7 @@ const listing = (id: string, userId: string, overrides: Record<string, unknown> 
   ...overrides,
 });
 
+jest.mock('@/features/wantlist/useCovers', () => ({ useCovers: () => ({}) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: mockPush }),
   useFocusEffect: (cb: () => void) => {
@@ -121,7 +122,9 @@ describe('OfferComposer', () => {
   it('starts with my game that the listing asks for, or says what it asks for (#173)', async () => {
     mockAsks = { swapFor: [{ igdbGameId: 9, gameTitle: 'Returnal' }], openToOffers: false };
     const view = await renderComposer(<OfferComposer me="me" listingId="theirs1" />);
-    expect(screen.getByTestId('offer-asks')).toHaveTextContent(/They only want: .*Returnal/);
+    expect(screen.getByTestId('offer-asks')).toHaveTextContent(
+      /They only want one of these.*Returnal/,
+    );
     await view.unmount();
 
     mockListings.me = [listing('mine1', 'me'), listing('mine3', 'me', { igdbGameId: 9 })];

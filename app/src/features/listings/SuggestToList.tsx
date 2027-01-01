@@ -9,7 +9,8 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useLibrary, useOfferOwned, type OwnedGame } from '@/features/library/libraryApi';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
-import { GameChips, SuggestedGames } from '@/features/search/SuggestedGames';
+import { GameCoverRow } from '@/features/catalog/GameCovers';
+import { SuggestedGames } from '@/features/search/SuggestedGames';
 import { usePopularGames } from '@/features/search/usePopularGames';
 import { colors } from '@/theme/tokens';
 
@@ -107,12 +108,21 @@ export function Popular({ onSearch }: { onSearch: (title: string) => void }) {
   const popular = usePopularGames(from ? { lat: from.lat, lng: from.lng, radiusKm: null } : null);
   if (popular === null) return null;
   return popular.length > 0 ? (
-    <GameChips
-      title={t('listings.identify.popular')}
-      games={popular.map((game) => game.title)}
-      onSearch={onSearch}
-      testID="suggest-popular"
-    />
+    <View className="gap-2">
+      <Text variant="label" tone="secondary">
+        {t('listings.identify.popular')}
+      </Text>
+      <GameCoverRow
+        games={popular.map(({ title, igdbGameId, coverImageId }) => ({
+          key: title,
+          gameTitle: title,
+          igdbGameId,
+          coverImageId,
+        }))}
+        onToggle={onSearch}
+        testID="suggest-popular"
+      />
+    </View>
   ) : (
     <SuggestedGames onSearch={onSearch} />
   );

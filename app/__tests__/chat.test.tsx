@@ -18,6 +18,7 @@ let mockMessages: unknown[] | null = [];
 let mockOffers = new Map<string, unknown>();
 
 const mockFeel = jest.fn();
+jest.mock('@/features/wantlist/useCovers', () => ({ useCovers: () => ({}) }));
 jest.mock('@/features/feel/feel', () => ({ feel: (feeling: string) => mockFeel(feeling) }));
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 // The header's title and menu are given to the navigator; show the menu as it would.
@@ -377,7 +378,9 @@ describe('ConversationScreen', () => {
     ];
     await renderChat();
     expect(screen.getByText('Deal agreed: meet and swap')).toBeTruthy();
-    expect(screen.getByText('You give: My Game · You get: Elden Ring')).toBeTruthy();
+    expect(screen.getByTestId('deal-games')).toHaveTextContent(
+      /You give.*My Game.*You get.*Elden Ring/,
+    );
     expect(screen.getByTestId('safety-tips')).toBeTruthy();
     expect(screen.queryByTestId('chat-offer')).toBeNull();
     expect(screen.queryByTestId('offer-accept-o2')).toBeNull();
