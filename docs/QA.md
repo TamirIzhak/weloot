@@ -401,3 +401,8 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 ## One sign before the price (2027-01-01)
 
 - [ ] On every card, in Home, search and lists: one sign, always first, then the price. Two cards when it can be swapped (gold with the W for a perfect match), a price tag when it's only for sale. In Hebrew the sign is on the right.
+
+## Search opens on games (2027-01-01)
+
+- [ ] Search shows what's listed near you at once, nearest first, with your last searches in one line above. Typing replaces them; clearing the text brings them back.
+- [ ] A card has the picture, the name, the price, and the console with the distance. No condition: that's on the game's page. One listed within the last day says "New".

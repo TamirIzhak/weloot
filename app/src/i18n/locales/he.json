@@ -629,7 +629,8 @@
       "distance": "~{{km}} ק״מ",
       "wantsYours": "רוצים את {{title}} שלך",
       "worksOn": "עובד ב־{{console}}",
-      "copies": "{{n}} עותקים"
+      "copies": "{{n}} עותקים",
+      "justListed": "חדש"
     },
     "detail": {
       "title": "משחק",
@@ -710,15 +711,8 @@
     },
     "recent": {
       "title": "חיפושים אחרונים",
-      "clear": "ניקוי",
-      "remove": "הסרת „{{query}}”"
+      "clear": "ניקוי"
     },
-    "popular": {
-      "title": "פופולרי ב־WeLoot",
-      "nearYou": "פופולרי לידך"
-    },
-    "browseAll": "לכל המודעות",
-    "browseNearYou": "לכל המודעות לידך",
     "results": {
       "count": "{{count}} משחקים",
       "one": "משחק אחד"

@@ -5,12 +5,13 @@ import { Pressable, View } from 'react-native';
 
 import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
-import { ConsoleName, GameIcon, Text, type GameIconName } from '@/components';
+import { cn, GameIcon, Text } from '@/components';
 import { PerfectSign } from '@/features/matches/PerfectSign';
+import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { CardPictures } from '../CardPictures';
-import { useListingLabels } from './listingLabels';
+import { facts, useListingLabels } from './listingLabels';
 import { Terms } from './Terms';
 import { FULL_CARD_HEIGHT, TILE_INFO_HEIGHT, type Density } from './density';
 
@@ -42,41 +43,13 @@ export type ListingTileData = {
   copies?: number;
   /** Found for the viewer and not opened yet: it has a dot (Home). */
   isNew?: boolean;
+  /** Listed within the last day: the picture says so. */
+  justListed?: boolean;
 };
 
-function Fact({ icon, text }: { icon: GameIconName; text: string }) {
-  return (
-    <View className="shrink flex-row items-center gap-1.5">
-      <GameIcon name={icon} size={15} color={colors['text-secondary']} />
-      <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
-        {text}
-      </Text>
-    </View>
-  );
-}
-
-/** The city and the distance. A long city gives way: the distance always shows whole. */
-function Place({ area, distance }: { area?: string | undefined; distance?: string | undefined }) {
-  if (!area && !distance) return null;
-  return (
-    <View className="flex-row items-center gap-1.5">
-      <GameIcon name="distance" size={15} color={colors['text-secondary']} />
-      {area ? (
-        <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
-          {area}
-        </Text>
-      ) : null}
-      {distance ? (
-        <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink-0">
-          {distance}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 /**
- * One listing in the adaptive grid (PRD §3.3). Content adapts to density; every density has the same screen-reader
+ * One listing in the adaptive grid (PRD §3.3): the picture, the name, what it goes for, which console and how far. Its
+ * condition is on its own page (owner, 2027-01-01). Content adapts to density; every density has the same screen-reader
  * label (title, platform, condition, offer, distance).
  */
 export function ListingTile({
@@ -112,27 +85,18 @@ export function ListingTile({
     </View>
   );
 
-  const platform = <ConsoleName label={PLATFORMS[item.platform].label} className="shrink" />;
-  // Narrow slots: the price always shows whole, and the longest name loses its first word ("Series X").
-  const shortPlatform = (
-    <ConsoleName
-      label={PLATFORMS[item.platform].label.replace(/^Xbox (?=Series)/, '')}
-      className="shrink"
-    />
+  /** Which console and how far. The longest name loses its first word ("Series X") so the distance shows whole. */
+  const where = (
+    <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
+      {facts([
+        PLATFORMS[item.platform].label.replace(/^Xbox (?=Series)/, ''),
+        // The list has room for the city too.
+        density === 1 || !distance ? item.areaName && isolate(item.areaName) : undefined,
+        distance,
+      ])}
+    </Text>
   );
   const price = <Terms item={item} textClassName="text-[22px]" />;
-  const facts = (
-    <>
-      {wantsYours ? (
-        <Text variant="caption" tone="accent" className="font-medium" numberOfLines={2}>
-          {wantsYours}
-        </Text>
-      ) : (
-        <Fact icon={item.condition} text={t(`listings.condition.${item.condition}`)} />
-      )}
-      <Place area={item.areaName} distance={distance} />
-    </>
-  );
   /** The owner's own photos: a camera on the picture. Screen readers get the words. */
   const photosSign = item.hasPhotos ? (
     <View className="h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
@@ -141,9 +105,16 @@ export function ListingTile({
   ) : null;
   /** Small tiles have room for the match only. */
   const signs = (
-    <View className="absolute start-1.5 top-1.5 gap-1" pointerEvents="none">
+    <View className="absolute start-1.5 top-1.5 items-start gap-1" pointerEvents="none">
       {perfect ? <PerfectSign id={item.id} /> : null}
       {density === 3 ? null : photosSign}
+      {item.justListed && !perfect && density !== 3 ? (
+        <View className="rounded-[9px] bg-primary px-2 py-0.5" testID={`just-listed-${item.id}`}>
+          <Text variant="caption" className="font-bold text-on-primary">
+            {t('listings.tile.justListed')}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
   /** On the picture where there's no room beside the console's name. */
@@ -166,26 +137,19 @@ export function ListingTile({
           {signs}
         </View>
         <View className="flex-1 justify-between px-3 py-2">
-          <View className="gap-0.5">
-            {/* Clear of the sign in the corner. */}
-            <View className={accessory ? 'pe-9' : ''}>
-              <Text className="font-medium" numberOfLines={2}>
-                {item.gameTitle}
+          {/* Clear of the sign in the corner. */}
+          <View className={cn('gap-0.5', accessory ? 'pe-9' : '')}>
+            <Text className="font-medium" numberOfLines={2}>
+              {item.gameTitle}
+            </Text>
+            {where}
+            {(worksOn ?? wantsYours) ? (
+              <Text variant="caption" tone="accent" numberOfLines={1}>
+                {[worksOn, wantsYours].filter(Boolean).join(' · ')}
               </Text>
-            </View>
-            {facts}
+            ) : null}
           </View>
-          <View className="flex-row items-center justify-between gap-2">
-            {price}
-            <View className="shrink items-end">
-              {worksOn ? (
-                <Text variant="caption" tone="accent" numberOfLines={1}>
-                  {worksOn}
-                </Text>
-              ) : null}
-              {platform}
-            </View>
-          </View>
+          {price}
         </View>
       </View>
     );
@@ -199,11 +163,8 @@ export function ListingTile({
           <Text variant="caption" className="font-medium" numberOfLines={1}>
             {item.gameTitle}
           </Text>
-          <View className="flex-row items-center justify-between gap-1.5">
-            {price}
-            {shortPlatform}
-          </View>
-          {facts}
+          {price}
+          {where}
         </View>
       </View>
     );
@@ -215,9 +176,9 @@ export function ListingTile({
         {worksSign}
         <View className="px-1.5 py-0.5">
           {price}
-          {item.areaName ? (
+          {(distance ?? item.areaName) ? (
             <Text variant="caption" tone="secondary" numberOfLines={1}>
-              {item.areaName}
+              {distance ?? item.areaName}
             </Text>
           ) : null}
         </View>

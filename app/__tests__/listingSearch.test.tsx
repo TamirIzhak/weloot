@@ -281,21 +281,21 @@ async function drag(bar: Parameters<typeof fireEvent>[0], from: number, to: numb
 }
 
 describe('Search tab', () => {
-  it('shows recent searches and real popular games when nothing is typed', async () => {
+  it('opens on what is listed, under the last searches', async () => {
     useRecentSearches.setState({ queries: ['Mario Kart'] });
-    mockSearch.mockImplementation(async () => facets({ 'Elden Ring': 3, 'FIFA 25': 5 }));
     await render(<ListingSearchScreen />);
-    await act(async () => undefined);
-    expect(screen.getByTestId('search-idle')).toBeTruthy();
-    expect(screen.getByText('Mario Kart')).toBeTruthy();
-    expect(screen.getByText('FIFA 25')).toBeTruthy();
-    expect(screen.getByText('Elden Ring')).toBeTruthy();
-    expect(screen.getByText('Popular on WeLoot')).toBeTruthy();
-
-    await fireEvent.press(screen.getByTestId('popular-Elden Ring'));
     await settle();
-    expect(listingRequests().at(-1)).toMatchObject({ indexName: 'listings', query: 'Elden Ring' });
-    expect(useRecentSearches.getState().queries[0]).toBe('Elden Ring');
+    expect(screen.getByTestId('listing-tile-l1')).toBeTruthy();
+    expect(listingRequests()).toEqual([
+      { indexName: 'listings', query: '', page: 0, hitsPerPage: LISTINGS_PER_PAGE },
+    ]);
+    // Nobody searched for anything.
+    expect(mockLogEvent).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId('recent-Mario Kart'));
+    await settle();
+    expect(listingRequests().at(-1)).toMatchObject({ indexName: 'listings', query: 'Mario Kart' });
+    expect(screen.queryByTestId('search-recent')).toBeNull();
   });
 
   it('searches as you type, in the grid, and logs the search without its text', async () => {
@@ -448,7 +448,6 @@ describe('Search tab', () => {
       ]),
     );
     await render(<ListingSearchScreen />);
-    await fireEvent.press(screen.getByTestId('search-browse-all'));
     await settle();
     await fireEvent.press(screen.getByTestId('search-sort'));
     await fireEvent.press(screen.getByTestId('filter-sort-price'));
@@ -503,7 +502,6 @@ describe('Search tab', () => {
       ]),
     );
     await render(<ListingSearchScreen />);
-    await fireEvent.press(screen.getByTestId('search-browse-all'));
     await settle();
     await fireEvent.press(screen.getByTestId('search-map-toggle'));
     await settle();
@@ -604,7 +602,6 @@ describe('Search tab', () => {
     const many = Array.from({ length: 30 }, (_, i) => ({ ...RECORD, objectID: `o${i}` }));
     mockSearch.mockResolvedValue(page(many));
     await render(<ListingSearchScreen />);
-    await fireEvent.press(screen.getByTestId('search-browse-all'));
     await settle();
     const before = tileIds();
     await act(async () => mockPull.current!.deal());

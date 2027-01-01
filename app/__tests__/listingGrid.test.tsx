@@ -50,10 +50,10 @@ describe('density', () => {
   it('computes fixed tile and row sizes per density', () => {
     const two = gridLayout(358, 2, 12);
     expect(two.tileWidth).toBe(173);
-    expect(two.rowHeight).toBeCloseTo((173 * 4) / 3 + 98 + 12);
+    expect(two.rowHeight).toBeCloseTo((173 * 4) / 3 + 80 + 12);
     const three = gridLayout(358, 3, 12);
     expect(three.tileHeight).toBeCloseTo((three.tileWidth * 4) / 3);
-    expect(gridLayout(358, 1, 12).tileHeight).toBe(148);
+    expect(gridLayout(358, 1, 12).tileHeight).toBe(132);
   });
 });
 
@@ -68,9 +68,23 @@ describe('ListingTile', () => {
     },
   );
 
-  it.each([1, 2, 3] as const)('shows the city at density %i', async (density) => {
+  it.each([
+    [1, /PS5 · .?Haifa.? · ~3 km/],
+    [2, /^PS5 · ~3 km/],
+    [3, /^~3 km/],
+  ] as const)('says where it is at density %i, and never its condition', async (density, where) => {
     await render(<ListingTile item={ITEM} density={density} width={170} />);
-    expect(screen.getByText('Haifa')).toBeTruthy();
+    expect(screen.getByText(where)).toBeTruthy();
+    expect(screen.queryByText('Like new')).toBeNull();
+  });
+
+  it('says it is new within a day of being listed', async () => {
+    const { rerender } = await render(
+      <ListingTile item={{ ...ITEM, justListed: true }} density={2} width={170} />,
+    );
+    expect(screen.getByText('New')).toBeTruthy();
+    await rerender(<ListingTile item={ITEM} density={2} width={170} />);
+    expect(screen.queryByText('New')).toBeNull();
   });
 
   it('shows the title as text at 1 and 2 per row, and only the cover at 3', async () => {

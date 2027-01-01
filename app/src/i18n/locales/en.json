@@ -629,7 +629,8 @@
       "distance": "~{{km}} km",
       "wantsYours": "Wants your {{title}}",
       "worksOn": "Works on {{console}}",
-      "copies": "{{n}} copies"
+      "copies": "{{n}} copies",
+      "justListed": "New"
     },
     "detail": {
       "title": "Game",
@@ -710,15 +711,8 @@
     },
     "recent": {
       "title": "Recent searches",
-      "clear": "Clear",
-      "remove": "Remove “{{query}}”"
+      "clear": "Clear"
     },
-    "popular": {
-      "title": "Popular on WeLoot",
-      "nearYou": "Popular near you"
-    },
-    "browseAll": "See all listings",
-    "browseNearYou": "See all listings near you",
     "results": {
       "count": "{{count}} games",
       "one": "1 game"

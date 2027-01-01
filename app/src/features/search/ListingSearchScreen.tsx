@@ -63,7 +63,6 @@ import {
 import { SuggestedGames } from './SuggestedGames';
 import { useEmptySuggestions } from './useEmptySuggestions';
 import { useOtherListings } from './useOtherListings';
-import { usePopularGames } from './usePopularGames';
 import {
   distanceBand,
   FILTER_COUNT_DELAY_MS,
@@ -81,8 +80,8 @@ import { useViewer } from './useViewer';
 
 /**
  * Search tab (PRD W4, #18): listings by game title over the `listings` index, with filters (console, trade/sale,
- * condition, price, distance from the browsing location) and results in the adaptive grid. An empty query with no
- * filters shows recent searches and popular games. The searcher's own and blocked users' listings never show.
+ * condition, price, distance from the browsing location) and results in the adaptive grid. With nothing typed it
+ * opens on what's listed near the user (owner, 2027-01-01), under their last searches. The searcher's own and blocked users' listings never show.
  */
 export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const { t } = useTranslation();
@@ -100,7 +99,6 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState<SearchFilterState>(EMPTY_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [browseAll, setBrowseAll] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   /** Where the map was, for the search it showed. */
   const [mapMemory, setMapMemory] = useState<{ search: string; memory: MapMemory } | null>(null);
@@ -124,27 +122,27 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const wantedIds = wants.status === 'ready' ? wants.items.map((want) => want.igdbGameId) : [];
   const swapPartners = useSwapPartners(viewer.uid, filtersOpen);
   const filterCount = activeFilters(filters).length;
-  const searching = query.trim() !== '' || filterCount > 0 || browseAll;
+  /** Looking around: nothing typed, nothing chosen. */
+  const idle = query.trim() === '' && filterCount === 0;
   const sort: ListingSort = filters.sort ?? 'near';
   const listingFilters = toListingFilters(filters, viewer.excludedUserIds, wantedIds, swapPartners);
   // One search for the count on the filter screen and for the results behind it.
-  const params =
-    searching && !viewer.pending
-      ? {
-          query,
-          filters: listingFilters,
-          area,
-          sort,
-          // The map shows everything found at once, from one search.
-          ...(mapOpen ? { perPage: SORTED_RESULTS } : {}),
-        }
-      : null;
+  const params = !viewer.pending
+    ? {
+        query,
+        filters: listingFilters,
+        area,
+        sort,
+        // The map shows everything found at once, from one search.
+        ...(mapOpen ? { perPage: SORTED_RESULTS } : {}),
+      }
+    : null;
   const state = useListingSearch(
     params,
     filtersOpen ? FILTER_COUNT_DELAY_MS : LISTING_SEARCH_DELAY_MS,
   );
   const searchKey = JSON.stringify({ query, listingFilters, area });
-  const seen = !filtersOpen && state.status === 'ready' ? JSON.stringify(params) : '';
+  const seen = !idle && !filtersOpen && state.status === 'ready' ? JSON.stringify(params) : '';
   const total = state.status === 'ready' ? state.total : 0;
   const logged = useRef('');
   useEffect(() => {
@@ -224,14 +222,15 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
         total={state.status === 'ready' ? state.total : null}
         onDone={() => setFiltersOpen(false)}
       />
-      {searching && filterCount > 0 ? (
+      {filterCount > 0 ? (
         <View className="pb-2">
           <ActiveFilters state={filters} onChange={setFilters} />
         </View>
       ) : null}
-      {searching && viewer.pending ? (
+      {idle && !mapOpen ? <Recent onSearch={search} /> : null}
+      {viewer.pending ? (
         <SkeletonGrid />
-      ) : searching ? (
+      ) : (
         <Results
           state={state}
           query={query}
@@ -248,8 +247,6 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
           onRadius={(km) => setFilters({ ...filters, radiusKm: km })}
           onSearch={search}
         />
-      ) : (
-        <Idle area={area} onSearch={search} onBrowseAll={() => setBrowseAll(true)} />
       )}
     </SafeAreaView>
   );
@@ -505,88 +502,35 @@ function SkeletonGrid() {
   );
 }
 
-/** Empty query, no filters: recent searches, popular games (or games to try, with nothing listed yet) and a way to browse everything. */
-function Idle({
-  area,
-  onSearch,
-  onBrowseAll,
-}: {
-  area: SearchArea | null;
-  onSearch: (query: string) => void;
-  onBrowseAll: () => void;
-}) {
+/** Nothing typed yet: the last searches in one line, above the games. Nothing without any. */
+function Recent({ onSearch }: { onSearch: (query: string) => void }) {
   const { t } = useTranslation();
   const recent = useRecentSearches((s) => s.queries);
-  const removeRecent = useRecentSearches((s) => s.remove);
-  const clearRecent = useRecentSearches((s) => s.clear);
-  const popular = usePopularGames(area);
-  const bottomInset = useTabBarInset();
-
+  const clear = useRecentSearches((s) => s.clear);
+  if (recent.length === 0) return null;
   return (
     <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
-      contentContainerClassName="gap-6 px-4"
-      contentContainerStyle={{ paddingBottom: bottomInset }}
-      testID="search-idle"
+      accessibilityLabel={t('search.recent.title')}
+      className="grow-0"
+      contentContainerClassName="items-center gap-2 px-4 pb-2"
+      testID="search-recent"
     >
-      {recent.length > 0 ? (
-        <View className="gap-2" testID="search-recent">
-          <View className="flex-row items-center justify-between">
-            <Text variant="label" tone="secondary">
-              {t('search.recent.title')}
-            </Text>
-            <Button variant="ghost" label={t('search.recent.clear')} onPress={clearRecent} />
-          </View>
-          {recent.map((q) => (
-            <View key={q} className="flex-row items-center gap-2">
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => onSearch(q)}
-                className="flex-1 flex-row items-center gap-2 py-2"
-                testID={`recent-${q}`}
-              >
-                <Ionicons name="time-outline" size={18} color={colors['text-muted']} />
-                <Text numberOfLines={1} className="flex-1">
-                  {q}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('search.recent.remove', { query: q })}
-                onPress={() => removeRecent(q)}
-                hitSlop={8}
-              >
-                <Ionicons name="close" size={18} color={colors['text-muted']} />
-              </Pressable>
-            </View>
-          ))}
-        </View>
-      ) : null}
-      {popular === null ? null : popular.length > 0 ? (
-        <View className="gap-2" testID="search-popular">
-          <Text variant="label" tone="secondary">
-            {t(area ? 'search.popular.nearYou' : 'search.popular.title')}
-          </Text>
-          <View className="flex-row flex-wrap gap-2">
-            {popular.map((game) => (
-              <Chip
-                key={game.title}
-                label={game.title}
-                onPress={() => onSearch(game.title)}
-                testID={`popular-${game.title}`}
-              />
-            ))}
-          </View>
-        </View>
-      ) : (
-        <SuggestedGames onSearch={onSearch} />
-      )}
-      <Button
-        variant="secondary"
-        label={t(area ? 'search.browseNearYou' : 'search.browseAll')}
-        onPress={onBrowseAll}
-        testID="search-browse-all"
-      />
+      <Ionicons name="time-outline" size={20} color={colors['text-muted']} />
+      {recent.map((q) => (
+        <Chip key={q} label={q} onPress={() => onSearch(q)} testID={`recent-${q}`} />
+      ))}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('search.recent.clear')}
+        onPress={clear}
+        className="h-11 w-11 items-center justify-center"
+        testID="recent-clear"
+      >
+        <Ionicons name="close" size={20} color={colors['text-muted']} />
+      </Pressable>
     </ScrollView>
   );
 }
