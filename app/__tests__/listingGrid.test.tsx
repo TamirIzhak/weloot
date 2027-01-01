@@ -69,7 +69,7 @@ describe('ListingTile', () => {
   );
 
   it.each([
-    [1, /PS5 · .?Haifa.? · ~3 km/],
+    [1, /PS5 · ~3 km · .?Haifa/],
     [2, /^PS5 · ~3 km/],
     [3, /^~3 km/],
   ] as const)('says where it is at density %i, and never its condition', async (density, where) => {
@@ -78,13 +78,11 @@ describe('ListingTile', () => {
     expect(screen.queryByText('Like new')).toBeNull();
   });
 
-  it('says it is new within a day of being listed', async () => {
-    const { rerender } = await render(
-      <ListingTile item={{ ...ITEM, justListed: true }} density={2} width={170} />,
-    );
-    expect(screen.getByText('New')).toBeTruthy();
-    await rerender(<ListingTile item={ITEM} density={2} width={170} />);
-    expect(screen.queryByText('New')).toBeNull();
+  it.each([1, 2, 3] as const)('has no labels on the picture at density %i', async (density) => {
+    const all = { ...ITEM, copies: 3, hasPhotos: true, photoPath: 'a' };
+    await render(<ListingTile item={all} density={density} width={170} />);
+    expect(screen.queryByText('×3')).toBeNull();
+    expect(screen.queryByTestId(/^(copies|works|photos)-/)).toBeNull();
   });
 
   it('shows the title as text at 1 and 2 per row, and only the cover at 3', async () => {

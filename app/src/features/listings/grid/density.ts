@@ -70,5 +70,7 @@ export function gridLayout(contentWidth: number, density: Density, gap: number) 
 
 /** Full card (1 per row): cover thumbnail beside the details. */
 export const FULL_CARD_HEIGHT = 132;
+/** From a card's edges to the Wanted sign on it: 1.5 in classes. */
+export const SIGN_INSET = 6;
 /** Under the cover at 2 per row: the title, the price, and the console and distance. */
 export const TILE_INFO_HEIGHT = 80;

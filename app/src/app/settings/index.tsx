@@ -224,7 +224,7 @@ function PreferencesSection({ uid, settings }: { uid?: string; settings: UserSet
 }
 
 const NOTIFICATION_ICONS = {
-  offers: 'swap-horizontal-outline',
+  offers: 'swap',
   messages: 'chatbubble-outline',
   deals: 'checkmark-done-outline',
   alerts: 'notifications-outline',

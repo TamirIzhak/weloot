@@ -211,7 +211,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end Quick Match and games to search for.
 - [ ] Search nonsense → one message, at most three "Did you mean" titles, then the other games.
 - [ ] Map: covers, no numbers; the chest's lid opens and shuts until the map is there. One game → its page; Back → the same place on the map. Several → listed below. Android's Back closes the map, not the app.
-- [ ] Game page → Show on map: its cover and others around; each opens its page.
+- [ ] Game page → Show on map: its cover alone, in its area. Tapping it goes back to its page.
 - [ ] Home: two copies of a game on one console are one card with "×2"; it opens both.
 - [ ] After a swap both people see "Rate the swap" at the top of the inbox; it goes once rated.
 - [ ] + with games in the library: they come first, and a tap opens the form.
@@ -406,3 +406,8 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 
 - [ ] Search shows what's listed near you at once, nearest first, with your last searches in one line above. Typing replaces them; clearing the text brings them back.
 - [ ] A card has the picture, the name, the price, and the console with the distance. No condition: that's on the game's page. One listed within the last day says "New".
+
+## Clean pictures on cards (2027-01-01)
+
+- [ ] The development page `/dev/cards` has every kind of card in every size, in both languages. Pictures have no labels: only the Wanted sign at the bottom end and the photos' circles at the bottom start. A perfect match has the gold swap sign beside its price. In a row, the Wanted sign is in the row's top corner and the price under it.
+- [ ] Settings, Notifications: offers have the two cards sign, not two arrows.

@@ -18,7 +18,7 @@ Pages: [Firebase](https://firebase.google.com/pricing) · [text messages](https:
 
 The dev shutoff (about $5 a month) is described in [CLOUD.md](CLOUD.md). It covers the Google rows of the dev project only.
 
-Search goes on below its results with all other listings (#204). That's the same request whatever was searched for, so it adds about one search per visit and none per search; a search that finds nothing uses one less than before. Opening a game's map and the first "Which game?" screen use one each.
+Search goes on below its results with all other listings (#204). That's the same request whatever was searched for, so it adds about one search per visit and none per search; a search that finds nothing uses one less than before. The first "Which game?" screen uses one; a game's own map none.
 
 Opening Wanted asks Algolia once for all its games together (#226), however many there are.
 

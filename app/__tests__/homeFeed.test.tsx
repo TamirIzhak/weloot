@@ -367,8 +367,8 @@ describe('Home feed', () => {
     await settle();
     // Another console is another game to swap.
     expect(tiles('home-new')).toEqual(['a', 'c', 'd']);
-    expect(within(screen.getByTestId('copies-a')).getByText('×3')).toBeTruthy();
-    expect(screen.queryByTestId('copies-c')).toBeNull();
+    expect(within(screen.getByTestId('listing-tile-a')).getByText(/3 copies/)).toBeTruthy();
+    expect(within(screen.getByTestId('listing-tile-c')).queryByText(/copies/)).toBeNull();
     await fireEvent.press(screen.getByTestId('listing-tile-a'));
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/copies/[id]',

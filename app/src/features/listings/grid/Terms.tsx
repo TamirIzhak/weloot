@@ -14,19 +14,18 @@ import type { ListingTileData } from './ListingTile';
 export function Terms({
   item,
   textClassName = 'text-[21px]',
-  perfectSign = false,
 }: {
   item: ListingTileData;
   textClassName?: string;
-  /** A perfect match has its own sign here. Off where the picture shows it. */
-  perfectSign?: boolean;
 }) {
   const { t } = useTranslation();
   const { amount, perfect } = useListingLabels(item);
   return (
     <View className="shrink-0 flex-row items-center gap-1" testID={`terms-${item.id}`}>
-      {perfect && perfectSign ? (
-        <SwapIcon size={22} />
+      {perfect ? (
+        <View testID={`perfect-${item.id}`}>
+          <SwapIcon size={22} />
+        </View>
       ) : item.isForTrade ? (
         <GameIcon name="trade" size={20} />
       ) : (
