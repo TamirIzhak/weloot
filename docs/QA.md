@@ -186,7 +186,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Matches, the trade window (#315)
 
-- [ ] Matches: two stacks side by side, a game of mine in front on one and what it gets on the other, whose it is and how far. The next three are seen behind, with gaps. A swipe down brings them forward, up goes back, a strong one further, and it always locks on a game; a finger stops it on the way. Another game of mine brings another stack. From five games it goes round. A perfect match comes first, with a gold ring around the swap sign. A short tick for each game passed, unless vibration is off.
+- [ ] Matches: two columns side by side, a game of mine in the middle of one and what it gets in the middle of the other, whose it is and how far. Above and below each, the games before and after it, half its size. A swipe up brings the one below, down the one above, a strong one further, and it always locks on a game; a finger stops it on the way. Another game of mine brings another column. From three games it goes round. A perfect match comes first, with a gold ring around the swap sign. A short tick for each game passed, unless vibration is off.
 - [ ] A press on the chosen game opens its page; back returns to the same swap.
 - [ ] The grid sign by each side: all its games; from 13, a search and consoles. A press chooses one. Back closes it.
 - [ ] Offer: the covers cross over, and after 7 seconds it's sent, with a way to its chat. Undo brings the swap back and sends nothing.
@@ -259,7 +259,6 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] Home's rows: the badge stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
 - [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
 - [ ] Phone's "Remove animations" on: neither the chest nor the names move.
-- [ ] "Wanted near you" appears only with a location and real counts.
 - [ ] Hebrew: rows scroll from the right, the chest is on the left.
 
 ## Smart empty search (#48)
@@ -450,7 +449,6 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 ## Home is never empty (2027-01-01)
 
 - [ ] Choose each console on Home: the row of covers is always there, also when its games are old, cost under ₪100 or are far. One nobody lists for says so and shows the others' games.
-- [ ] "Wanted near you" shows only the chosen console's games.
 - [ ] Without internet, Home says it couldn't load and offers to try again.
 
 ## The first look at each screen (2027-01-01)
