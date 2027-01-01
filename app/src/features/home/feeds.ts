@@ -3,7 +3,6 @@ import { useState } from 'react';
 import {
   dealt,
   distanceKm,
-  GENRE_KEYS,
   type Deal,
   type ListingFilters,
   type ListingRecord,
@@ -29,26 +28,7 @@ export type MatchFeed = 'perfect' | 'wanted';
  */
 export const CATEGORIES = {
   near: {},
-  ps5: { platforms: ['ps5'] },
-  rpg: { genres: ['rpg'] },
-  switch2: { platforms: ['switch2'] },
-  switch: { platforms: ['switch'] },
   bargains: { maxPriceAgorot: 100_00 },
-  adventure: { genres: ['adventure'] },
-  xboxSeries: { platforms: ['xbox_series'] },
-  shooter: { genres: ['shooter'] },
-  sport: { genres: ['sport'] },
-  racing: { genres: ['racing'] },
-  platformer: { genres: ['platformer'] },
-  fighting: { genres: ['fighting'] },
-  strategy: { genres: ['strategy'] },
-  simulator: { genres: ['simulator'] },
-  puzzle: { genres: ['puzzle'] },
-  party: { genres: ['party'] },
-  indie: { genres: ['indie'] },
-  sealed: { conditions: ['new_sealed'] },
-  ps4: { platforms: ['ps4'] },
-  xboxOne: { platforms: ['xbox_one'] },
 } as const satisfies Record<string, ListingFilters>;
 export type Category = keyof typeof CATEGORIES;
 export const CATEGORY_KINDS = Object.keys(CATEGORIES) as Category[];
@@ -60,26 +40,7 @@ export const FEED_TITLE_KEYS: Record<FeedKind, string> = {
   perfect: 'home.perfect.title',
   wanted: 'home.wanted.title',
   near: 'home.near.title',
-  ps5: 'home.categories.ps5',
-  rpg: 'genres.rpg',
-  adventure: 'genres.adventure',
-  shooter: 'genres.shooter',
-  sport: 'genres.sport',
-  racing: 'genres.racing',
-  platformer: 'genres.platformer',
-  fighting: 'genres.fighting',
-  strategy: 'genres.strategy',
-  simulator: 'genres.simulator',
-  puzzle: 'genres.puzzle',
-  party: 'genres.party',
-  indie: 'genres.indie',
-  switch2: 'home.categories.switch2',
-  switch: 'home.categories.switch',
   bargains: 'home.categories.bargains',
-  xboxSeries: 'home.categories.xboxSeries',
-  sealed: 'home.categories.sealed',
-  ps4: 'home.categories.ps4',
-  xboxOne: 'home.categories.xboxOne',
 };
 
 /** What's listed within this many days leads Home's first row. */
@@ -213,7 +174,7 @@ const BARGAIN_AGOROT = CATEGORIES.bargains.maxPriceAgorot;
 
 /**
  * What Home shows from the listings around: games near the user (new ones first, then the nearest, however old or
- * far), bargains that aren't among them, and which genres there are. The first row is never empty while anyone lists
+ * far), and bargains that aren't among them. The first row is never empty while anyone lists
  * anything: a console nobody lists for shows the others' games (`others`; owner, 2027-01-01). From **two**
  * searches however many rows and consoles there are, split on the phone: a search per row or per tap on a console
  * would use up Algolia's monthly allowance many times as fast (docs/COSTS.md). Only a console with few
@@ -323,9 +284,6 @@ export function useHomeListings(
       near: nearby,
       others,
       bargains: others ? [] : take(around.filter(isBargain), BARGAINS_SHOWN),
-      genres: others
-        ? []
-        : GENRE_KEYS.filter((genre) => around.some((hit) => hit.genres.includes(genre))),
     },
     ...source,
   };

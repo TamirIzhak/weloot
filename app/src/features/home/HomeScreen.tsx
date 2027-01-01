@@ -38,7 +38,7 @@ import { useHeld, useStill } from './still';
 export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
 
 /**
- * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: games for them, then those around, bargains and genres around. Guests start with what WeLoot is. Each game shows
+ * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: games for them, then those around and bargains. Guests start with what WeLoot is. Each game shows
  * once (more copies of it are counted on its card, #204), at most five parts, and the console chosen on top applies to all of them.
  */
 export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
@@ -173,22 +173,6 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
         testID="home-bargains"
       />
       {uid ? <WantedNearYou platform={platform} /> : null}
-      {around && around.genres.length > 0 ? (
-        <View className="gap-2.5 px-4" testID="home-genres">
-          <Text variant="heading">{t('home.genres')}</Text>
-          <View className="flex-row flex-wrap gap-2">
-            {around.genres.map((genre) => (
-              <Chip
-                key={genre}
-                label={t(`genres.${genre}`)}
-                icon={genre}
-                onPress={seeAll(genre)}
-                testID={`home-genre-${genre}`}
-              />
-            ))}
-          </View>
-        </View>
-      ) : null}
     </View>
   );
 }

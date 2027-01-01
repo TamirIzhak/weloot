@@ -98,9 +98,14 @@ jest.mock('react-native-maps', () => {
 });
 jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuthState }));
 jest.mock('@/features/profile/settingsApi', () => ({ useUserSettings: () => mockSettings }));
+let mockFocused = true;
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
-  return { useRouter: () => ({ push: mockPush }), useFocusEffect: useEffect };
+  return {
+    useRouter: () => ({ push: mockPush }),
+    useFocusEffect: useEffect,
+    useIsFocused: () => mockFocused,
+  };
 });
 jest.mock('@/features/auth/authGate', () => ({
   useRequireAuth: () => (_reason: string, action: () => void) => action(),
@@ -122,12 +127,12 @@ const SAFE_AREA = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
-const render = (ui: ReactElement) =>
-  rtlRender(
-    <SafeAreaProvider initialMetrics={SAFE_AREA}>
-      <TabBarVisibilityProvider>{ui}</TabBarVisibilityProvider>
-    </SafeAreaProvider>,
-  );
+const wrapped = (ui: ReactElement) => (
+  <SafeAreaProvider initialMetrics={SAFE_AREA}>
+    <TabBarVisibilityProvider>{ui}</TabBarVisibilityProvider>
+  </SafeAreaProvider>
+);
+const render = (ui: ReactElement) => rtlRender(wrapped(ui));
 
 const RECORD = {
   objectID: 'l1',
@@ -298,6 +303,20 @@ describe('Search tab', () => {
     expect(screen.queryByTestId('search-recent')).toBeNull();
   });
 
+  it('is ready before it is opened, and searches only then', async () => {
+    mockFocused = false;
+    const view = await render(<ListingSearchScreen />);
+    await settle();
+    expect(screen.getByTestId('search-input')).toBeTruthy();
+    expect(screen.getByTestId('search-loading')).toBeTruthy();
+    expect(mockSearch).not.toHaveBeenCalled();
+    mockFocused = true;
+    await view.rerender(wrapped(<ListingSearchScreen />));
+    await settle();
+    expect(mockSearch).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('search-results')).toBeTruthy();
+  });
+
   it('searches as you type, in the grid, and logs the search without its text', async () => {
     await render(<ListingSearchScreen />);
     await type('elden');
@@ -336,13 +355,7 @@ describe('Search tab', () => {
       status: 'ready',
       settings: { blockedUserIds: ['troll'], searchRadiusKm: 10 },
     };
-    await rerender(
-      <SafeAreaProvider initialMetrics={SAFE_AREA}>
-        <TabBarVisibilityProvider>
-          <ListingSearchScreen />
-        </TabBarVisibilityProvider>
-      </SafeAreaProvider>,
-    );
+    await rerender(wrapped(<ListingSearchScreen />));
     await settle();
     expect(listingRequests()).toHaveLength(1);
     expect(listingRequests().at(-1)).toMatchObject({

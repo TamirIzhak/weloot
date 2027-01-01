@@ -3,11 +3,10 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { UserProfile } from '@weloot/shared';
 
-import { Button, Card, Dot, Text, LoadingPerson } from '@/components';
+import { Button, Card, Dot, Text, LoadingPerson, Screen } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { useNews } from '@/features/news/news';
@@ -75,9 +74,9 @@ export default function ProfileTab() {
 
   if (auth.profile.status === 'loading') {
     return (
-      <SafeAreaView className="flex-1 bg-bg">
+      <Screen>
         <LoadingPerson testID="profile-loading" />
-      </SafeAreaView>
+      </Screen>
     );
   }
 
@@ -91,7 +90,7 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
   const bottomInset = useTabBarInset();
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={['top']} testID="profile-screen">
+    <Screen topOnly testID="profile-screen">
       <Animated.ScrollView
         onScroll={onScroll}
         scrollEventThrottle={16}
@@ -139,7 +138,7 @@ function ProfileScreen({ profile, uid }: { profile: UserProfile; uid: string }) 
           />
         </SettingsSection>
       </Animated.ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

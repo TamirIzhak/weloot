@@ -3,7 +3,6 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   Button,
@@ -14,6 +13,7 @@ import {
   KeyboardView,
   Text,
   LoadingForm,
+  Screen,
 } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { currentLanguage } from '@/i18n';
@@ -52,16 +52,16 @@ export function AddressFormScreen({ id }: { id?: string }) {
   // Wait for the list: it names a first address "Home" and enforces the maximum number of addresses.
   if (saved.status === 'loading') {
     return (
-      <SafeAreaView className="flex-1 bg-bg">
+      <Screen>
         <LoadingForm testID="address-loading" />
-      </SafeAreaView>
+      </Screen>
     );
   }
   if (saved.status === 'error') {
     return (
-      <SafeAreaView className="flex-1 justify-center bg-bg">
+      <Screen className="justify-center">
         <ErrorState title={t('location.errors.loadFailed')} />
-      </SafeAreaView>
+      </Screen>
     );
   }
   const items = saved.items;
@@ -177,7 +177,7 @@ function AddressForm({
     });
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" testID="address-form">
+    <Screen testID="address-form">
       <KeyboardView>
         <View className="flex-row justify-end px-4 pt-2">
           <Pressable
@@ -298,6 +298,6 @@ function AddressForm({
           ) : null}
         </ScrollView>
       </KeyboardView>
-    </SafeAreaView>
+    </Screen>
   );
 }

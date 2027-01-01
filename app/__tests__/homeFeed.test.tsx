@@ -246,10 +246,6 @@ describe('Home feed', () => {
     // New ones first, then the nearest, cheap or not; ten at most.
     expect(tiles('home-near')).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
     expect(screen.queryByTestId('home-bargains')).toBeNull();
-    // Only genres somebody lists.
-    expect(screen.getAllByTestId(/^home-genre-/)).toHaveLength(2);
-    await fireEvent.press(screen.getByTestId('home-genre-rpg'));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'rpg' } });
   });
 
   it('lists up to three bargains that aren’t in the first row', async () => {

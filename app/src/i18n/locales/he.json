@@ -73,14 +73,7 @@
       "search": "חיפוש משחקים"
     },
     "categories": {
-      "ps5": "משחקי PS5",
-      "switch2": "משחקי Nintendo Switch 2",
-      "switch": "משחקי Nintendo Switch",
-      "bargains": "מציאות עד ₪100",
-      "xboxSeries": "משחקי Xbox Series X",
-      "sealed": "חדשים באריזה",
-      "ps4": "משחקי PS4",
-      "xboxOne": "משחקי Xbox One"
+      "bargains": "מציאות עד ₪100"
     },
     "search": "איזה משחק מחפשים? למשל Zelda",
     "consoles": "קונסולה",
@@ -94,7 +87,6 @@
       "wantBody": "הוסיפו משחקים למבוקשים. כשמי שיש לו אחד מהם ירצה משחק שלכם, ההחלפה תופיע בהתאמות."
     },
     "forYou": "בשבילך",
-    "genres": "לפי ז׳אנר",
     "nothing": "אין כרגע משחקי {{platform}}.",
     "everything": "כל הקונסולות",
     "wantedStep": "חיפוש משחקים"

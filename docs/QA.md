@@ -246,7 +246,7 @@ Background only (Home shows matches with #22). Check in the Firestore console (`
 
 Needs Algolia, and two accounts with listings and want lists for the matches.
 
-- [ ] Guest: the gold "Finished a game? Swap it" card, then Games, Bargains up to ₪100 and By genre. No chest at the top, no matches.
+- [ ] Guest: the gold "Finished a game? Swap it" card, then Games, and Bargains up to ₪100. No chest at the top, no matches.
 - [ ] The search box stays at the top while scrolling; tapping it opens Search with the keyboard up.
 - [ ] Choose a console: every part shows only its games, also after closing and reopening the app. A console with nothing offers "Show all consoles".
 - [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
@@ -450,3 +450,8 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 - [ ] Choose each console on Home: the row of covers is always there, also when its games are old, cost under ₪100 or are far. One nobody lists for says so and shows the others' games.
 - [ ] "Wanted near you" shows only the chosen console's games.
 - [ ] Without internet, Home says it couldn't load and offers to try again.
+
+## The first look at each screen (2027-01-01)
+
+- [ ] Close the app fully, open it, and go to Search at once: the title is whole from the first moment and the placeholders are easy to see. Again after a few seconds on Home: it's all there at once.
+- [ ] The same for Matches, Inbox, the profile, choosing a location, an address and signing in: nothing starts under the status bar or jumps.

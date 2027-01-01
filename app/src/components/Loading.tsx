@@ -15,6 +15,9 @@ import { cn } from './cn';
 // What a screen looks like while it loads (owner, 2027-01-01): the shapes of what's coming, softly pulsing together, so
 // it never looks stuck and nothing jumps when it's there. Only ever while something really loads (PRD §1.2).
 
+/** Still easy to see on the dark background: fainter looks like an empty screen (owner, 2027-01-01). */
+export const FAINTEST = 0.6;
+
 /** One shape in a placeholder. */
 export const Block = ({ className }: { className?: string }) => (
   <View className={cn('rounded-[8px] bg-border', className)} />
@@ -32,10 +35,10 @@ export function Loading({
 }) {
   const { t } = useTranslation();
   const still = useReducedMotion();
-  const opacity = useSharedValue(0.35);
+  const opacity = useSharedValue(FAINTEST);
   useEffect(() => {
     if (still) return;
-    opacity.set(withRepeat(withTiming(0.8, { duration: 700 }), -1, true));
+    opacity.set(withRepeat(withTiming(1, { duration: 700 }), -1, true));
     return () => cancelAnimation(opacity);
   }, [opacity, still]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.get() }));

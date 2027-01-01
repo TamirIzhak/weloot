@@ -3,9 +3,8 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Text } from '@/components';
+import { Button, Card, Text, Screen } from '@/components';
 import { useAddDraft } from '@/features/listings/addDraft';
 import { registerForPush } from '@/features/notifications/push';
 import { colors } from '@/theme/tokens';
@@ -22,7 +21,7 @@ export default function AddDone() {
     useAddDraft.getState().reset();
   }, []);
   return (
-    <SafeAreaView className="flex-1 justify-center gap-6 bg-bg px-6" testID="add-done">
+    <Screen className="justify-center gap-6 px-6" testID="add-done">
       <Stack.Screen options={{ headerShown: false }} />
       <View className="items-center gap-3">
         <Ionicons name="checkmark-circle" size={64} color={colors.success} />
@@ -65,6 +64,6 @@ export default function AddDone() {
           testID="done-finish"
         />
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
