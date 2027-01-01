@@ -27,3 +27,14 @@ export { Text, type TextProps, type TextTone, type TextVariant } from './Text';
 export { ToastProvider, useSave, useToast, type ToastTone } from './Toast';
 export { useKeyboardSpace } from './useKeyboardSpace';
 export { CaseStrip } from './CaseStrip';
+export {
+  Block,
+  Loading,
+  LoadingCard,
+  LoadingChat,
+  LoadingForm,
+  LoadingGame,
+  LoadingPerson,
+  LoadingRows,
+  LoadingSwap,
+} from './Loading';

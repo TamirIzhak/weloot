@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PLATFORMS } from '@weloot/shared';
@@ -22,6 +22,7 @@ import {
   Text,
   type GameIconName,
   SwapIcon,
+  LoadingGame,
 } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
@@ -66,13 +67,7 @@ export function ListingDetailScreen({ listingId }: { listingId: string }) {
   const auth = useAuth();
 
   if (state.status === 'loading') {
-    return (
-      <ActivityIndicator
-        color={colors.primary}
-        style={{ marginTop: 48 }}
-        testID="listing-loading"
-      />
-    );
+    return <LoadingGame testID="listing-loading" />;
   }
   if (state.status === 'error') {
     return <ErrorState title={t('listings.detail.loadFailed')} className="m-4" />;

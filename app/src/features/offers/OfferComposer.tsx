@@ -1,17 +1,16 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { CASH_TOP_UP_MAX_AGOROT, shekelsToAgorot, type OfferInput } from '@weloot/shared';
 
-import { Button, Chip, ErrorState, Input, Text, useToast } from '@/components';
+import { Button, Chip, ErrorState, Input, Text, useToast, LoadingSwap } from '@/components';
 import { useAddDraft } from '@/features/listings/addDraft';
 import { useListing, type Listing } from '@/features/listings/useListing';
 import { useSwapMatch } from '@/features/matches/useSwapMatch';
 import { parseShekels } from '@/features/search/searchFilters';
 import { currentLanguage, formatPrice, isolate } from '@/i18n';
-import { colors } from '@/theme/tokens';
 
 import { registerForPush } from '@/features/notifications/push';
 
@@ -122,7 +121,7 @@ export function OfferComposer({
     theirs === null ||
     waitingForCounter
   ) {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
+    return <LoadingSwap />;
   }
   if (!listing || !them) {
     return <ErrorState title={t('offers.errors.listingUnavailable')} className="m-4" />;

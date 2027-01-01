@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, I18nManager, Pressable, View } from 'react-native';
+import { I18nManager, Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,12 +14,11 @@ import {
   type WantedNearYouInput,
 } from '@weloot/shared';
 
-import { Button, cn, EmptyState, ErrorState, Text, useToast } from '@/components';
+import { Button, cn, EmptyState, ErrorState, Text, useToast, LoadingCard } from '@/components';
 import { addOwned, removeOwned, useOfferOwned } from '@/features/library/libraryApi';
 import { dropInChest } from '@/features/wantlist/chestDrop';
 import { addWant, removeWant, useWantlist } from '@/features/wantlist/wantlistApi';
 import { isolate } from '@/i18n';
-import { colors } from '@/theme/tokens';
 
 import { hideGame, loadGames, track, unhideGame } from './quickMatchApi';
 import { Summary } from './Summary';
@@ -64,7 +63,7 @@ export function Round({
   }, [input, attempt]);
 
   if (cards === 'loading') {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
+    return <LoadingCard />;
   }
   if (cards === 'error') {
     return (

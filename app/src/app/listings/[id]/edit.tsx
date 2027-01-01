@@ -1,13 +1,12 @@
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
-import { KeyboardView } from '@/components';
+import { KeyboardView, LoadingForm } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { ListingForm } from '@/features/listings/ListingForm';
 import { useListing, type Listing } from '@/features/listings/useListing';
-import { colors } from '@/theme/tokens';
 
 /** The owner corrects a published listing (#278). */
 export default function EditListing() {
@@ -21,8 +20,8 @@ export default function EditListing() {
 
   if (auth.status === 'loading' || (!first && state.status === 'loading')) {
     return (
-      <View className="flex-1 justify-center bg-bg">
-        <ActivityIndicator color={colors.primary} />
+      <View className="flex-1 bg-bg">
+        <LoadingForm />
       </View>
     );
   }

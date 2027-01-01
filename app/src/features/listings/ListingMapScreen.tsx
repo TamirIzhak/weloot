@@ -1,11 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Circle, Marker } from 'react-native-maps';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorState, Text } from '@/components';
+import { ChestLoader } from '@/features/wantlist/ChestLoader';
 import { GamesMap, type PlacedGame } from '@/features/search/GamesMap';
 import { startRegion } from '@/features/search/mapPoints';
 import { currentLanguage } from '@/i18n';
@@ -23,7 +24,11 @@ export function ListingMapScreen({ listingId }: { listingId: string }) {
   const { t } = useTranslation();
   const state = useListing(listingId);
   if (state.status === 'loading') {
-    return <ActivityIndicator color={colors.primary} className="mt-10" />;
+    return (
+      <View className="mt-10">
+        <ChestLoader label={t('search.map.loading')} />
+      </View>
+    );
   }
   if (state.status !== 'ready') return <ErrorState title={t('listings.map.failed')} />;
   return <ListingMap listing={state.listing} />;

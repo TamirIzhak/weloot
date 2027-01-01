@@ -437,3 +437,10 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 
 - [ ] Home's covers have the console in a gold strip above the picture, in Hebrew and English; the longest (Series X|S) fits.
 - [ ] After a real swap of three weeks: the push comes, and a tap opens "How to list it" for that game; Back leads to the library.
+
+## Placeholders while loading (2027-01-01)
+
+`/dev/loading` shows them all.
+
+- [ ] On a slow connection, open each tab, a game, a chat, the stash and an offer: the shapes of what's coming pulse, and nothing jumps when it arrives. With reduced motion they stand still.
+- [ ] Search at 3 per row has the console's strip, as Home's covers do.

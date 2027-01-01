@@ -52,7 +52,8 @@ describe('density', () => {
     expect(two.tileWidth).toBe(173);
     expect(two.rowHeight).toBeCloseTo((173 * 4) / 3 + 80 + 12);
     const three = gridLayout(358, 3, 12);
-    expect(three.tileHeight).toBeCloseTo((three.tileWidth * 4) / 3);
+    // The console's strip.
+    expect(three.tileHeight).toBeCloseTo((three.tileWidth * 4) / 3 + 22);
     expect(gridLayout(358, 1, 12).tileHeight).toBe(132);
   });
 });

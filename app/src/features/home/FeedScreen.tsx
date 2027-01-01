@@ -6,6 +6,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { dealt, type PlatformKey } from '@weloot/shared';
 
 import { EmptyState, ErrorState } from '@/components';
+import { LoadingGrid } from '@/features/listings/grid/LoadingGrid';
 import { DensityToggle, ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { useDeal } from '@/features/refresh/useDeal';
@@ -97,7 +98,7 @@ export function CopiesScreen({
 function MatchList({ kind }: { kind: MatchFeed }) {
   const items = useMatchFeed(kind, MATCHES_SHOWN * 3);
   if (items === null) {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
+    return <LoadingGrid />;
   }
   return <Grid items={items} />;
 }
@@ -143,7 +144,7 @@ function SearchFeed({
       ),
   });
   if (pending || search.status === 'loading') {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
+    return <LoadingGrid />;
   }
   if (search.status === 'error' || search.status === 'notConfigured') {
     return <ErrorState title={t('search.error')} className="m-4" />;

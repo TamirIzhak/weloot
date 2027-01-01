@@ -1,12 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useToast } from '@/components';
+import { useToast, LoadingCard } from '@/components';
 import { useHomeConsole } from '@/features/home/homeConsole';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { useViewer } from '@/features/search/useViewer';
-import { colors } from '@/theme/tokens';
 
 import { Intro } from './Intro';
 import { saveConsoles, useQuickMatchState } from './quickMatchApi';
@@ -34,7 +32,7 @@ export function QuickMatchScreen({
   const [round, setRound] = useState(0);
 
   if (state === null || viewer.pending) {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
+    return <LoadingCard />;
   }
   if (explaining || state.platforms.length === 0) {
     const chosen = state.platforms.length > 0 ? state.platforms : homeConsole ? [homeConsole] : [];

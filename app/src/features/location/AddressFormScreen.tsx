@@ -2,10 +2,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button, Card, Chip, ErrorState, Input, KeyboardView, Text } from '@/components';
+import {
+  Button,
+  Card,
+  Chip,
+  ErrorState,
+  Input,
+  KeyboardView,
+  Text,
+  LoadingForm,
+} from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -43,8 +52,8 @@ export function AddressFormScreen({ id }: { id?: string }) {
   // Wait for the list: it names a first address "Home" and enforces the maximum number of addresses.
   if (saved.status === 'loading') {
     return (
-      <SafeAreaView className="flex-1 items-center justify-center bg-bg" testID="address-loading">
-        <ActivityIndicator color={colors.primary} />
+      <SafeAreaView className="flex-1 bg-bg">
+        <LoadingForm testID="address-loading" />
       </SafeAreaView>
     );
   }

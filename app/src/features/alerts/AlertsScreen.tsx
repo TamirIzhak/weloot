@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
@@ -14,9 +14,9 @@ import {
   Text,
   useSave,
   IconButton,
+  LoadingRows,
 } from '@/components';
 import { currentLanguage, formatNumber } from '@/i18n';
-import { colors } from '@/theme/tokens';
 
 import { deleteAlert, useAlerts } from './alertsApi';
 
@@ -31,7 +31,7 @@ export function AlertsScreen({ uid }: { uid: string }) {
   const language = currentLanguage();
   const state = useAlerts(uid);
 
-  if (state.status === 'loading') return <ActivityIndicator color={colors.primary} />;
+  if (state.status === 'loading') return <LoadingRows picture="none" />;
   if (state.status === 'error') return <ErrorState title={t('alerts.loadFailed')} />;
   return (
     <View className="gap-4" testID="alerts">

@@ -1,16 +1,15 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, SectionList, View } from 'react-native';
+import { Pressable, SectionList, View } from 'react-native';
 
-import { Dot, EmptyState, Text } from '@/components';
+import { Dot, EmptyState, Text, LoadingRows } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { useMyConversations, type Conversation } from '@/features/offers/offersApi';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
-import { colors } from '@/theme/tokens';
 
 import { actionFor, groupConversations, groupOf } from './groups';
 
@@ -22,7 +21,7 @@ export function InboxScreen({ me }: { me: string }) {
   const conversations = useMyConversations(me);
 
   if (conversations === null) {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
+    return <LoadingRows picture="person" className="px-4 py-6" />;
   }
   if (conversations.length === 0) {
     return (

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Stack } from 'expo-router/stack';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -28,6 +28,7 @@ import {
   useKeyboardSpace,
   useToast,
   type Sheet,
+  LoadingChat,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { preparePhoto } from '@/features/listings/photos';
@@ -65,7 +66,7 @@ export function ConversationScreen({ conversationId, me }: { conversationId: str
   const { t } = useTranslation();
   const conversation = useConversation(conversationId);
   if (conversation === 'loading') {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />;
+    return <LoadingChat />;
   }
   if (!conversation) {
     return (
@@ -334,7 +335,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
       ) : null}
       {messages === null ? (
         <View className="flex-1">
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
+          <LoadingChat />
         </View>
       ) : (
         <FlatList

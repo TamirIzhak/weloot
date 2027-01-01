@@ -1,10 +1,10 @@
 import { useIsFocused, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, PageTabs, useToast, SignHeading } from '@/components';
+import { EmptyState, PageTabs, useToast, SignHeading, LoadingSwap } from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { SHELF_SIZE, useMatchFeed } from '@/features/home/feeds';
 import { useNews } from '@/features/news/news';
@@ -15,7 +15,6 @@ import { ConsoleChip } from '@/features/quickMatch/ConsoleChip';
 import { QuickMatchScreen } from '@/features/quickMatch/QuickMatchScreen';
 import { currentLanguage, formatNumber } from '@/i18n';
 import { TAB_BAR_HEIGHT } from '@/navigation/TabBarVisibility';
-import { colors } from '@/theme/tokens';
 
 import { sendLater } from './laterOffer';
 import { swapKey, useOpenSwaps, useSwapChoices, type Swap } from './openSwaps';
@@ -169,7 +168,7 @@ export function MatchesScreen({ uid }: { uid: string }) {
             />
           </View>
         ) : (
-          <ActivityIndicator color={colors.primary} style={{ marginTop: 48 }} />
+          <LoadingSwap />
         )}
       </View>
     </View>

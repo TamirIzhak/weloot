@@ -2,11 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { MAX_SAVED_LOCATIONS } from '@weloot/shared';
 
-import { Button, ErrorState, Text } from '@/components';
+import { Button, ErrorState, Text, LoadingRows } from '@/components';
 import { colors } from '@/theme/tokens';
 
 import { SavedLocationList } from './SavedLocationList';
@@ -37,7 +37,7 @@ export function LocationPicker({
     if (firstId && selectedId === undefined) autoSelectFirst?.(firstId);
   }, [firstId, selectedId, autoSelectFirst]);
 
-  if (saved.status === 'loading') return <ActivityIndicator color={colors.primary} />;
+  if (saved.status === 'loading') return <LoadingRows picture="none" rows={3} />;
   if (saved.status === 'error') return <ErrorState title={t('location.errors.loadFailed')} />;
 
   return (
