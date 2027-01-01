@@ -53,6 +53,7 @@ function ListingMap({ listing }: { listing: Listing }) {
         games={games}
         start={start}
         onPressItem={() => router.back()}
+        card={false}
         testID="listing-games-map"
       >
         <Circle

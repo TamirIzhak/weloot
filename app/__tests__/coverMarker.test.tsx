@@ -15,14 +15,15 @@ const followed = () => screen.getByTestId('marker').props.tracksViewChanges as b
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
-it('is drawn again for each cover, also one that arrives late, and rests in between', async () => {
+it('is drawn again when its cover arrives, however late, and rests before and after', async () => {
   await render(
     <CoverMarker
       lat={32}
       lng={34}
-      covers={['a', 'b']}
+      cover="a"
+      dot={false}
       selected={false}
-      label="2 games"
+      label="Elden Ring"
       onPress={jest.fn()}
       testID="marker"
     />,
@@ -31,10 +32,8 @@ it('is drawn again for each cover, also one that arrives late, and rests in betw
   await pass(400);
   expect(followed()).toBe(false);
   await pass(20_000);
-  for (const id of ['a', 'b']) {
-    await fireEvent(screen.getByTestId(`cover-${id}`), 'load');
-    expect(followed()).toBe(true);
-    await pass(400);
-    expect(followed()).toBe(false);
-  }
+  await fireEvent(screen.getByTestId('cover-a'), 'load');
+  expect(followed()).toBe(true);
+  await pass(400);
+  expect(followed()).toBe(false);
 });

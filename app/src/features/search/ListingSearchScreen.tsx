@@ -40,7 +40,7 @@ import { FiltersScreen } from './FiltersScreen';
 import { useRecentSearches } from './recentSearches';
 import { ActiveFilters, ResultsBar } from './ResultsBar';
 import { GamesMap, type MapMemory } from './GamesMap';
-import { startRegion } from './mapPoints';
+import { spotOf, startRegion } from './mapPoints';
 import { MAP_AVAILABLE } from './mapStyle';
 import { NothingFound } from './NothingFound';
 import {
@@ -387,7 +387,10 @@ function Results({
       )}
       {onMapNow ? (
         <GamesMap
-          games={hits.map((hit) => ({ tile: tile(hit), _geoloc: hit._geoloc }))}
+          games={hits.map((hit) => ({
+            tile: tile(hit),
+            _geoloc: spotOf(hit.objectID, hit._geoloc),
+          }))}
           start={mapMemory ?? { region: startRegion(hits, area), selected: null }}
           onMove={onMapMove}
           onPressItem={open}
