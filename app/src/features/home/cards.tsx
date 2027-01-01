@@ -20,8 +20,6 @@ export const COVER_WIDTH = 106;
 const COVER_HEIGHT = 142;
 /** The Wanted sign's plate (WantButton). */
 const WANT_SIZE = 36;
-/** Fewer than this look lost in a row of covers: they're listed instead. */
-export const MIN_COVERS = 3;
 
 type CardProps = {
   item: ListingTileData;
@@ -181,7 +179,7 @@ export function Shelf({
   title: string;
   /** `null` while loading. */
   items: ListingTileData[] | null;
-  /** A row of covers to scroll, or a short list. A row with very few becomes a list. */
+  /** A row of covers to scroll, or a short list: the same for every console, however many there are. */
   layout?: 'covers' | 'list';
   onSeeAll?: (() => void) | undefined;
   onPressItem: (item: ListingTileData) => void;
@@ -201,7 +199,7 @@ export function Shelf({
         ))}
       </View>
     );
-  } else if (layout === 'list' || items.length < MIN_COVERS) {
+  } else if (layout === 'list') {
     body = (
       <View className="mx-4 rounded-card border-[3px] border-border bg-surface">
         {items.map((item, i) => (

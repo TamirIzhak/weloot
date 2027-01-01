@@ -53,9 +53,9 @@
     "wanted": {
       "title": "Has games you want"
     },
-    "new": {
-      "title": "New near you",
-      "titleAnywhere": "New",
+    "near": {
+      "title": "Games near you",
+      "titleAnywhere": "Games",
       "empty": "Nothing new nearby yet. Be the first: list a game you’ve finished."
     },
     "wantedNear": {

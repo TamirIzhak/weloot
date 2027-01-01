@@ -22,7 +22,6 @@ import {
   useCategoryFeed,
   useCopies,
   useMatchFeed,
-  useNewNearYou,
   type Category,
   type FeedKind,
   type MatchFeed,
@@ -31,11 +30,7 @@ import {
 /** "See all" from a Home carousel (PRD W3): the full list in the adaptive grid. */
 export function FeedScreen({ kind, platform }: { kind: FeedKind; platform?: PlatformKey }) {
   if (kind === 'perfect' || kind === 'wanted') return <MatchList kind={kind} />;
-  return kind === 'new' ? (
-    <NewFeed platform={platform} />
-  ) : (
-    <CategoryFeed category={kind} platform={platform} />
-  );
+  return <CategoryFeed category={kind} platform={platform} />;
 }
 
 function Grid({
@@ -101,10 +96,6 @@ function MatchList({ kind }: { kind: MatchFeed }) {
     return <LoadingGrid />;
   }
   return <Grid items={items} />;
-}
-
-function NewFeed({ platform }: { platform: PlatformKey | undefined }) {
-  return <SearchFeed {...useNewNearYou(platform)} platform={platform} />;
 }
 
 function CategoryFeed({

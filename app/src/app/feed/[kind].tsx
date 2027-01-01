@@ -15,7 +15,7 @@ export default function Feed() {
     params.platform && params.platform in PLATFORMS ? (params.platform as PlatformKey) : undefined;
   const kind: FeedKind = FEED_KINDS.includes(params.kind as FeedKind)
     ? (params.kind as FeedKind)
-    : 'new';
+    : 'near';
   return (
     <View className="flex-1 bg-bg">
       <Stack.Screen options={{ title: t(FEED_TITLE_KEYS[kind]) }} />

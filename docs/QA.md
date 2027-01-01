@@ -218,9 +218,9 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Pull down (#208)
 
-- [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "New near you" and the bargains are other games.
+- [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "Games near you" and the bargains are other games.
 - [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump. Rows still scroll sideways.
-- [ ] List a game on another phone, wait a minute, pull → it's first in "New near you".
+- [ ] List a game on another phone, wait a minute, pull → it's first in "Games near you".
 - [ ] Search → Browse all, pull → other games, still nearest first. Type a name, pull → the results stay, the other games below change.
 - [ ] Pull with no internet: the games are shuffled and no error shows.
 
@@ -246,7 +246,7 @@ Background only (Home shows matches with #22). Check in the Firestore console (`
 
 Needs Algolia, and two accounts with listings and want lists for the matches.
 
-- [ ] Guest: the gold "Finished a game? Swap it" card, then New, Bargains up to ₪100 and By genre. No chest at the top, no matches.
+- [ ] Guest: the gold "Finished a game? Swap it" card, then Games, Bargains up to ₪100 and By genre. No chest at the top, no matches.
 - [ ] The search box stays at the top while scrolling; tapping it opens Search with the keyboard up.
 - [ ] Choose a console: every part shows only its games, also after closing and reopening the app. A console with nothing offers "Show all consoles".
 - [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
@@ -444,3 +444,9 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 
 - [ ] On a slow connection, open each tab, a game, a chat, the stash and an offer: the shapes of what's coming pulse, and nothing jumps when it arrives. With reduced motion they stand still.
 - [ ] Search at 3 per row has the console's strip, as Home's covers do.
+
+## Home is never empty (2027-01-01)
+
+- [ ] Choose each console on Home: the row of covers is always there, also when its games are old, cost under ₪100 or are far. One nobody lists for says so and shows the others' games.
+- [ ] "Wanted near you" shows only the chosen console's games.
+- [ ] Without internet, Home says it couldn't load and offers to try again.
