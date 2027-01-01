@@ -14,7 +14,7 @@ import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import type { Listing } from '@/features/listings/useListing';
 import { listingToTile } from '@/features/listings/tileData';
 import { toTile } from '@/features/search/searchFilters';
-import { useListingSearch } from '@/features/search/useListingSearch';
+import { distanceBand, useListingSearch } from '@/features/search/useListingSearch';
 import { useViewer } from '@/features/search/useViewer';
 import { currentLanguage } from '@/i18n';
 
@@ -23,11 +23,12 @@ import { useListingsByIds, useMatches } from './homeData';
 export type MatchFeed = 'perfect' | 'wanted';
 
 /**
- * Lists Home opens: listings that match the filters, nearest first, from anywhere in Israel. Facts
+ * Lists Home opens: listings that match the filters, nearest first, from anywhere in Israel but `near`. Facts
  * about real listings only (PRD §1.2): "hot" or "trending" needs real demand data first.
  */
 export const CATEGORIES = {
   near: {},
+  games: {},
   bargains: { maxPriceAgorot: 100_00 },
 } as const satisfies Record<string, ListingFilters>;
 export type Category = keyof typeof CATEGORIES;
@@ -40,9 +41,12 @@ export const FEED_TITLE_KEYS: Record<FeedKind, string> = {
   perfect: 'home.perfect.title',
   wanted: 'home.wanted.title',
   near: 'home.near.title',
+  games: 'home.near.titleAnywhere',
   bargains: 'home.categories.bargains',
 };
 
+/** "Near you" is at most this far, and less for who chose less in Settings (owner, 2027-01-01). */
+export const NEAR_KM = 25;
 /** What's listed within this many days leads Home's first row. */
 export const NEW_LISTING_DAYS = 14;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -104,6 +108,7 @@ export function useMatchFeed(kind: MatchFeed, max: number, version = 0): MatchTi
 function useNewNearYou() {
   const viewer = useViewer();
   const browsing = useBrowsingLocation((s) => s.location);
+  const radiusKm = Math.min(NEAR_KM, viewer.radiusKm);
   // Fixed per mount (to the day), so the query key stays stable while the screen is open.
   const [since] = useState(() => (Math.floor(Date.now() / DAY_MS) - NEW_LISTING_DAYS) * DAY_MS);
   const search = useListingSearch({
@@ -112,19 +117,23 @@ function useNewNearYou() {
       listedAfterMs: since,
       excludeUserIds: [...viewer.excludedUserIds].sort(),
     },
-    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: viewer.radiusKm } : null,
+    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm } : null,
   });
-  return { search, pending: viewer.pending, browsing, since, radiusKm: viewer.radiusKm };
+  return { search, pending: viewer.pending, browsing, since, radiusKm };
 }
 
 function useExcluded() {
   const viewer = useViewer();
-  return { excludeUserIds: [...viewer.excludedUserIds].sort(), pending: viewer.pending };
+  return {
+    excludeUserIds: [...viewer.excludedUserIds].sort(),
+    pending: viewer.pending,
+    nearKm: Math.min(NEAR_KM, viewer.radiusKm),
+  };
 }
 
 /** One category in full, nearest first ("See all"). */
 export function useCategoryFeed(category: Category, platform?: PlatformKey) {
-  const { excludeUserIds, pending } = useExcluded();
+  const { excludeUserIds, pending, nearKm } = useExcluded();
   const browsing = useBrowsingLocation((s) => s.location);
   const search = useListingSearch({
     query: '',
@@ -133,7 +142,9 @@ export function useCategoryFeed(category: Category, platform?: PlatformKey) {
       ...(platform ? { playableOn: [platform] } : {}),
       excludeUserIds,
     },
-    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
+    area: browsing
+      ? { lat: browsing.lat, lng: browsing.lng, radiusKm: category === 'near' ? nearKm : null }
+      : null,
   });
   return { search, pending, browsing };
 }
@@ -173,8 +184,9 @@ export const BARGAINS_SHOWN = 3;
 const BARGAIN_AGOROT = CATEGORIES.bargains.maxPriceAgorot;
 
 /**
- * What Home shows from the listings around: games near the user (new ones first, then the nearest, however old or
- * far), and bargains that aren't among them. The first row is never empty while anyone lists
+ * What Home shows from the listings around: games near the user, nearest first, and bargains that aren't among them.
+ * With nothing within `NEAR_KM` the row has the nearest ones there are, and isn't called "near" (`isNear`). Without a
+ * location new ones lead. The first row is never empty while anyone lists
  * anything: a console nobody lists for shows the others' games (`others`; owner, 2027-01-01). From **two**
  * searches however many rows and consoles there are, split on the phone: a search per row or per tap on a console
  * would use up Algolia's monthly allowance many times as fast (docs/COSTS.md). Only a console with few
@@ -246,11 +258,15 @@ export function useHomeListings(
   const near = (hit: ListingRecord) => !browsing || distanceKm(browsing, hit._geoloc) <= radiusKm;
   const isNew = (hit: ListingRecord) => hit.createdAtMs > since && near(hit);
   const fromFresh = new Set(newest.map((hit) => hit.objectID));
-  /** New ones nearby, then the rest nearby, then further away. */
-  const turn = (hit: ListingRecord) =>
-    fromFresh.has(hit.objectID) || isNew(hit) ? 0 : near(hit) ? 1 : 2;
+  const away = (hit: ListingRecord) => (browsing ? distanceKm(browsing, hit._geoloc) : 0);
   const around = others ? loaded : fitting;
-  const row = [0, 1, 2].flatMap((n) => around.filter((hit) => turn(hit) === n));
+  const isNear = !others && browsing !== null && around.some(near);
+  const inRow = isNear ? around.filter(near) : around;
+  const band = distanceBand(browsing && { ...browsing, radiusKm: null });
+  /** About as far; without a location, the new ones and then the rest. */
+  const turn = (hit: ListingRecord) =>
+    browsing ? band(hit) : fromFresh.has(hit.objectID) || isNew(hit) ? 0 : 1;
+  const row = [...inRow].sort((a, b) => turn(a) - turn(b) || away(a) - away(b));
   const used = new Set(shown);
   // Copies of the same game for the same console share one card: the nearest, with how many there are.
   const games = new Set<string>();
@@ -282,6 +298,7 @@ export function useHomeListings(
   return {
     around: {
       near: nearby,
+      isNear,
       others,
       bargains: others ? [] : take(around.filter(isBargain), BARGAINS_SHOWN),
     },

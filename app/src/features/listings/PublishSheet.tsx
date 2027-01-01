@@ -11,7 +11,6 @@ import {
   ASKING_PRICE_MIN_AGOROT,
   CONDITIONS,
   isWholeShekelAmount,
-  PLATFORMS,
   shekelsToAgorot,
   type Condition,
   type PlatformKey,
@@ -156,7 +155,7 @@ export function PublishSheet({
       >
         <View className="flex-row items-center gap-3.5">
           <View className="h-[92px] w-[58px] overflow-hidden rounded-[10px] bg-surface">
-            <CaseStrip label={PLATFORMS[platform].label} />
+            <CaseStrip platform={platform} />
             {game.coverImageId ? (
               <Image
                 source={coverUrl(game.coverImageId, 'cover_big')}

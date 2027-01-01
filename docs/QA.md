@@ -222,7 +222,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 - [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "Games near you" and the bargains are other games.
 - [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump. Rows still scroll sideways.
-- [ ] List a game on another phone, wait a minute, pull → it's first in "Games near you".
+- [ ] List a game on another phone, wait a minute, pull → it's in "Games near you", by its distance. Nothing there is further than 25 km; where nothing is that near, the row is called "Games".
 - [ ] Search → Browse all, pull → other games, still nearest first. Type a name, pull → the results stay, the other games below change.
 - [ ] Pull with no internet: the games are shuffled and no error shows.
 
@@ -439,7 +439,7 @@ On a phone:
 
 Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 to 20:00 in Israel, both languages, not for a game that's listed or gone, not with Deals notifications off.
 
-- [ ] Home's covers have the console in a gold strip above the picture, in Hebrew and English; the longest (Series X|S) fits.
+- [ ] Home's covers have the console in a strip above the picture (PlayStation blue, Nintendo red, Xbox green, as in Search, the stash and Wanted), in Hebrew and English; the longest (Series X|S) fits.
 - [ ] After a real swap of three weeks: the push comes, and a tap opens "How to list it" for that game; Back leads to the library.
 
 ## Placeholders while loading (2027-01-01)

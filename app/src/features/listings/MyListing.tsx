@@ -4,12 +4,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import {
-  listingMachine,
-  PLATFORMS,
-  type ListingStatus,
-  type ManageListingAction,
-} from '@weloot/shared';
+import { listingMachine, type ListingStatus, type ManageListingAction } from '@weloot/shared';
 
 import {
   Badge,
@@ -90,7 +85,7 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
     <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>
       <View className="flex-row items-center gap-3 p-3">
         <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
-          <CaseStrip label={PLATFORMS[listing.platform].label} />
+          <CaseStrip platform={listing.platform} />
           {photo || listing.coverImageId ? (
             <Image
               source={photo ?? coverUrl(listing.coverImageId ?? '', 'cover_big')}

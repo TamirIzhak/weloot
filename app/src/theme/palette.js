@@ -22,6 +22,11 @@ const colors = {
   'on-notice': '#2A1210',
   'on-primary': '#2A0B0E',
   'on-accent': '#2A0B0E',
+  // The strip with the console's name on a cover, nothing else (owner, 2027-01-01). Our own shades, no logos.
+  'console-ps': '#1D55B8',
+  'console-nintendo': '#D3262C',
+  'console-xbox': '#257A35',
+  'on-console': '#FFFFFF',
 };
 
 const radius = { card: 14, button: 14, chip: 999 };
