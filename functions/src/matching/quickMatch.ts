@@ -30,7 +30,8 @@ import {
 } from '@weloot/shared';
 
 import { gameKey, seriesKey, shuffled } from './titles';
-import { MIN_WANTED_RADIUS_KM, placesOf } from './wantedNearYou';
+import { placesOf } from './lists';
+import { MIN_WANTED_RADIUS_KM } from './wantedNearYou';
 
 // Quick Match (#181): one game at a time, "want it / have it / not for me". The games come from our own data only (no
 // paid searches), and only counts of people leave the server, never who.

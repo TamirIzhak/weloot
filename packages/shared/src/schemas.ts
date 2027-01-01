@@ -457,9 +457,12 @@ export type NewForYou = z.infer<typeof newForYouSchema>;
  * mutual. Written only by the matching functions (`computeMatch`); the owner reads it.
  */
 export const matchSchema = z.object({
-  theirListingIds: z.array(id).min(1),
+  /** None when only they want something. */
+  theirListingIds: z.array(id),
   myListingIds: z.array(id),
   perfect: z.boolean(),
+  /** They want a game of mine that's open to trade. Matches from before 2027-01-01 don't say. */
+  swap: z.boolean().optional(),
   score: z.number(),
   /** Closest pair of listings between the two; unknown while this user has no active listing. */
   distanceKm: z.number().min(0).optional(),

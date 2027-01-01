@@ -3,6 +3,8 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
+import { forgetLists } from '../matching/lists';
+
 // Delete account (PRD W9, §12; required by both app stores). Personal data is deleted; the public profile becomes a
 // tombstone ("deleted_user", `deletedAt`) so other users' conversations and ratings stay readable. Every step is
 // safe to repeat, so a retry after a partial failure finishes the job.
@@ -81,6 +83,7 @@ export function firestoreAccountStore(db: Firestore): AccountStore {
       await db.recursiveDelete(db.collection('library').doc(uid));
       await db.collection('quickMatch').doc(uid).delete();
       await db.recursiveDelete(db.collection('matches').doc(uid));
+      await forgetLists(db, uid);
       await db.recursiveDelete(db.collection('alerts').doc(uid));
       await db.recursiveDelete(db.collection('newForYou').doc(uid));
       await db.collection('alertState').doc(uid).delete();

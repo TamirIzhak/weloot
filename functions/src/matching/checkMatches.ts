@@ -10,6 +10,7 @@ import {
   type MatchWant,
 } from '@weloot/shared';
 
+import { forgetLists } from './lists';
 import { recomputePair } from './matches';
 
 // Checks the stored matches against the data they come from (the `check-matches` job, dev project only). Reads
@@ -18,8 +19,8 @@ import { recomputePair } from './matches';
 const listOf = (value: unknown) => (Array.isArray(value) ? (value as string[]) : []);
 const sorted = (ids: readonly string[]) => [...ids].sort().join();
 /** What the app shows of a match; order and score aside. */
-const sign = (m: Pick<MatchResult, 'theirListingIds' | 'myListingIds' | 'perfect'>) =>
-  `${sorted(m.theirListingIds)}|${sorted(m.myListingIds)}|${m.perfect}`;
+const sign = (m: Pick<MatchResult, 'theirListingIds' | 'myListingIds' | 'perfect' | 'swap'>) =>
+  `${sorted(m.theirListingIds)}|${sorted(m.myListingIds)}|${m.perfect}|${m.swap}`;
 
 export async function checkMatches(db: Firestore) {
   const [items, listingDocs, settings, newForYou] = await Promise.all([
@@ -158,6 +159,8 @@ export async function checkMatches(db: Firestore) {
  * rule changed: nothing else touches them until one of the two changes something.
  */
 export async function repairMatches(db: Firestore, wrong: readonly string[]): Promise<number> {
+  const people = new Set(wrong.flatMap((pair) => pair.split('/')));
+  for (const uid of people) await forgetLists(db, uid);
   for (const pair of wrong) {
     const [me = '', other = ''] = pair.split('/');
     await recomputePair(db, me, other);

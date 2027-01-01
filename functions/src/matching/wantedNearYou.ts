@@ -3,14 +3,14 @@ import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 
 import {
   distanceKm,
-  listingSchema,
-  snapToArea,
   wantedNearYouInputSchema,
   wantsListing,
   wantlistItemSchema,
   type PlatformKey,
   type WantedNearYouResult,
 } from '@weloot/shared';
+
+import { listingsOf, placesOf } from './lists';
 
 // "Wanted near you" (PRD W3, Home): for each game the caller has listed, how many people near the browsing location
 // want it. Want lists are private and users have no stored location, so this runs server-side and returns counts
@@ -24,23 +24,6 @@ const MAX_GAMES = 10;
  * around different points can't pin down where a wanter lives.
  */
 export const MIN_WANTED_RADIUS_KM = 5;
-
-type Point = { lat: number; lng: number };
-
-/** Where someone may swap: their saved addresses and their active listings, on the area grid. */
-export async function placesOf(db: Firestore, uid: string): Promise<Point[]> {
-  const [locations, listings] = await Promise.all([
-    db.collection('users').doc(uid).collection('locations').get(),
-    db.collection('listings').where('userId', '==', uid).where('status', '==', 'active').get(),
-  ]);
-  const points: Point[] = [];
-  for (const d of [...locations.docs, ...listings.docs]) {
-    const lat: unknown = d.get('lat') ?? d.get('location.lat');
-    const lng: unknown = d.get('lng') ?? d.get('location.lng');
-    if (typeof lat === 'number' && typeof lng === 'number') points.push(snapToArea(lat, lng));
-  }
-  return points;
-}
 
 export async function handleWantedNearYou(
   auth: CallableRequest['auth'],
@@ -60,7 +43,7 @@ export async function handleWantedNearYou(
   const radiusKm = Math.max(MIN_WANTED_RADIUS_KM, input.data.radiusKm);
 
   const [mine, settings] = await Promise.all([
-    db.collection('listings').where('userId', '==', uid).where('status', '==', 'active').get(),
+    listingsOf(db, uid),
     db.collection('users').doc(uid).collection('private').doc('settings').get(),
   ]);
   const blockedValue: unknown = settings.get('blockedUserIds');
@@ -76,10 +59,7 @@ export async function handleWantedNearYou(
       alsoXboxOne?: boolean | undefined;
     }
   >();
-  for (const d of mine.docs) {
-    const parsed = listingSchema.safeParse(d.data());
-    if (!parsed.success) continue;
-    const { igdbGameId, gameTitle, platform, alsoXboxOne } = parsed.data;
+  for (const { igdbGameId, gameTitle = '', platform, alsoXboxOne } of mine) {
     games.set(`${igdbGameId}_${platform}`, { igdbGameId, gameTitle, platform, alsoXboxOne });
   }
 

@@ -6,19 +6,14 @@ import {
   type Transaction,
 } from 'firebase-admin/firestore';
 
-import {
-  computeMatch,
-  listingSchema,
-  wantlistItemSchema,
-  type MatchListing,
-  type MatchResult,
-  type MatchWant,
-} from '@weloot/shared';
+import { computeMatch, type MatchResult } from '@weloot/shared';
+
+import { matchListingOf, noteListing, noteWant, readLists } from './lists';
 
 // Matches (PRD W3, #21): `matches/{userId}/items/{otherUserId}`, kept up to date incrementally. A listing or want
 // list change only recomputes the pairs of users it can affect (people who want that game / people who have it),
-// never the whole user base. Each pair is recomputed from scratch, from current data, inside a transaction, so
-// events arriving twice or out of order end in the same result.
+// never the whole user base. Each pair is recomputed from scratch, from both people's lists as they are now
+// (lists.ts), inside a transaction, so events arriving twice or out of order end in the same result.
 
 /** How many pairs are recomputed at once after one change. */
 const PAIR_CONCURRENCY = 10;
@@ -28,48 +23,6 @@ const PAIR_WAIT_MS = 500;
 
 const matchRef = (db: Firestore, uid: string, other: string) =>
   db.collection('matches').doc(uid).collection('items').doc(other);
-
-async function wantsOf(tx: Transaction, db: Firestore, uid: string): Promise<MatchWant[]> {
-  const snapshot = await tx.get(db.collection('wantlist').doc(uid).collection('items'));
-  return snapshot.docs.flatMap((d) => {
-    const parsed = wantlistItemSchema.safeParse(d.data());
-    if (!parsed.success) return [];
-    return [
-      {
-        igdbGameId: parsed.data.igdbGameId,
-        platform: parsed.data.platform,
-      },
-    ];
-  });
-}
-
-async function activeListingsOf(
-  tx: Transaction,
-  db: Firestore,
-  uid: string,
-): Promise<MatchListing[]> {
-  const snapshot = await tx.get(
-    db.collection('listings').where('userId', '==', uid).where('status', '==', 'active'),
-  );
-  return snapshot.docs.flatMap((d) => {
-    const parsed = listingSchema.safeParse(d.data());
-    if (!parsed.success) return [];
-    const l = parsed.data;
-    return [
-      {
-        id: d.id,
-        igdbGameId: l.igdbGameId,
-        platform: l.platform,
-        gameTitle: l.gameTitle,
-        alsoXboxOne: l.alsoXboxOne,
-        hasPhotos: l.hasPhotos,
-        isForTrade: l.isForTrade,
-        lat: l.location.lat,
-        lng: l.location.lng,
-      },
-    ];
-  });
-}
 
 async function blockedBy(tx: Transaction, db: Firestore, uid: string): Promise<string[]> {
   const settings = await tx.get(
@@ -116,21 +69,25 @@ export async function recomputePair(db: Firestore, a: string, b: string): Promis
   const aRef = matchRef(db, a, b);
   const bRef = matchRef(db, b, a);
   return db.runTransaction(async (tx) => {
-    const [aWants, bWants, aListings, bListings, aBlocked, bBlocked, aMatch, bMatch] =
-      await Promise.all([
-        wantsOf(tx, db, a),
-        wantsOf(tx, db, b),
-        activeListingsOf(tx, db, a),
-        activeListingsOf(tx, db, b),
-        blockedBy(tx, db, a),
-        blockedBy(tx, db, b),
-        tx.get(aRef),
-        tx.get(bRef),
-      ]);
+    const [aLists, bLists, aBlocked, bBlocked, aMatch, bMatch] = await Promise.all([
+      readLists(tx, db, a),
+      readLists(tx, db, b),
+      blockedBy(tx, db, a),
+      blockedBy(tx, db, b),
+      tx.get(aRef),
+      tx.get(bRef),
+    ]);
     const blocked = aBlocked.includes(b) || bBlocked.includes(a);
     const { forA, forB } = blocked
       ? { forA: null, forB: null }
-      : computeMatch({ aWants, bWants, aListings, bListings });
+      : computeMatch({
+          aWants: aLists.wants,
+          bWants: bLists.wants,
+          aListings: aLists.listings,
+          bListings: bLists.listings,
+        });
+    aLists.save();
+    bLists.save();
     writeSide(tx, aRef, aMatch.data(), forA);
     writeSide(tx, bRef, bMatch.data(), forB);
     const fresh: NewPerfect[] = [];
@@ -200,21 +157,8 @@ async function ownersOf(db: Firestore, igdbGameId: number): Promise<string[]> {
   return snapshot.docs.map((d) => d.get('userId') as string);
 }
 
-/** What about a listing matters to matching; null when it doesn't count (not active, or not a listing). */
-function matchKey(data: unknown): string | null {
-  const parsed = data === undefined ? null : listingSchema.safeParse(data);
-  if (!parsed?.success || parsed.data.status !== 'active') return null;
-  const l = parsed.data;
-  return JSON.stringify([
-    l.igdbGameId,
-    l.platform,
-    l.alsoXboxOne ?? false,
-    l.hasPhotos,
-    l.isForTrade,
-    l.location.lat,
-    l.location.lng,
-  ]);
-}
+/** What about a listing matters to matching; null when it doesn't count. */
+const matchKey = (data: unknown) => JSON.stringify(matchListingOf(data));
 
 /**
  * A listing was written: recompute its owner's pairs with everyone who wants that game. Changes matching doesn't
@@ -222,12 +166,14 @@ function matchKey(data: unknown): string | null {
  */
 export async function matchOnListingWrite(
   db: Firestore,
+  listingId: string,
   before: unknown,
   after: unknown,
 ): Promise<number> {
   if (matchKey(before) === matchKey(after)) return 0;
   const owner = ((after ?? before) as { userId?: unknown } | undefined)?.userId;
   if (typeof owner !== 'string') return 0;
+  await noteListing(db, owner, listingId);
   const games = new Set<number>();
   for (const data of [before, after]) {
     const id = (data as { igdbGameId?: unknown } | undefined)?.igdbGameId;
@@ -250,6 +196,7 @@ const wantToMatch = (want: unknown) =>
 export async function matchOnWantWrite(
   db: Firestore,
   uid: string,
+  itemId: string,
   before: unknown,
   after: unknown,
   onPerfect?: (fresh: NewPerfect) => Promise<unknown>,
@@ -260,6 +207,7 @@ export async function matchOnWantWrite(
     if (typeof id === 'number') games.add(id);
   }
   if (wantToMatch(before) === wantToMatch(after)) return 0;
+  await noteWant(db, uid, itemId);
   const owners: string[] = [];
   for (const game of games) owners.push(...(await ownersOf(db, game)));
   return recomputeAll(db, uid, owners, onPerfect);

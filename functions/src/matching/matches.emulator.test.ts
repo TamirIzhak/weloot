@@ -2,6 +2,7 @@ import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
 import type { Push } from '../notifications/notifications';
+import { noteListing } from './lists';
 import { matchOnListingWrite, matchOnWantWrite, recomputePair, type NewPerfect } from './matches';
 import { notifyPerfectMatch } from './perfectPush';
 
@@ -42,7 +43,7 @@ async function putListing(id: string, data: Record<string, unknown> | null) {
   const before = (await ref.get()).data();
   if (data) await ref.set(data);
   else await ref.delete();
-  return matchOnListingWrite(db, before, data ?? undefined);
+  return matchOnListingWrite(db, id, before, data ?? undefined);
 }
 
 async function putWant(
@@ -59,14 +60,22 @@ async function putWant(
     : { igdbGameId, gameTitle: 'Game', createdAt: now, ...(platform ? { platform } : {}) };
   if (after) await ref.set(after);
   else await ref.delete();
-  return matchOnWantWrite(db, uid, before, after, onPerfect);
+  return matchOnWantWrite(db, uid, ref.id, before, after, onPerfect);
 }
 
 const match = async (uid: string, other: string) =>
   (await db.doc(`matches/${uid}/items/${other}`).get()).data();
 
 async function clear() {
-  for (const name of ['listings', 'wantlist', 'matches', 'alerts', 'alertState', 'users']) {
+  for (const name of [
+    'listings',
+    'wantlist',
+    'matches',
+    'matchLists',
+    'alerts',
+    'alertState',
+    'users',
+  ]) {
     await db.recursiveDelete(db.collection(name));
   }
 }
@@ -83,10 +92,17 @@ describe('matching', () => {
       myListingIds: [],
       perfect: false,
     });
-    expect(await match('bob', 'alice')).toBeUndefined();
+    // Bob wants nothing of hers, but something else she has may do for his game.
+    expect(await match('bob', 'alice')).toMatchObject({
+      theirListingIds: [],
+      myListingIds: ['b1'],
+      perfect: false,
+      swap: true,
+    });
 
     await putListing('b1', listingData('bob', ELDEN, { status: 'paused' }));
     expect(await match('alice', 'bob')).toBeUndefined();
+    expect(await match('bob', 'alice')).toBeUndefined();
   });
 
   it('becomes perfect for both when the other side wants what you have, and back when that goes', async () => {
@@ -106,8 +122,12 @@ describe('matching', () => {
 
     // Alice's Zelda is reserved in a deal: Bob loses his match, Alice keeps a one-way one.
     await putListing('a1', listingData('alice', ZELDA, { status: 'reserved' }));
-    expect(await match('bob', 'alice')).toBeUndefined();
-    expect(await match('alice', 'bob')).toMatchObject({ perfect: false, myListingIds: [] });
+    expect(await match('bob', 'alice')).toMatchObject({ swap: true, theirListingIds: [] });
+    expect(await match('alice', 'bob')).toMatchObject({
+      perfect: false,
+      swap: false,
+      myListingIds: [],
+    });
 
     // Alice removes Elden Ring from her want list: no match left.
     await putWant('alice', ELDEN, undefined, true);
@@ -127,8 +147,10 @@ describe('matching', () => {
   it('recomputes nothing when only an offer is marked (#260)', async () => {
     await putListing('b1', listingData('bob', ELDEN));
     const want = { igdbGameId: ELDEN, platform: 'ps5', gameTitle: 'Game', createdAt: now };
-    expect(await matchOnWantWrite(db, 'alice', undefined, want)).toBe(1);
-    expect(await matchOnWantWrite(db, 'alice', want, { ...want, listingIds: ['b1'] })).toBe(0);
+    expect(await matchOnWantWrite(db, 'alice', `${ELDEN}_ps5`, undefined, want)).toBe(1);
+    expect(
+      await matchOnWantWrite(db, 'alice', `${ELDEN}_ps5`, want, { ...want, listingIds: ['b1'] }),
+    ).toBe(0);
   });
 
   it('respects the console on the want list', async () => {
@@ -210,6 +232,29 @@ describe('matching', () => {
     expect(await match('alice', 'u1')).toBeUndefined();
     expect(await match('alice', 'u3')).toBeUndefined();
   }, 30_000);
+
+  it('reads one document for a big collection, and keeps it right (#315)', async () => {
+    await putWant('alice', ELDEN);
+    const batch = db.batch();
+    for (let i = 0; i < 300; i++)
+      batch.set(db.doc(`listings/old${i}`), listingData('bob', 9000 + i));
+    await batch.commit();
+    await putListing('b1', listingData('bob', ELDEN));
+    const lists = async () => (await db.doc('matchLists/bob').get()).get('listings') as object;
+    expect(Object.keys(await lists())).toHaveLength(301);
+
+    // Without its listings' own documents, it still knows them: it didn't read them again.
+    await db.recursiveDelete(db.collection('listings'));
+    await recomputePair(db, 'alice', 'bob');
+    expect(await match('alice', 'bob')).toMatchObject({ theirListingIds: ['b1'] });
+
+    // Events late, twice and out of order copy what's there now.
+    await noteListing(db, 'bob', 'b1');
+    await Promise.all([1, 2, 3, 4, 5].map((i) => noteListing(db, 'bob', `old${i}`)));
+    expect(Object.keys(await lists())).toHaveLength(295);
+    await recomputePair(db, 'alice', 'bob');
+    expect(await match('alice', 'bob')).toBeUndefined();
+  });
 
   it('removes matches when the listing is deleted', async () => {
     await putWant('alice', ELDEN);
