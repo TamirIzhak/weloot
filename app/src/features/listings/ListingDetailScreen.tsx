@@ -113,7 +113,8 @@ function ListingDetail({ listing }: { listing: Listing }) {
   const gameWanted = !own && !marked && want.isWanted(listing.igdbGameId, listing.platform);
   const others = alsoPlaysOn(listing);
   const viewer = auth.status === 'signedIn' && !own ? auth.user.uid : undefined;
-  const match = useSwapMatch(viewer, listing.userId);
+  // A copy that's only for sale isn't half of a swap, also when its owner has others that are.
+  const match = useSwapMatch(listing.isForTrade ? viewer : undefined, listing.userId, listing.id);
   // Or a game of mine that this listing asks for by name (#173).
   const mine = useActiveListingsOf(listing.swapFor.length > 0 ? viewer : undefined);
   const theyWant = match ?? askedFor(listing, mine);

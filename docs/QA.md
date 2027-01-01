@@ -411,3 +411,22 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 
 - [ ] The development page `/dev/cards` has every kind of card in every size, in both languages. Pictures have no labels: only the Wanted sign at the bottom end and the photos' circles at the bottom start. A perfect match has the gold swap sign beside its price. In a row, the Wanted sign is in the row's top corner and the price under it.
 - [ ] Settings, Notifications: offers have the two cards sign, not two arrows.
+
+## Matching (2027-01-01)
+
+Automatic, on every change (`functions/src/matching`, `packages/shared/src/matching.test.ts`, `app/__tests__/swapMatch.test.tsx`, `homeFeed.test.tsx`):
+
+- One side, both sides, and back: a game is added to or taken off Wanted; a listing is added, paused, reserved, sold, deleted, or no longer for a swap.
+- Consoles: any, the same one, and an older one's copy that plays on a newer one, never the other way round.
+- Several games of one person: only the wanted ones are part of the match.
+- Blocking either way.
+- Many changes at once, with events late, out of order and twice: the result is compared with the rules written a second time.
+- The database fails: each pair is tried three times, and one that fails doesn't stop the others.
+- Pushes: once, within the radius, with alerts on, only for a real swap.
+
+On the dev project, after a change to the matching: run the `check-matches` job (docs/CLOUD.md). `missing`, `different`, `leftOver` and `signsWithoutWish` must be 0.
+
+On a phone:
+
+- [ ] Take a game off Wanted on Home, then pull: it's gone from For you, unless an alert found it. Without a pull it stays where it is, on purpose.
+- [ ] Someone lists two games and you want one: only that one's page says "perfect match".

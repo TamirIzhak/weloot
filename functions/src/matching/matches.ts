@@ -22,6 +22,9 @@ import {
 
 /** How many pairs are recomputed at once after one change. */
 const PAIR_CONCURRENCY = 10;
+/** A busy or unreachable database usually answers the next time. */
+const PAIR_TRIES = 3;
+const PAIR_WAIT_MS = 500;
 
 const matchRef = (db: Firestore, uid: string, other: string) =>
   db.collection('matches').doc(uid).collection('items').doc(other);
@@ -139,6 +142,19 @@ export async function recomputePair(db: Firestore, a: string, b: string): Promis
   });
 }
 
+/** Tries again when the database fails: nothing else would ever put the pair right. */
+async function recomputeSurely(db: Firestore, a: string, b: string): Promise<NewPerfect[]> {
+  for (let tried = 1; ; tried++) {
+    try {
+      return await recomputePair(db, a, b);
+    } catch (error) {
+      if (tried === PAIR_TRIES) throw error;
+      await new Promise((resolve) => setTimeout(resolve, PAIR_WAIT_MS * tried));
+    }
+  }
+}
+
+/** One pair that fails doesn't stop the others; the failure is reported once they're all done. */
 async function recomputeAll(
   db: Firestore,
   uid: string,
@@ -146,15 +162,20 @@ async function recomputeAll(
   onPerfect?: (fresh: NewPerfect) => Promise<unknown>,
 ): Promise<number> {
   const list = [...new Set(others)].filter((other) => other !== uid);
+  const failures: unknown[] = [];
   for (let i = 0; i < list.length; i += PAIR_CONCURRENCY) {
-    await Promise.all(
+    const results = await Promise.allSettled(
       list.slice(i, i + PAIR_CONCURRENCY).map(async (other) => {
-        const fresh = await recomputePair(db, uid, other);
+        const fresh = await recomputeSurely(db, uid, other);
         // The person who made the change is looking at the app: only the other side needs to hear.
         const theirs = fresh.find((f) => f.uid === other);
         if (theirs && onPerfect) await onPerfect(theirs);
       }),
     );
+    for (const result of results) if (result.status === 'rejected') failures.push(result.reason);
+  }
+  if (failures.length > 0) {
+    throw new Error(`${failures.length} of ${list.length} matches failed: ${String(failures[0])}`);
   }
   return list.length;
 }

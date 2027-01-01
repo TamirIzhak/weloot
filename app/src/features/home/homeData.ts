@@ -64,9 +64,10 @@ export function useMatches(uid: string | undefined): Loadable<Match[]> {
 
 /**
  * Listings by ID, in the given order, active only: one a match points to may have been paused a moment ago (it
- * can't be read then, or isn't active), and is just left out.
+ * can't be read then, or isn't active), and is just left out. A new `version` reads them again (a price may have
+ * changed); what's there stays meanwhile.
  */
-export function useListingsByIds(ids: readonly string[]): Loadable<Listing[]> {
+export function useListingsByIds(ids: readonly string[], version = 0): Loadable<Listing[]> {
   const key = ids.join(',');
   const [state, setState] = useState<{ key: string; value: Loadable<Listing[]> } | null>(null);
 
@@ -94,7 +95,7 @@ export function useListingsByIds(ids: readonly string[]): Loadable<Listing[]> {
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, version]);
 
   if (key === '') return { status: 'ready', value: [] };
   return state?.key === key ? state.value : { status: 'loading' };

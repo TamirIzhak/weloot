@@ -301,12 +301,13 @@ describe('Home feed', () => {
             platform: 'ps5',
             gameTitle: 'Wanted Game',
             areaName: 'Tel Aviv',
-            alertKey: 'w_2',
+            alertKey: 'w_2_any',
             pushed: false,
             createdAt: at(1),
           },
         },
       ];
+      mockWants = [{ id: '2_any' }];
       useNews.setState({ noticed: { me: { matches: ['bob'] } } });
       mockFocused = false;
       const view = await renderHome();
@@ -584,6 +585,7 @@ describe('Home feed', () => {
         },
       },
     ];
+    mockWants = [{ id: '1_any' }];
     await renderHome();
     await settle();
     expect(screen.getByText('For you')).toBeTruthy();
@@ -593,6 +595,42 @@ describe('Home feed', () => {
       openedAt: 'SERVER_TIME',
     });
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'p1' } });
+  });
+
+  it('leaves out what was found for a game that is off Wanted by now, but not what an alert found', async () => {
+    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
+    const found = (id: string, alertKey: string) => ({
+      id,
+      data: {
+        listingId: id,
+        igdbGameId: 1,
+        platform: 'ps5',
+        gameTitle: 'Game',
+        areaName: 'Tel Aviv',
+        alertKey,
+        pushed: false,
+        createdAt: at(1),
+      },
+    });
+    mockNewForYou = [found('p1', 'w_1_any'), found('w1', 'a_x')];
+    mockWants = [{ id: '2_any' }];
+    await renderHome();
+    await settle();
+    expect(tiles('home-for-you')).toEqual(['w1']);
+  });
+
+  it('reads the matched games again after a pull', async () => {
+    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 25, pending: false };
+    mockMatches = [match('bob', ['p1'], true, 90)];
+    const home = createRef<HomeHandle>();
+    await renderHome(<HomeScreen ref={home} />);
+    await settle();
+    const reads = () => mockGetDoc.mock.calls.filter(([path]) => path === 'listings/p1').length;
+    const before = reads();
+    await act(async () => void (await home.current?.load()));
+    await settle();
+    expect(reads()).toBeGreaterThan(before);
+    expect(screen.getByText('Perfect Game')).toBeTruthy();
   });
 
   it('doesn’t count who wants your games nearby without a location', async () => {

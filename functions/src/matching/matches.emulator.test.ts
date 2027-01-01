@@ -13,6 +13,7 @@ const now = Timestamp.fromMillis(Date.UTC(2026, 9, 25));
 
 const ELDEN = 119133;
 const ZELDA = 119388;
+const OTHER = 1942;
 
 function listingData(userId: string, igdbGameId: number, overrides: Record<string, unknown> = {}) {
   return {
@@ -167,6 +168,48 @@ describe('matching', () => {
     expect(await match('alice', 'bob')).toEqual(first);
     expect(first).toMatchObject({ theirListingIds: ['b1'] });
   });
+
+  it('takes the sign off a game that is off Wanted, and keeps it on the owner’s other one', async () => {
+    await putListing('a1', listingData('alice', ZELDA));
+    await putWant('bob', ZELDA);
+    await putListing('b1', listingData('bob', ELDEN));
+    await putListing('b2', listingData('bob', OTHER));
+    await putWant('alice', ELDEN);
+    await putWant('alice', OTHER);
+    expect(await match('alice', 'bob')).toMatchObject({ theirListingIds: ['b1', 'b2'] });
+
+    await putWant('alice', ELDEN, undefined, true);
+    expect(await match('alice', 'bob')).toMatchObject({ perfect: true, theirListingIds: ['b2'] });
+  });
+
+  it('tries again when the database fails, and one failure does not stop the others', async () => {
+    const others = ['u1', 'u2', 'u3'];
+    for (const other of others) await db.doc(`listings/${other}`).set(listingData(other, ELDEN));
+    const real = db.runTransaction.bind(db);
+    const run = jest.spyOn(db, 'runTransaction');
+    run.mockRejectedValueOnce(new Error('ABORTED'));
+    await putWant('alice', ELDEN);
+    for (const other of others) expect(await match('alice', other)).toBeDefined();
+
+    // One pair that never works: the others are still done, and it's reported.
+    let bad = 0;
+    run.mockImplementation((update, options) =>
+      real(async (tx) => {
+        const remove = tx.delete.bind(tx);
+        tx.delete = (ref) => {
+          if (ref.path !== 'matches/alice/items/u2') return remove(ref);
+          bad++;
+          throw new Error('broken');
+        };
+        return update(tx);
+      }, options),
+    );
+    await expect(putWant('alice', ELDEN, undefined, true)).rejects.toThrow('1 of 3 matches failed');
+    run.mockRestore();
+    expect(bad).toBe(3);
+    expect(await match('alice', 'u1')).toBeUndefined();
+    expect(await match('alice', 'u3')).toBeUndefined();
+  }, 30_000);
 
   it('removes matches when the listing is deleted', async () => {
     await putWant('alice', ELDEN);

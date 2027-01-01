@@ -212,19 +212,27 @@ export const indexListing = onDocumentWritten(
 );
 
 // Matches (PRD W3, #21): recomputed for the affected pairs of users on listing and want list changes.
-export const matchOnListing = onDocumentWritten('listings/{listingId}', async (event) => {
-  await matchOnListingWrite(adminDb(), event.data?.before.data(), event.data?.after.data());
-});
+// A game hundreds of people want takes longer than the usual minute.
+const matchOptions = { timeoutSeconds: 300 };
+export const matchOnListing = onDocumentWritten(
+  { ...matchOptions, document: 'listings/{listingId}' },
+  async (event) => {
+    await matchOnListingWrite(adminDb(), event.data?.before.data(), event.data?.after.data());
+  },
+);
 
-export const matchOnWant = onDocumentWritten('wantlist/{uid}/items/{itemId}', async (event) => {
-  await matchOnWantWrite(
-    adminDb(),
-    event.params.uid,
-    event.data?.before.data(),
-    event.data?.after.data(),
-    (fresh) => notifyPerfectMatch(adminDb(), pushSender(), fresh),
-  );
-});
+export const matchOnWant = onDocumentWritten(
+  { ...matchOptions, document: 'wantlist/{uid}/items/{itemId}' },
+  async (event) => {
+    await matchOnWantWrite(
+      adminDb(),
+      event.params.uid,
+      event.data?.before.data(),
+      event.data?.after.data(),
+      (fresh) => notifyPerfectMatch(adminDb(), pushSender(), fresh),
+    );
+  },
+);
 
 // Home "Wanted near you" (PRD W3, #22): counts only, never who.
 export const wantedNearYou = onCall(appCheck, (request) =>

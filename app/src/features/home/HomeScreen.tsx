@@ -1,5 +1,5 @@
 import { useIsFocused, useRouter } from 'expo-router';
-import { useContext, useEffect, useImperativeHandle, type Ref } from 'react';
+import { useContext, useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -57,12 +57,14 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
   const told = <T extends ListingTileData>(item: T) =>
     onConsoles(item, [platform ?? want.wishFor(item.igdbGameId, item.platform)?.platform]);
 
-  const livePerfect = useMatchFeed('perfect', SHELF_SIZE);
-  const liveWanted = useMatchFeed('wanted', SHELF_SIZE);
+  // Each pull reads the matched listings again, as it searches again for the others.
+  const [pulls, setPulls] = useState(0);
+  const livePerfect = useMatchFeed('perfect', SHELF_SIZE, pulls);
+  const liveWanted = useMatchFeed('wanted', SHELF_SIZE, pulls);
   const perfect = useHeld(livePerfect, signOf(livePerfect), uid);
   const wanted = useHeld(liveWanted, signOf(liveWanted), uid);
   const focused = useIsFocused();
-  const alerts = useAlertTiles(uid, focused);
+  const alerts = useAlertTiles(uid, focused, pulls);
   const { deal, next } = useDeal();
   /** The best perfect match leads the row; the whole swap is in Matches (owner, 2026-12-31). */
   const best = perfect?.find(fits);
@@ -88,7 +90,10 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     deal,
   );
   useImperativeHandle(ref, () => ({
-    load: reload,
+    load: () => {
+      setPulls((n) => n + 1);
+      return reload();
+    },
     deal: () => {
       useStill.getState().release();
       const mine = forYou ?? [];
@@ -277,16 +282,30 @@ function useHomeNews(
 
 const NONE: NewForYouItem[] = [];
 
-/** Listings the user's alerts and stash found (PRD W8), newest first; showing them marks them as seen. */
-function useAlertTiles(uid: string | undefined, focused: boolean) {
+/**
+ * Listings the user's alerts and stash found (PRD W8), newest first; showing them marks them as seen. Those found for a
+ * wish that's off Wanted by now aren't for them any more.
+ */
+function useAlertTiles(uid: string | undefined, focused: boolean, version: number) {
   const language = currentLanguage();
   const browsing = useBrowsingLocation((s) => s.location);
   const found = useNewForYou(uid);
-  const live = uid && found.status === 'ready' ? found.items : null;
+  const wants = useWantlist(uid);
+  const wished = wants.status === 'ready' ? wants.items.map((want) => want.id) : null;
+  const live =
+    uid && found.status === 'ready' && wants.status !== 'loading'
+      ? found.items.filter(
+          ({ alertKey }) =>
+            !wished || !alertKey.startsWith('w_') || wished.includes(alertKey.slice(2)),
+        )
+      : null;
   const items =
     useHeld(live, (live ?? NONE).map((i) => `${i.listingId}:${i.seenAt ? 1 : 0}`).join(), uid) ??
     NONE;
-  const listings = useListingsByIds(items.map((item) => item.listingId));
+  const listings = useListingsByIds(
+    items.map((item) => item.listingId),
+    version,
+  );
 
   useEffect(() => {
     if (uid && focused && items.length > 0) markSeen(uid, items);
