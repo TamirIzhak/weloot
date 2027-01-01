@@ -4,9 +4,10 @@ import { FlatList, I18nManager, Pressable, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
-import { Dot, GameIcon, mediumIcon, Skeleton, Text, SwapIcon } from '@/components';
+import { Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
+import { Terms } from '@/features/listings/grid/Terms';
 import { CardPicture, CardPictures } from '@/features/listings/CardPictures';
 import { PerfectSign } from '@/features/matches/PerfectSign';
 import { isolate } from '@/i18n';
@@ -32,19 +33,6 @@ const NoPicture = ({ item, size }: { item: ListingTileData; size: number }) => (
     <GameIcon name={mediumIcon(item.platform)} size={size} color={colors['text-muted']} />
   </View>
 );
-
-function Price({ item }: { item: ListingTileData }) {
-  const { t } = useTranslation();
-  const { amount } = useListingLabels(item);
-  return (
-    <View className="shrink-0 flex-row items-center gap-1">
-      <Text variant="subheading" tone="accent" numberOfLines={1} className="text-[21px]">
-        {amount ?? t('listings.form.forTrade')}
-      </Text>
-      {item.isForTrade && amount ? <GameIcon name="trade" size={15} /> : null}
-    </View>
-  );
-}
 
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, wantButton }: CardProps) {
@@ -100,7 +88,7 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
         <View className="pt-1.5">
           <ScrollingName>{item.gameTitle}</ScrollingName>
           <View className="flex-row items-center justify-between gap-1">
-            <Price item={item} />
+            <Terms item={item} />
             {distance ? (
               <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
                 {distance}
@@ -134,7 +122,7 @@ const facts = (parts: readonly (string | undefined)[]) =>
 
 function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean }) {
   const { t } = useTranslation();
-  const { all, distance, wantsYours, worksOn, copies, perfect } = useListingLabels(item);
+  const { all, distance, wantsYours, worksOn, copies } = useListingLabels(item);
   return (
     <View className={`flex-row items-center gap-3 px-3 ${first ? '' : 'border-t-2 border-border'}`}>
       <Pressable
@@ -173,8 +161,7 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
         </View>
         {/* Under the Wanted sign, which stands in the corner. */}
         <View className="min-w-9 flex-row items-center justify-end gap-1.5 self-end">
-          {perfect ? <SwapIcon size={22} /> : null}
-          <Price item={item} />
+          <Terms item={item} perfectSign />
         </View>
       </Pressable>
       <View className="absolute end-2 top-2">{wantButton}</View>

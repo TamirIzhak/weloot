@@ -10,7 +10,6 @@ const OUT = path.join(__dirname, '../app/assets/images/icons');
 const DISC = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z';
 /** Lines on a 24 by 24 square. */
 const ICONS = {
-  trade: 'M4 8h15l-4-4M20 16H5l4 4',
   sale: 'M3 11V4h7l11 10-7 7zM7.5 8h.01',
   distance: 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
   photos: 'M3 7h4l2-3h6l2 3h4v12H3zM12 9.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
