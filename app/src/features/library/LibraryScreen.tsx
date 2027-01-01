@@ -18,6 +18,7 @@ import {
   IconButton,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { isCalled, StashSearch } from '@/features/stash/StashSearch';
 import { isLive, MyListing } from '@/features/listings/MyListing';
 import { useMyListings } from '@/features/listings/myListings';
 import { useNews, waitingKey } from '@/features/news/news';
@@ -52,6 +53,7 @@ export function LibraryScreen({
   const mine = useMyListings(uid);
   const offer = useOfferOwned();
   const owned = useOwned(uid);
+  const [query, setQuery] = useState('');
   const [showClosed, setShowClosed] = useState(false);
   const { wishFor } = useWantToggle();
   const ready = useNews((s) => s.ready);
@@ -137,12 +139,23 @@ export function LibraryScreen({
       </>
     );
   }
+  const shownLive = live.filter((listing) => isCalled(listing.gameTitle, query));
+  const shownOwned = unlisted.filter((game) => isCalled(game.gameTitle, query));
   return (
     <View className="gap-3" testID="library">
-      {live.map((listing) => (
+      <StashSearch
+        count={live.length + unlisted.length}
+        query={query}
+        onQuery={setQuery}
+        testID="library-search"
+      />
+      {shownLive.length + shownOwned.length === 0 ? (
+        <Text tone="secondary">{t('stash.notFound')}</Text>
+      ) : null}
+      {shownLive.map((listing) => (
         <MyListing key={listing.id} listing={listing} managing={listing.id === managing} />
       ))}
-      {unlisted.map((game) => (
+      {shownOwned.map((game) => (
         <Card key={game.id} className="flex-row items-center gap-3 p-3" testID={`owned-${game.id}`}>
           <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
             <CaseStrip label={PLATFORMS[game.platform].label} />
@@ -178,7 +191,7 @@ export function LibraryScreen({
           </View>
         </Card>
       ))}
-      {history}
+      {query ? null : history}
       {arrivedAsk}
     </View>
   );

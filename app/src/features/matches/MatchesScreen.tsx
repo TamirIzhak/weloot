@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { EmptyState, PageTabs, Text, useToast } from '@/components';
+import { EmptyState, PageTabs, useToast, SignHeading } from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { SHELF_SIZE, useMatchFeed } from '@/features/home/feeds';
 import { useNews } from '@/features/news/news';
@@ -108,9 +108,7 @@ export function MatchesScreen({ uid }: { uid: string }) {
     <View className="flex-1 bg-bg" testID="matches-screen">
       <View className="rounded-b-3xl bg-header px-4 pb-4" style={{ paddingTop: insets.top + 8 }}>
         <View className="min-h-11 flex-row items-center gap-3">
-          <Text variant="heading" className="flex-1">
-            {t('matches.title')}
-          </Text>
+          <SignHeading sign="swap" title={t('matches.title')} className="flex-1" />
           {page === 'quick' && !choosing ? (
             <ConsoleChip uid={uid} onPress={() => setChoosing(true)} />
           ) : null}

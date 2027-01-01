@@ -12,6 +12,7 @@
       "extends": "base",
       "developmentClient": true,
       "distribution": "internal",
+      "autoIncrement": true,
       "environment": "development",
       "env": {
         "APP_VARIANT": "development"
@@ -28,6 +29,7 @@
     "preview": {
       "extends": "base",
       "distribution": "internal",
+      "autoIncrement": true,
       "environment": "preview",
       "env": {
         "APP_VARIANT": "preview"

@@ -30,10 +30,17 @@ const balls = [0, 2, 4, 6, 8]
 const badge = (color) =>
   `<g fill="${color}"><path d="${star}" stroke="${color}" stroke-width="1.2" stroke-linejoin="round"/>${balls}</g>`;
 
+/** A shape in light gold whose lower part is dark. */
+const twoTone = (id, from, shape) =>
+  `<g fill="${LIGHT}">${shape}</g><clipPath id="${id}"><rect y="${from}" width="24" height="24"/></clipPath><g clip-path="url(#${id})" fill="${DARK}">${shape}</g>`;
+
 const FULL = {
   wanted: `${badge(LIGHT)}<clipPath id="low"><rect y="15.6" width="24" height="9"/></clipPath><g clip-path="url(#low)">${badge(DARK)}</g>${letter(12, 12.7, 5.6, 1.7)}`,
-  chest: `<path fill="${LIGHT}" d="M2.4 11.3V9.2a5 5 0 0 1 5-5h9.2a5 5 0 0 1 5 5v2.1z"/><path fill="${DARK}" d="M3 12.6h18v6a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 18.600z"/><path fill="${LIGHT}" stroke="${WINE}" stroke-width="1.3" stroke-linejoin="round" d="M7.700 7.600h8.600v6.200l-4.300 4-4.300-4z"/>${letter(12, 11.6, 4.4, 1.35)}`,
-  swap: `<rect x="4" y="3" width="11" height="13.4" rx="2.4" fill="${DARK}"/><rect x="9" y="7.500" width="11" height="13.400" rx="2.4" fill="${LIGHT}" stroke="${WINE}" stroke-width="1.1"/>${letter(14.5, 14.2, 4.8, 1.5)}<path d="M17.500 2.600h1a2.700 2.700 0 0 1 2.700 2.700v1.300M19.200 4.900l2 2 2-2M6.500 21.400h-1a2.700 2.700 0 0 1-2.700-2.700v-1.300M.8 19.100l2-2 2 2" fill="none" stroke="${LIGHT}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  chest: `<path fill="${LIGHT}" d="M2.4 11.3V9.2a5 5 0 0 1 5-5h9.2a5 5 0 0 1 5 5v2.1z"/><path fill="${DARK}" d="M3 12.6h18v6a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 18.6z"/><path fill="${LIGHT}" stroke="${WINE}" stroke-width="1.3" stroke-linejoin="round" d="M7.7 7.6h8.6v6.2l-4.3 4-4.3-4z"/>${letter(12, 11.6, 4.4, 1.35)}`,
+  swap: `<rect x="4" y="3" width="11" height="13.4" rx="2.4" fill="${DARK}"/><rect x="9" y="7.5" width="11" height="13.4" rx="2.4" fill="${LIGHT}" stroke="${WINE}" stroke-width="1.1"/>${letter(14.5, 14.2, 4.8, 1.5)}<path d="M17.5 2.6h1a2.7 2.7 0 0 1 2.7 2.7v1.3M19.2 4.9l2 2 2-2M6.5 21.4h-1a2.7 2.7 0 0 1-2.7-2.7v-1.3M.8 19.1l2-2 2 2" fill="none" stroke="${LIGHT}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
+  library: `<path fill="${DARK}" d="M3.2 5.2a1.5 1.5 0 0 1 1.5-1.5H8v16.6H4.7a1.5 1.5 0 0 1-1.5-1.5z"/><path fill="${WINE}" d="M5 6.5h1.3v11H5z"/><rect x="8.7" y="2.8" width="12.3" height="18.4" rx="2" fill="${LIGHT}"/><path fill="${DARK}" d="M8.7 4.8a2 2 0 0 1 2-2v18.4a2 2 0 0 1-2-2z"/>${letter(15.9, 12, 5.8, 1.7)}`,
+  inbox: `${twoTone('talk', 14, '<path d="M5.6 3.4h12.8a3.4 3.4 0 0 1 3.4 3.4v7.4a3.4 3.4 0 0 1-3.4 3.4H11l-5 4v-4h-.4a3.4 3.4 0 0 1-3.4-3.4V6.8a3.4 3.4 0 0 1 3.4-3.4z"/>')}${letter(12, 10.3, 5.8, 1.7)}`,
+  search: `<path d="M16.2 16.2l5 5" stroke="${DARK}" stroke-width="3.6" stroke-linecap="round"/><circle cx="10.2" cy="10.2" r="8" fill="${LIGHT}"/><circle cx="10.2" cy="10.2" r="7" fill="none" stroke="${DARK}" stroke-width="2"/>${letter(10.2, 10.3, 4.6, 1.5)}`,
 };
 /** Not on the list yet: the badge's edge only, tinted in the app. */
 const WANTED_LINE = `<path d="${star}" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><g fill="#fff">${balls}</g>`;

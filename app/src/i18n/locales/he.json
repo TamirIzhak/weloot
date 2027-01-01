@@ -302,7 +302,7 @@
     "noRatings": "עדיין אין דירוגים",
     "trades": "החלפות שהושלמו",
     "games": {
-      "wantlist": "מבוקשים",
+      "wantlist": "משחקים מבוקשים",
       "alerts": "התראות",
       "library": "הספרייה שלי"
     },
@@ -1111,7 +1111,7 @@
     "loadFailed": "לא הצלחנו לטעון משחקים. בדקו את החיבור לאינטרנט.",
     "saveFailed": "לא הצלחנו לשמור. נסו שוב.",
     "consoles": "הקונסולות שלי",
-    "consolesMore": "\u2066{{console}} +{{n}}\u2069"
+    "consolesMore": "⁦{{console}} +{{n}}⁩"
   },
   "library": {
     "private": "רק אתם רואים",
@@ -1144,7 +1144,9 @@
   },
   "stash": {
     "title": "הסטאש",
-    "count": "{{list}} ({{n}})"
+    "count": "{{list}} ({{n}})",
+    "notFound": "אין כאן משחק כזה",
+    "search": "חיפוש ({{n}})"
   },
   "addGames": {
     "title": "הוספת משחקים",

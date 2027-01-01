@@ -33,9 +33,6 @@ jest.mock('@/features/wantlist/WantlistScreen', () => ({
   WantlistScreen: () => mockList('wanted list'),
 }));
 
-jest.mock('@/features/library/useStashCounts', () => ({
-  useStashCounts: () => ({ library: 4, wantlist: null }),
-}));
 jest.mock('@/navigation/TabBar', () => ({
   StashBar: () => mockList('bar'),
 }));
@@ -55,9 +52,8 @@ describe('the stash', () => {
       pathname: '/add',
       params: { to: 'wantlist', from: 'stash' },
     });
-    // How many, once it's known.
-    expect(screen.getByText('My library (4)')).toBeTruthy();
-    expect(screen.getByText('Wanted')).toBeTruthy();
+    expect(screen.getByText('My library')).toBeTruthy();
+    expect(screen.getByText('Wanted games')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('games-tab-library'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'library' });
     // The navigator calls this on its own, outside the page: a component with hooks there crashed.

@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reani
 import { colors } from '@/theme/tokens';
 
 import { cn } from './cn';
+import { Sign, type SignName } from './Sign';
 import { Text } from './Text';
 
 /** Pages side by side under the wine header: the open one is gold and underlined. */
@@ -15,7 +16,7 @@ export function PageTabs<Key extends string>({
   at,
   testID,
 }: {
-  tabs: readonly { key: Key; label: string }[];
+  tabs: readonly { key: Key; label: string; sign?: SignName }[];
   open: Key;
   onOpen: (key: Key) => void;
   /** Which page is in view while they're swiped (SwipePages): the line goes along. */
@@ -25,7 +26,7 @@ export function PageTabs<Key extends string>({
 }) {
   return (
     <View className="flex-row border-b-2 border-text-primary/20" accessibilityRole="tablist">
-      {tabs.map(({ key, label }) => {
+      {tabs.map(({ key, label, sign }) => {
         const selected = key === open;
         return (
           <Pressable
@@ -34,15 +35,16 @@ export function PageTabs<Key extends string>({
             accessibilityState={{ selected }}
             onPress={() => onOpen(key)}
             className={cn(
-              '-mb-0.5 min-h-12 flex-1 items-center justify-center border-b-4 px-1 active:opacity-80',
+              '-mb-0.5 min-h-12 flex-1 flex-row items-center justify-center gap-1.5 border-b-4 px-1 active:opacity-80',
               selected && !at ? 'border-primary' : 'border-transparent',
             )}
             testID={`${testID}-${key}`}
           >
+            {sign ? <Sign name={sign} size={26} /> : null}
             <Text
               variant="subheading"
               numberOfLines={1}
-              className={cn('text-[23px]', selected ? 'text-accent' : 'text-text-primary')}
+              className={cn('shrink text-[23px]', selected ? 'text-accent' : 'text-text-primary')}
             >
               {label}
             </Text>
