@@ -20,7 +20,6 @@ The `cloud` build has the same app ID as the `development` build, so it replaces
    ```
 
    It asks you to sign in to GitHub, asks for the keys (hidden as you type), and does the rest: the automatic $5 shutoff, photo storage, secrets, the deploy account and its GitHub key, then the first deploy and app build. It is safe to run again, for example to add a key you skipped.
-
 4. **Install the app:** when the build finishes on [expo.dev](https://expo.dev/accounts/tamiri/projects/weloot/builds), open it on the phone and install.
 5. **Load the game list** (needs the Twitch keys), once **Deliver to dev** is green: run the `load-games` job below.
 
@@ -28,13 +27,13 @@ If the very first deploy fails, wait a few minutes for Google to set up permissi
 
 ### What it sets on GitHub
 
-| Name                                                                                                                               | Kind     | For                                                      |
-| ---------------------------------------------------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------- |
-| `FIREBASE_DEV_SERVICE_ACCOUNT`                                                                                                     | Secret   | Deploys to the dev project. Never create one for prod    |
-| `EXPO_TOKEN`                                                                                                                       | Secret   | Builds and updates                                       |
-| `DEPLOY_BACKEND`, `PUBLISH_APP`                                                                                                    | Variable | `true` turns each half of **Deliver to dev** on          |
-| `ALGOLIA_APP_ID`, `ALGOLIA_SEARCH_KEY`, `DISCORD_CLIENT_ID`, `FACEBOOK_APP_ID`, `GOOGLE_WEB_CLIENT_ID`, `TERMS_URL`, `PRIVACY_URL` | Variable | Public app settings, copied to Expo before every publish |
-| `ENFORCE_APP_CHECK`                                                                                                                | Variable | `true` turns on App Check for callables (OWNER-TODO §11) |
+| Name                                                                                                                     | Kind     | For                                                      |
+| ------------------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------- |
+| `FIREBASE_DEV_SERVICE_ACCOUNT`                                                                                           | Secret   | Deploys to the dev project. Never create one for prod    |
+| `EXPO_TOKEN`                                                                                                             | Secret   | Builds and updates                                       |
+| `DEPLOY_BACKEND`, `PUBLISH_APP`                                                                                          | Variable | `true` turns each half of **Deliver to dev** on          |
+| `ALGOLIA_APP_ID`, `ALGOLIA_SEARCH_KEY`, `DISCORD_CLIENT_ID`, `FACEBOOK_APP_ID`, `GOOGLE_WEB_CLIENT_ID`, `TERMS_URL`, `PRIVACY_URL`          | Variable | Public app settings, copied to Expo before every publish |
+| `ENFORCE_APP_CHECK`                                                                                                      | Variable | `true` turns on App Check for callables (OWNER-TODO §11) |
 
 ## Automatic shutoff
 
