@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
-import { libraryKey, PLATFORMS } from '@weloot/shared';
+import { libraryKey } from '@weloot/shared';
 
 import {
   ActionSheet,
