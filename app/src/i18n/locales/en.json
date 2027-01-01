@@ -1107,8 +1107,6 @@
     "perfectMany": "Perfect matches",
     "getFor": "You can get it for {{title}}",
     "offer": "Offer",
-    "sending": "Sending your offer in a moment",
-    "sent": "Offer sent",
     "none": "No matches right now",
     "loadFailed": "We couldn’t load your matches"
   }

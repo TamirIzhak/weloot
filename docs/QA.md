@@ -189,7 +189,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Matches: two columns side by side, a game of mine in the middle of one and what it gets in the middle of the other, whose it is and how far. Above and below each, the games before and after it, half its size. A swipe up brings the one below, down the one above, a strong one further, and it always locks on a game; a finger stops it on the way. Another game of mine brings another column. From three games it goes round. A perfect match comes first, with a gold ring around the swap sign. A short tick for each game passed, unless vibration is off.
 - [ ] A press on the chosen game opens its page; back returns to the same swap.
 - [ ] The grid sign by each side: all its games; from 13, a search and consoles. A press chooses one. Back closes it.
-- [ ] Offer: the covers cross over, and after 7 seconds it's sent, with a way to its chat. Undo brings the swap back and sends nothing.
+- [ ] Offer: the covers cross over and the ready offer opens; back sends nothing and returns to the same swap. After sending, that person isn't in Matches until the offer is over.
 - [ ] With 1 game and with hundreds: nothing jumps, and a strong swipe turns twelve games at most.
 - [ ] Nobody wants a game of mine: "No matches right now" and adding games.
 - [ ] Inbox: one row above the chats, the same height for 1 match and for 20 and more. One opens its ready offer; more open Matches. The push of a perfect match opens the ready offer too.

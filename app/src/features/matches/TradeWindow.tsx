@@ -30,6 +30,8 @@ const WHO = 62;
 const BUTTON = 72;
 const SIGN = 48;
 const CROSS = { duration: 620, easing: Easing.inOut(Easing.cubic) };
+/** By then the ready offer covers the screen. */
+const BACK_MS = 500;
 type Side = 'give' | 'get';
 
 /**
@@ -99,6 +101,8 @@ export function TradeWindow({
   const commit = () => {
     setCrossing(null);
     onOffer(mine, chosen);
+    // Back from the ready offer, both are where they were.
+    setTimeout(() => flown.set(0), BACK_MS);
   };
   const offer = () => {
     if (calm) return commit();
