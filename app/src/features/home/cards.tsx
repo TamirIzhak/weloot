@@ -86,7 +86,7 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
 
 function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean }) {
   const { t } = useTranslation();
-  const { all, distance, wantsYours, worksOn, copies } = useListingLabels(item);
+  const { all, distance, wantsYours, copies } = useListingLabels(item);
   return (
     <View className={`flex-row items-center gap-3 px-3 ${first ? '' : 'border-t-2 border-border'}`}>
       <Pressable
@@ -117,9 +117,9 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
               item.areaName && isolate(item.areaName),
             ])}
           </Text>
-          {(copies ?? wantsYours ?? worksOn) ? (
+          {(copies ?? wantsYours) ? (
             <Text variant="caption" tone="accent" numberOfLines={1}>
-              {[copies, worksOn, wantsYours].filter(Boolean).join(' · ')}
+              {[copies, wantsYours].filter(Boolean).join(' · ')}
             </Text>
           ) : null}
         </View>

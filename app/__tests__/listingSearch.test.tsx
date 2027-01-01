@@ -420,7 +420,7 @@ describe('Search tab', () => {
     mockPartners = [];
   });
 
-  it('includes PS4 games that work on PS5 and says so, unless switched off', async () => {
+  it('includes PS4 games that work on PS5, each with its own console, unless switched off', async () => {
     mockSearch.mockResolvedValue(page([{ ...RECORD, platform: 'ps4', playsOn: ['ps5'] }]));
     await render(<ListingSearchScreen />);
     await fireEvent.press(screen.getByTestId('search-filters-toggle'));
@@ -431,7 +431,8 @@ describe('Search tab', () => {
     expect(listingRequests().at(-1)).toMatchObject({
       filters: expect.stringContaining('(platform:ps5 OR playsOn:ps5)'),
     });
-    expect(screen.getByLabelText(/PS4, Works on .*PS5/)).toBeTruthy();
+    expect(screen.getByLabelText(/PS4/)).toBeTruthy();
+    expect(screen.queryByLabelText(/Works on/)).toBeNull();
 
     await fireEvent.press(screen.getByTestId('search-filters-toggle'));
     await fireEvent(screen.getByTestId('filter-older'), 'valueChange', false);

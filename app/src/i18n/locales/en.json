@@ -628,7 +628,6 @@
     "tile": {
       "distance": "~{{km}} km",
       "wantsYours": "Wants your {{title}}",
-      "worksOn": "Works on {{console}}",
       "copies": "{{n}} copies"
     },
     "detail": {
@@ -655,8 +654,7 @@
       "distance": "Distance",
       "genre": "Genre",
       "orTrade": "or trade",
-      "listedOn": "Listed {{date}}",
-      "alsoOn": "also works on {{consoles}}"
+      "listedOn": "Listed {{date}}"
     }
   },
   "search": {

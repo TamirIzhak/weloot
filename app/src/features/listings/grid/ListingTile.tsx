@@ -33,8 +33,6 @@ export type ListingTileData = {
   distanceKm?: number;
   /** Other consoles this copy plays on. */
   playsOn?: PlatformKey[];
-  /** The viewer's console, when this copy is for an older one that plays on it. */
-  worksOn?: PlatformKey | undefined;
   /** The viewer's game this listing's owner wants (a perfect match). */
   wantsYours?: string;
   /** How many copies of this game this card stands for, when more than one (Home). */
@@ -67,7 +65,7 @@ export function ListingTile({
   /** A control on the tile's end side (e.g. the Wanted sign), reachable on its own by screen readers. */
   accessory?: ReactNode;
 }) {
-  const { distance, wantsYours, worksOn, all: label } = useListingLabels(item);
+  const { distance, wantsYours, all: label } = useListingLabels(item);
 
   const cover = (coverWidth: number) => (
     <View className="flex-1 overflow-hidden bg-surface-raised">
@@ -113,9 +111,9 @@ export function ListingTile({
               {item.gameTitle}
             </Text>
             {where}
-            {(worksOn ?? wantsYours) ? (
+            {wantsYours ? (
               <Text variant="caption" tone="accent" numberOfLines={1}>
-                {[worksOn, wantsYours].filter(Boolean).join(' · ')}
+                {wantsYours}
               </Text>
             ) : null}
           </View>
