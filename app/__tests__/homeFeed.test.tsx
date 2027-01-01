@@ -275,6 +275,8 @@ describe('Home feed', () => {
     await fireEvent.press(screen.getByTestId('home-console-switch'));
     await settle();
     expect(tiles('home-near')).toEqual(['b']);
+    // Nothing within reach: these aren't "near you".
+    expect(screen.queryByText('Games near you')).toBeNull();
     expect(screen.queryByTestId('home-nothing')).toBeNull();
   });
 
@@ -462,13 +464,35 @@ describe('Home feed', () => {
     await fireEvent.press(screen.getByTestId('home-near-all'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/feed/[kind]',
-      params: { kind: 'near', platform: 'ps5' },
+      params: { kind: 'games', platform: 'ps5' },
     });
     // A console nobody lists for: says so, shows the others' games, and a way back.
     await fireEvent.press(screen.getByTestId('home-console-xbox_one'));
     expect(tiles('home-near')).toEqual(['a', 'b', 'd', 'e']);
     await fireEvent.press(screen.getByTestId('home-nothing-go'));
     expect(useHomeConsole.getState().platform).toBeNull();
+  });
+
+  it('has only games within 25 km "near you", nearest first, whatever radius was chosen', async () => {
+    mockViewer = { uid: 'me', excludedUserIds: ['me'], radiusKm: 100, pending: false };
+    useBrowsingLocation.setState({
+      location: { source: 'city', lat: 32.0, lng: 34.8, cityId: '5000' },
+    });
+    const at = (lat: number) => ({ _geoloc: { lat, lng: 34.8 } });
+    answer(
+      [hit('a', at(32.15)), hit('b', at(32.42))],
+      [hit('c', at(32.01)), hit('d', at(32.1)), hit('e', at(32.5))],
+    );
+    await renderHome();
+    await settle();
+    expect(screen.getByText('Games near you')).toBeTruthy();
+    expect(tiles('home-near')).toEqual(['c', 'd', 'a']);
+    await fireEvent.press(screen.getByTestId('home-near-all'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'near' } });
+    mockSearch.mockClear();
+    await renderHome(<FeedScreen kind="near" />);
+    await settle();
+    expect(mockSearch.mock.calls[0]?.[0].requests[0]).toMatchObject({ aroundRadius: 25_000 });
   });
 
   it('opens a category nearest first, from anywhere', async () => {
