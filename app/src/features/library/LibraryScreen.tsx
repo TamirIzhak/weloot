@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, View } from 'react-native';
 
@@ -40,10 +40,15 @@ const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.
 export function LibraryScreen({
   uid,
   managing,
+  offering,
+  onOffered,
   open = true,
 }: {
   uid: string;
   managing?: string;
+  /** A game to list right away (its library key), from a push. `onOffered` once that's done. */
+  offering?: string | undefined;
+  onOffered?: () => void;
   open?: boolean;
 }) {
   const { t } = useTranslation();
@@ -59,6 +64,25 @@ export function LibraryScreen({
   const ready = useNews((s) => s.ready);
   const asked = useNews((s) => s.noticed[uid]?.waiting);
   const noticeWaiting = useNews((s) => s.noticeWaiting);
+
+  const loaded = library.status === 'ready' && mine.status === 'ready';
+  const toOffer =
+    loaded && offering
+      ? library.games.find(
+          (game) =>
+            game.id === offering &&
+            !mine.listings.some(
+              (l) => isLive(l) && libraryKey(l.igdbGameId, l.platform) === offering,
+            ),
+        )
+      : undefined;
+  useEffect(() => {
+    if (!loaded || !offering) return;
+    onOffered?.();
+    if (toOffer) offer(toOffer);
+    // Once for each push, whatever changes here later.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, offering]);
 
   if (library.status === 'loading' || mine.status === 'loading')
     return <ActivityIndicator color={colors.primary} />;

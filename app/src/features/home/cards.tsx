@@ -4,7 +4,7 @@ import { FlatList, Pressable, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
-import { Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
+import { CaseStrip, Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
 import { facts, useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { SIGN_INSET } from '@/features/listings/grid/density';
@@ -54,11 +54,15 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
           className="overflow-hidden rounded-[12px] bg-surface-raised"
           style={{ height: COVER_HEIGHT }}
         >
-          <CardPictures
-            item={item}
-            width={COVER_WIDTH}
-            empty={<NoPicture item={item} size={44} />}
-          />
+          {/* As in the stash: the console on the case, above the picture and never on it (owner, 2027-01-01). */}
+          <CaseStrip label={PLATFORMS[item.platform].label} />
+          <View className="flex-1">
+            <CardPictures
+              item={item}
+              width={COVER_WIDTH}
+              empty={<NoPicture item={item} size={44} />}
+            />
+          </View>
         </View>
         {item.isNew ? <Dot className="absolute -end-1 -top-1" testID={`new-${item.id}`} /> : null}
         <View className="pt-1.5">

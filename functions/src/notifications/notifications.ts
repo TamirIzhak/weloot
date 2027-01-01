@@ -68,6 +68,8 @@ const TEXT: Record<string, Record<Language, string>> = {
     en: 'Confirm your swap of {game} with {name}, so it counts for you both.',
     he: 'אשרו את ההחלפה של {game} עם {name}, כדי שתיספר לשניכם.',
   },
+  swapOnTitle: { en: 'Finished {game}?', he: 'סיימתם את {game}?' },
+  swapOnBody: { en: 'Swap it on', he: 'תחליפו הלאה' },
   appTitle: { en: 'WeLoot', he: 'WeLoot' },
 };
 
@@ -76,6 +78,12 @@ function text(key: string, language: Language, values: Record<string, string>): 
   for (const [k, v] of Object.entries(values)) out = out.split(`{${k}}`).join(v);
   return out;
 }
+
+/** Three weeks after a swap: is the game ready for its next one? */
+export const swapOnPush = (language: Language, game: string) => ({
+  title: text('swapOnTitle', language, { game }),
+  body: text('swapOnBody', language, {}),
+});
 
 /**
  * Sends one push to a user if they keep that kind on and have a device registered. Returns whether it was sent.

@@ -55,7 +55,11 @@ export default function MySection() {
   const router = useRouter();
   const auth = useAuth();
   const inset = useSafeAreaInsets().bottom + TAB_BAR_HEIGHT + 32;
-  const { section, manage } = useLocalSearchParams<{ section: string; manage?: string }>();
+  const { section, manage, offer } = useLocalSearchParams<{
+    section: string;
+    manage?: string;
+    offer?: string;
+  }>();
   const list = section === 'library' ? 'library' : 'wantlist';
   const at = useSharedValue(TABS.indexOf(list));
   if (auth.status !== 'signedIn') return <Redirect href="/" />;
@@ -97,7 +101,13 @@ export default function MySection() {
             contentContainerStyle={{ paddingBottom: inset + 60 }}
           >
             {page === 'library' ? (
-              <LibraryScreen uid={uid} managing={manage} open={list === 'library'} />
+              <LibraryScreen
+                uid={uid}
+                managing={manage}
+                offering={offer}
+                onOffered={() => router.setParams({ offer: undefined })}
+                open={list === 'library'}
+              />
             ) : (
               <WantlistScreen uid={uid} />
             )}

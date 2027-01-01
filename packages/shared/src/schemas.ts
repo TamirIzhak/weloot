@@ -580,6 +580,8 @@ export const dealSchema = z
     ratedBy: z.array(uid).max(2).optional(),
     /** 🔒 What each side received is in their library. Older deals don't have it. */
     inLibrary: z.boolean().optional(),
+    /** 🔒 Each side was asked whether to swap on what they got (three weeks later). */
+    swapOnAt: timestampSchema.optional(),
     cancelReason: z.string().min(1).max(300).optional(),
   })
   .refine((deal) => deal.cashAgorot === 0 || deal.cashPayerId !== undefined, {

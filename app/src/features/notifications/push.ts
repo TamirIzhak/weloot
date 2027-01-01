@@ -95,7 +95,8 @@ export function watchTokenRefresh(): () => void {
 /** Where a push leads (the data the functions send). */
 export type PushTarget =
   | { pathname: '/conversations/[id]'; params: { id: string } }
-  | { pathname: '/listings/[id]'; params: { id: string } };
+  | { pathname: '/listings/[id]'; params: { id: string } }
+  | { pathname: '/me/[section]'; params: { section: 'library'; offer: string } };
 
 export function targetOf(data: Record<string, unknown> | undefined): PushTarget | null {
   if (data?.type === 'conversation' && typeof data.conversationId === 'string') {
@@ -103,6 +104,10 @@ export function targetOf(data: Record<string, unknown> | undefined): PushTarget 
   }
   if (data?.type === 'listing' && typeof data.listingId === 'string') {
     return { pathname: '/listings/[id]', params: { id: data.listingId } };
+  }
+  // A game from a swap a while ago: straight to listing it.
+  if (data?.type === 'library' && typeof data.game === 'string') {
+    return { pathname: '/me/[section]', params: { section: 'library', offer: data.game } };
   }
   return null;
 }

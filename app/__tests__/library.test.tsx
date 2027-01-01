@@ -296,3 +296,34 @@ describe('a game from a swap', () => {
     });
   });
 });
+
+describe('a game from a push', () => {
+  const game = {
+    id: '7_ps5',
+    data: {
+      igdbGameId: 7,
+      platform: 'ps5',
+      gameTitle: 'Astro Bot',
+      createdAt: { toMillis: () => 0 },
+    },
+  };
+
+  it('goes straight to listing it, once', async () => {
+    mockGames = [game];
+    mockState = { status: 'ready', listings: [] };
+    const done = jest.fn();
+    const view = await render(wrap(<LibraryScreen uid="u1" offering="7_ps5" onOffered={done} />));
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/add/publish'));
+    await view.rerender(wrap(<LibraryScreen uid="u1" offering="7_ps5" onOffered={done} />));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('only shows the library when the game is listed by now, or gone', async () => {
+    mockGames = [game];
+    mockState = { status: 'ready', listings: [listing({ igdbGameId: 7 })] };
+    await render(wrap(<LibraryScreen uid="u1" offering="7_ps5" />));
+    await render(wrap(<LibraryScreen uid="u1" offering="8_ps5" />));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});
