@@ -200,7 +200,7 @@ describe('Home feed', () => {
   it('shows a guest new listings and an invitation to join, no matches', async () => {
     await renderHome();
     await settle();
-    expect(screen.getByText('New')).toBeTruthy();
+    expect(screen.getByText('Games')).toBeTruthy();
     expect(screen.getByText('Fresh Game')).toBeTruthy();
     expect(screen.queryByTestId('home-for-you')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-join-cta'));
@@ -243,13 +243,76 @@ describe('Home feed', () => {
     await renderHome();
     await settle();
     expect(mockSearch).toHaveBeenCalledTimes(2);
-    expect(tiles('home-new')).toEqual(['b', 'c']);
-    // Up to ₪100, nearest first, three at most; they don't show again under New.
-    expect(tiles('home-bargains')).toEqual(['a', 'd', 'e']);
+    // New ones first, then the nearest, cheap or not; ten at most.
+    expect(tiles('home-near')).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']);
+    expect(screen.queryByTestId('home-bargains')).toBeNull();
     // Only genres somebody lists.
     expect(screen.getAllByTestId(/^home-genre-/)).toHaveLength(2);
     await fireEvent.press(screen.getByTestId('home-genre-rpg'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/feed/[kind]', params: { kind: 'rpg' } });
+  });
+
+  it('lists up to three bargains that aren’t in the first row', async () => {
+    const sale = (agorot: number) => ({ isForSale: true, askingPriceAgorot: agorot });
+    answer(
+      [],
+      [
+        ...'abcdefghij'.split('').map((id) => hit(id)),
+        hit('k', sale(10100)),
+        ...'lmno'.split('').map((id) => hit(id, sale(10000))),
+      ],
+    );
+    await renderHome();
+    await settle();
+    expect(tiles('home-near')).toHaveLength(10);
+    expect(tiles('home-bargains')).toEqual(['l', 'm', 'n']);
+  });
+
+  it('shows a console’s games when all of them are old, cheap and far', async () => {
+    useBrowsingLocation.setState({
+      location: { source: 'city', lat: 29.55, lng: 34.95, cityId: '2600' },
+    });
+    answer(
+      [hit('a', { platform: 'ps5' })],
+      [hit('b', { isForSale: true, askingPriceAgorot: 5000 })],
+    );
+    await renderHome();
+    await settle();
+    await fireEvent.press(screen.getByTestId('home-console-switch'));
+    await settle();
+    expect(tiles('home-near')).toEqual(['b']);
+    expect(screen.queryByTestId('home-nothing')).toBeNull();
+  });
+
+  it('searches for a console with few games among the nearest, only then', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => hit(`g${i}`, { igdbGameId: 300 + i }));
+    mockSearch.mockImplementation(async ({ requests }: { requests: { filters?: string }[] }) => ({
+      results: [
+        String(requests[0]?.filters).includes('xbox_one')
+          ? { hits: [hit('x', { platform: 'xbox_one' })], nbHits: 1, nbPages: 1 }
+          : { hits: many, nbHits: 500, nbPages: 5 },
+      ],
+    }));
+    await renderHome();
+    await settle();
+    await fireEvent.press(screen.getByTestId('home-console-switch'));
+    await settle();
+    expect(mockSearch).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByTestId('home-console-xbox_one'));
+    await settle();
+    expect(mockSearch).toHaveBeenCalledTimes(3);
+    expect(tiles('home-near')).toEqual(['x']);
+  });
+
+  it('says so when it couldn’t load, and tries again', async () => {
+    mockSearch.mockRejectedValue(new Error('offline'));
+    await renderHome();
+    await settle();
+    expect(screen.queryByTestId('home-nothing')).toBeNull();
+    answer([hit('a')], []);
+    await fireEvent.press(within(screen.getByTestId('home-error')).getByText('Try again'));
+    await settle();
+    expect(tiles('home-near')).toEqual(['a']);
   });
 
   describe('red dots (#210)', () => {
@@ -334,7 +397,7 @@ describe('Home feed', () => {
     await renderHome(<HomeScreen ref={ref} />);
     await settle();
     const shown = () =>
-      within(screen.getByTestId('home-new'))
+      within(screen.getByTestId('home-near'))
         .getAllByText(/^(Game \d+|Brand New)$/)
         .map((node) => node.props.children as string);
     const pull = () =>
@@ -367,7 +430,7 @@ describe('Home feed', () => {
     await renderHome();
     await settle();
     // Another console is another game to swap.
-    expect(tiles('home-new')).toEqual(['a', 'c', 'd']);
+    expect(tiles('home-near')).toEqual(['a', 'c', 'd']);
     expect(within(screen.getByTestId('listing-tile-a')).getByText(/3 copies/)).toBeTruthy();
     expect(within(screen.getByTestId('listing-tile-c')).queryByText(/copies/)).toBeNull();
     await fireEvent.press(screen.getByTestId('listing-tile-a'));
@@ -401,15 +464,15 @@ describe('Home feed', () => {
     await fireEvent.press(screen.getByTestId('home-console-ps5'));
     await settle();
     expect(mockSearch).toHaveBeenCalledTimes(2);
-    expect(tiles('home-new')).toEqual(['b']);
-    expect(tiles('home-bargains')).toEqual(['d']);
-    await fireEvent.press(screen.getByTestId('home-bargains-all'));
+    expect(tiles('home-near')).toEqual(['b', 'd']);
+    await fireEvent.press(screen.getByTestId('home-near-all'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/feed/[kind]',
-      params: { kind: 'bargains', platform: 'ps5' },
+      params: { kind: 'near', platform: 'ps5' },
     });
-    // A console nobody lists for: a way back.
+    // A console nobody lists for: says so, shows the others' games, and a way back.
     await fireEvent.press(screen.getByTestId('home-console-xbox_one'));
+    expect(tiles('home-near')).toEqual(['a', 'b', 'd', 'e']);
     await fireEvent.press(screen.getByTestId('home-nothing-go'));
     expect(useHomeConsole.getState().platform).toBeNull();
   });
@@ -443,7 +506,7 @@ describe('Home feed', () => {
     expect(String(request?.filters)).toMatch(
       /^createdAtMs > \d+ AND NOT userId:"me" AND NOT userId:"troll"$/,
     );
-    expect(screen.getByText('New near you')).toBeTruthy();
+    expect(screen.getByText('Games near you')).toBeTruthy();
   });
 
   it('keeps matches to the chosen distance once a location is set', async () => {
@@ -566,6 +629,8 @@ describe('Home feed', () => {
     await settle();
     expect(mockCallable).toHaveBeenCalledWith({ lat: 32.79, lng: 34.99, radiusKm: 25 });
     expect(screen.getByText('4 near you want Zelda (Switch)')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-console-ps5'));
+    expect(screen.queryByTestId('home-wanted-near')).toBeNull();
   });
 
   it('shows what alerts found, marks it seen, and records an opening', async () => {

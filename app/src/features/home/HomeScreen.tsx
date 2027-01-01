@@ -3,9 +3,9 @@ import { useContext, useEffect, useImperativeHandle, useState, type Ref } from '
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { dealt, PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
+import { dealt, PLATFORM_KEYS, PLATFORMS, type PlatformKey } from '@weloot/shared';
 
-import { Button, Card, Chip, Text } from '@/components';
+import { Button, Card, Chip, ErrorState, Text } from '@/components';
 import {
   markOpened,
   markSeen,
@@ -38,7 +38,7 @@ import { useHeld, useStill } from './still';
 export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
 
 /**
- * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: games for them, then new listings, bargains and genres around. Guests start with what WeLoot is. Each game shows
+ * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: games for them, then those around, bargains and genres around. Guests start with what WeLoot is. Each game shows
  * once (more copies of it are counted on its card, #204), at most five parts, and the console chosen on top applies to all of them.
  */
 export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
@@ -79,7 +79,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     perfect,
   });
   useSwapNews(uid, livePerfect);
-  const { around, reload, known, copiesOf } = useHomeListings(
+  const { around, retry, reload, known, copiesOf } = useHomeListings(
     platform,
     new Set((forYou ?? []).map((tile) => tile.id)),
     deal,
@@ -95,7 +95,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
       next(
         [
           ...mine.map((tile) => tile.id),
-          ...copiesOf([...(around?.latest ?? []), ...(around?.bargains ?? [])]),
+          ...copiesOf([...(around?.near ?? []), ...(around?.bargains ?? [])]),
         ],
         [...known, ...[...(perfect ?? []), ...(wanted ?? [])].map((tile) => tile.id)],
       );
@@ -126,7 +126,8 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     renderWantButton: wantButton,
   };
   const matchesLeft = (wanted ?? []).some(fits) ? 'wanted' : perfect?.some(fits) ? 'perfect' : null;
-  const nothing = around !== null && around.latest.length === 0 && around.bargains.length === 0;
+  // None for this console, or none at all. Games under "For you" count.
+  const nothing = around !== null && (around.others || around.near.length === 0) && !forYou?.length;
 
   return (
     <View className="gap-6" testID="home-feed">
@@ -146,13 +147,23 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
       ) : (
         <Join />
       )}
-      <Shelf
-        {...shelf}
-        title={t(hasArea ? 'home.new.title' : 'home.new.titleAnywhere')}
-        items={around?.latest ?? null}
-        onSeeAll={seeAll('new')}
-        testID="home-new"
-      />
+      {nothing ? <NothingHere /> : null}
+      {retry ? (
+        <ErrorState
+          title={t('search.error')}
+          retryLabel={t('common.retry')}
+          onRetry={retry}
+          testID="home-error"
+        />
+      ) : (
+        <Shelf
+          {...shelf}
+          title={t(hasArea ? 'home.near.title' : 'home.near.titleAnywhere')}
+          items={around?.near ?? null}
+          onSeeAll={around?.others ? undefined : seeAll('near')}
+          testID="home-near"
+        />
+      )}
       <Shelf
         {...shelf}
         layout="list"
@@ -161,8 +172,7 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
         onSeeAll={seeAll('bargains')}
         testID="home-bargains"
       />
-      {nothing ? <NothingHere /> : null}
-      {uid ? <WantedNearYou /> : null}
+      {uid ? <WantedNearYou platform={platform} /> : null}
       {around && around.genres.length > 0 ? (
         <View className="gap-2.5 px-4" testID="home-genres">
           <Text variant="heading">{t('home.genres')}</Text>
@@ -401,7 +411,7 @@ function NothingHere() {
       <Text tone="secondary">
         {platform
           ? t('home.nothing', { platform: isolate(PLATFORMS[platform].label) })
-          : t('home.new.empty')}
+          : t('home.near.empty')}
       </Text>
       <Button
         variant="secondary"
@@ -414,7 +424,7 @@ function NothingHere() {
 }
 
 /** "4 people near you want Zelda (Switch)": real counts for the games the user has listed; hidden without any. */
-function WantedNearYou() {
+function WantedNearYou({ platform }: { platform: PlatformKey | null }) {
   const { t } = useTranslation();
   const viewer = useViewer();
   const language = currentLanguage();
@@ -423,12 +433,16 @@ function WantedNearYou() {
     viewer.uid,
     browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: viewer.radiusKm } : null,
   );
-  if (state.status !== 'ready' || state.value.length === 0) return null;
+  const games =
+    state.status === 'ready'
+      ? state.value.filter((game) => platform === null || game.platform === platform)
+      : [];
+  if (games.length === 0) return null;
   return (
     <View className="gap-2.5 px-4" testID="home-wanted-near">
       <Text variant="heading">{t('home.wantedNear.title')}</Text>
       <Card className="gap-2.5 p-4">
-        {state.value.map((game) => (
+        {games.map((game) => (
           <Text
             key={`${game.igdbGameId}_${game.platform}`}
             testID={`wanted-near-${game.igdbGameId}_${game.platform}`}
