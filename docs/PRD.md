@@ -315,6 +315,7 @@ Closing a swap has two separate jobs with different rules (owner decision, 2026-
 - After an offer is accepted the chat header shows the **deal summary** (games, cash, status) and actions **"Swapped"** and **"Cancel deal"**.
 - **Safety tips card** (shown once per deal, both languages): meet in a public place, check the disc/cartridge before swapping, prefer Bit over carrying cash, never pay in advance to someone you haven't met, report anything suspicious.
 - **Swap reminder:** 2 days after acceptance, if nobody has closed it, both get _"Did the swap happen?"_ with Swapped / Not yet / Cancel.
+- **Swap it on** (owner, 2027-01-01): three weeks after a completed swap, in the evening, each side gets one push about a game they received, if it's still in their library and not listed: _"Finished {game}? Swap it on"_. A tap opens listing it. Once per swap; off with the Deals notifications.
 - **Cancel deal** (before anyone confirmed, either side, reason required) → reserved listings back to `active`; repeated cancellations are visible to support.
 - AC: a listing closes on its owner's action alone; trade counts and ratings require both confirmations; `listing_closed`, `listing_closed_outside`, `deal_confirmed`, `deal_completed`, `deal_cancelled`, `deal_disputed` events.
 

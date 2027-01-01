@@ -24,6 +24,7 @@ import {
   invalidateOffersFor,
 } from './conversations/conversations';
 import { handleDealAction, runDealReminders } from './conversations/deals';
+import { runSwapOn } from './conversations/swapOn';
 import { deleteChatPhotosOf } from './conversations/chatPhotos';
 import { leaveConversations } from './conversations/leaveConversations';
 import { handleRateUser } from './conversations/ratings';
@@ -311,6 +312,7 @@ export const dealRemindersScheduled = onSchedule(
   { schedule: 'every 60 minutes', timeZone: 'Asia/Jerusalem' },
   async () => {
     await runDealReminders(adminDb());
+    await runSwapOn({ db: adminDb(), sender: pushSender() });
   },
 );
 export const expireOffersScheduled = onSchedule(

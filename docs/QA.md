@@ -430,3 +430,10 @@ On a phone:
 
 - [ ] Take a game off Wanted on Home, then pull: it's gone from For you, unless an alert found it. Without a pull it stays where it is, on purpose.
 - [ ] Someone lists two games and you want one: only that one's page says "perfect match".
+
+## Swap it on, and the console on Home's covers (2027-01-01)
+
+Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 to 20:00 in Israel, both languages, not for a game that's listed or gone, not with Deals notifications off.
+
+- [ ] Home's covers have the console in a gold strip above the picture, in Hebrew and English; the longest (Series X|S) fits.
+- [ ] After a real swap of three weeks: the push comes, and a tap opens "How to list it" for that game; Back leads to the library.

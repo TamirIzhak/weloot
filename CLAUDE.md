@@ -39,6 +39,12 @@ Before building something the owner asks for, check it: does it do what they wan
 - Small and easy to undo: build the better way, and say plainly that it differs from the request. Otherwise wait for an answer.
 - Without a doubt, just build; don't invent one. Never keep a disagreement to yourself, also when you notice it later.
 
+### The owner's list of open topics (owner decision, 2027-01-01)
+The owner jumps between topics, so questions get lost in the chat. A private artifact in the owner's account, "מה פתוח ב־WeLoot" (slug `573f04fc-a23f-4791-83e8-1b4e6eb52682`), holds them, in its database's `items` collection.
+- **Read it** when a session starts and before each report. `status: "answered"` is waiting for you: the owner answered or added it there.
+- **Write to it** at once when a question, idea or request isn't dealt with in the same turn, and when something needs checking on the phone. Hebrew, short, with a recommendation and one or two `options`.
+- Statuses: `ask`, `answered`, `check` (on the phone), `build`, `done` (say what happened in `result`).
+
 ### When to stop and ask instead of deciding
 - **Anything that can cost the owner money** (owner decision, 2026-12-30): a new paid service or plan, going past a free allowance, or a change that raises usage noticeably. Say what it could cost and how it is limited, *before* doing it, and keep `docs/COSTS.md` current. Put server changes (`functions/`, `packages/shared/`) together, at most one or two merges a day: each rebuilds every function.
 - Anything listed as **[OPEN-x]** in PRD §14 — build behind config/an interface with a `TODO(OPEN-x)` and say so; never invent business rules, fees, legal flows or vendor behavior.
