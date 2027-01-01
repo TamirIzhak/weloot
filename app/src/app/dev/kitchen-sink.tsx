@@ -2,7 +2,6 @@ import { Redirect, useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   Badge,
@@ -16,6 +15,7 @@ import {
   Skeleton,
   Text,
   useToast,
+  Screen,
 } from '@/components';
 import {
   currentLanguage,
@@ -61,7 +61,7 @@ export default function KitchenSink() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
+    <Screen topOnly>
       <ScrollView contentContainerClassName="gap-8 p-4 pb-24">
         <View className="flex-row items-center justify-between">
           <Text variant="heading">{t('kitchenSink.title')}</Text>
@@ -277,7 +277,7 @@ export default function KitchenSink() {
           </View>
         </Section>
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 

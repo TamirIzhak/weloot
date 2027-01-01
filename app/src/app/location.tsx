@@ -3,11 +3,10 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { nearestCity } from '@weloot/shared';
 
-import { Button, Text } from '@/components';
+import { Button, Text, Screen } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useBrowsingLocation, type BrowsingLocation } from '@/features/location/browsingLocation';
 import { CitySearch } from '@/features/location/CitySearch';
@@ -60,7 +59,7 @@ export default function BrowsingLocationScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" testID="browsing-location">
+    <Screen testID="browsing-location">
       <View className="flex-row justify-end px-4 pt-2">
         <Pressable
           accessibilityRole="button"
@@ -127,6 +126,6 @@ export default function BrowsingLocationScreen() {
           testID="browse-city"
         />
       </ScrollView>
-    </SafeAreaView>
+    </Screen>
   );
 }

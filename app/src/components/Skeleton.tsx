@@ -19,7 +19,7 @@ export type SkeletonProps = {
 /** Pulsing placeholder shown while real content loads. Never used to fake activity (PRD §1.2). */
 export function Skeleton({ className, testID }: SkeletonProps) {
   const reduceMotion = useReducedMotion();
-  const opacity = useSharedValue(0.5);
+  const opacity = useSharedValue(0.6);
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -35,7 +35,7 @@ export function Skeleton({ className, testID }: SkeletonProps) {
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       style={style}
-      className={cn('bg-surface-raised rounded-md', className)}
+      className={cn('bg-border rounded-md', className)}
     />
   );
 }

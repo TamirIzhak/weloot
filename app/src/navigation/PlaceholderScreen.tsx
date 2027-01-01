@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { EmptyState, Text } from '@/components';
+import { EmptyState, Text, Screen } from '@/components';
 
 import { useTabBarInset } from './TabBarVisibility';
 
@@ -19,7 +18,7 @@ export type PlaceholderScreenProps = {
 export function PlaceholderScreen({ title, body, icon, testID, children }: PlaceholderScreenProps) {
   const bottom = useTabBarInset();
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={['top']} testID={testID}>
+    <Screen topOnly testID={testID}>
       <View className="px-4 pt-2">
         <Text variant="heading">{title}</Text>
       </View>
@@ -27,6 +26,6 @@ export function PlaceholderScreen({ title, body, icon, testID, children }: Place
         <EmptyState title={title} body={body} icon={icon} />
         {children ? <View className="items-center gap-3 px-6">{children}</View> : null}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }

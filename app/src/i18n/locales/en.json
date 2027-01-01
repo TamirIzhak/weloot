@@ -73,14 +73,7 @@
       "search": "Search games"
     },
     "categories": {
-      "ps5": "PS5 games",
-      "switch2": "Nintendo Switch 2 games",
-      "switch": "Nintendo Switch games",
-      "bargains": "Bargains up to ₪100",
-      "xboxSeries": "Xbox Series X games",
-      "sealed": "New and sealed",
-      "ps4": "PS4 games",
-      "xboxOne": "Xbox One games"
+      "bargains": "Bargains up to ₪100"
     },
     "search": "Which game are you looking for? e.g. Zelda",
     "consoles": "Console",
@@ -94,7 +87,6 @@
       "wantBody": "Add games to Wanted. When someone who has one wants yours, the swap shows up in Matches."
     },
     "forYou": "For you",
-    "genres": "By genre",
     "nothing": "No {{platform}} games right now.",
     "everything": "Show all consoles",
     "wantedStep": "Find games"

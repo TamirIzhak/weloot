@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -10,7 +10,6 @@ import {
   View,
   type TextInputInstance,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
   dealt,
@@ -20,7 +19,17 @@ import {
   type PlatformKey,
 } from '@weloot/shared';
 
-import { Button, Chip, cn, ErrorState, GameIcon, Input, Text, SignHeading } from '@/components';
+import {
+  Button,
+  Chip,
+  cn,
+  ErrorState,
+  GameIcon,
+  Input,
+  Text,
+  SignHeading,
+  Screen,
+} from '@/components';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { ListingGrid } from '@/features/listings/grid/ListingGrid';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
@@ -79,6 +88,11 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const browsing = useBrowsingLocation((s) => s.location);
   const addRecent = useRecentSearches((s) => s.add);
 
+  // It's built before it's opened (the tabs' layout): only then is it worth a search.
+  const focused = useIsFocused();
+  const [opened, setOpened] = useState(focused);
+  if (focused && !opened) setOpened(true);
+
   const input = useRef<TextInputInstance>(null);
   useEffect(() => {
     if (!typeRequest) return;
@@ -117,19 +131,21 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   const sort: ListingSort = filters.sort ?? 'near';
   const listingFilters = toListingFilters(filters, viewer.excludedUserIds, wantedIds, swapPartners);
   // One search for the count on the filter screen and for the results behind it.
-  const params = !viewer.pending
-    ? {
-        query,
-        filters: listingFilters,
-        area,
-        sort,
-        // The map shows everything found at once, from one search.
-        ...(mapOpen ? { perPage: SORTED_RESULTS } : {}),
-      }
-    : null;
+  const params =
+    opened && !viewer.pending
+      ? {
+          query,
+          filters: listingFilters,
+          area,
+          sort,
+          // The map shows everything found at once, from one search.
+          ...(mapOpen ? { perPage: SORTED_RESULTS } : {}),
+        }
+      : null;
   const state = useListingSearch(
     params,
-    filtersOpen ? FILTER_COUNT_DELAY_MS : LISTING_SEARCH_DELAY_MS,
+    // Nothing is being typed or chosen yet: no reason to wait.
+    filtersOpen ? FILTER_COUNT_DELAY_MS : idle ? 0 : LISTING_SEARCH_DELAY_MS,
   );
   const searchKey = JSON.stringify({ query, listingFilters, area });
   const seen = !idle && !filtersOpen && state.status === 'ready' ? JSON.stringify(params) : '';
@@ -147,7 +163,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={['top']} testID="search-screen">
+    <Screen topOnly testID="search-screen">
       <View className="gap-3 px-4 pb-3 pt-2">
         <View className="flex-row items-center justify-between gap-3">
           <SignHeading sign="search" title={t('tabs.search')} />
@@ -219,7 +235,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
       ) : null}
       {idle && !mapOpen ? <Recent onSearch={search} /> : null}
       {viewer.pending ? (
-        <LoadingGrid testID="search-loading" />
+        <LoadingGrid bar testID="search-loading" />
       ) : (
         <Results
           state={state}
@@ -238,7 +254,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
           onSearch={search}
         />
       )}
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -346,7 +362,7 @@ function Results({
           <ChestLoader label={t('search.map.loading')} testID="map-loading" />
         </View>
       ) : (
-        <LoadingGrid testID="search-loading" />
+        <LoadingGrid bar testID="search-loading" />
       );
     case 'error':
       return (

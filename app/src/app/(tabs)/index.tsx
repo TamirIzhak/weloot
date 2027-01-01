@@ -4,11 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Dimensions, Pressable, View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { APP_NAME } from '@weloot/shared';
 
-import { Button, Text } from '@/components';
+import { Button, Text, Screen } from '@/components';
 import { FirebaseStatus } from '@/features/dev/FirebaseStatus';
 import { SampleFeed } from '@/features/dev/SampleFeed';
 import { HomeScreen, type HomeHandle } from '@/features/home/HomeScreen';
@@ -50,7 +49,7 @@ export default function Home() {
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
+    <Screen topOnly>
       <NameStageContext.Provider value={stage}>
         <PullArea pull={pull}>
           <GestureDetector gesture={pull.gesture}>
@@ -113,6 +112,6 @@ export default function Home() {
           </GestureDetector>
         </PullArea>
       </NameStageContext.Provider>
-    </SafeAreaView>
+    </Screen>
   );
 }

@@ -3,9 +3,8 @@ import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { KeyboardView, ErrorState } from '@/components';
+import { KeyboardView, ErrorState, Screen } from '@/components';
 import { isProfileComplete, useAuth } from '@/features/auth/AuthProvider';
 import {
   isReadyFor,
@@ -78,7 +77,7 @@ export default function SignInSheet() {
   const close = () => router.back();
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" testID="sign-in-sheet">
+    <Screen testID="sign-in-sheet">
       <KeyboardView>
         <View className="flex-row items-center justify-between px-4 pt-2">
           {/* Not once something was typed or sent: the switch restarts the app. */}
@@ -138,7 +137,7 @@ export default function SignInSheet() {
           )}
         </ScrollView>
       </KeyboardView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
