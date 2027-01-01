@@ -186,7 +186,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Matches, the trade window (#315)
 
-- [ ] Matches: two wheels side by side, a game of mine on one and what it gets on the other, whose it is and how far. A swipe up or down turns a wheel, a strong one further, and it always locks on a game; a finger stops it on the way. Another game of mine brings another wheel. From five games it goes round. A perfect match comes first, with a gold ring around the swap sign. A short tick for each game passed, unless vibration is off.
+- [ ] Matches: two stacks side by side, a game of mine in front on one and what it gets on the other, whose it is and how far. The next three are seen behind, with gaps. A swipe down brings them forward, up goes back, a strong one further, and it always locks on a game; a finger stops it on the way. Another game of mine brings another stack. From five games it goes round. A perfect match comes first, with a gold ring around the swap sign. A short tick for each game passed, unless vibration is off.
 - [ ] A press on the chosen game opens its page; back returns to the same swap.
 - [ ] The grid sign by each side: all its games; from 13, a search and consoles. A press chooses one. Back closes it.
 - [ ] Offer: the covers cross over, and after 7 seconds it's sent, with a way to its chat. Undo brings the swap back and sends nothing.
@@ -203,7 +203,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 - [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
 - [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
 - [ ] Wanted → Add a game: one console or "Any console"; one that's there says so.
-- [ ] Wanted: games newest first with their console (or "Any console"), "N of 100 games"; no switches; "3 copies near you, from ₪80" → those copies (PS4 ones too when PS5 is wanted), "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → adding games.
+- [ ] Wanted: games newest first with their console (or "Any console"), "N of 500 games"; no switches; "3 copies near you, from ₪80" → those copies (PS4 ones too when PS5 is wanted), "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → adding games.
 - [ ] The same game on another console is a separate item; adding the same one twice keeps one.
 - [ ] Delete account → the want list is gone too (Firestore console: `wantlist/{uid}`).
 - [ ] Hebrew: labels and hearts sit correctly in RTL.

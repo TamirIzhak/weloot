@@ -10,6 +10,7 @@ import { AlertsScreen } from '@/features/alerts/AlertsScreen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { StashList } from '@/features/library/AddGamesScreen';
 import { LibraryScreen } from '@/features/library/LibraryScreen';
+import { GrowingScroll } from '@/features/stash/GrowingScroll';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
 import { StashBar } from '@/navigation/TabBar';
 import { TAB_BAR_HEIGHT } from '@/navigation/TabBarVisibility';
@@ -92,7 +93,7 @@ export default function MySection() {
         }}
         at={at}
         renderPage={(page) => (
-          <ScrollView
+          <GrowingScroll
             className="flex-1"
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
@@ -100,18 +101,20 @@ export default function MySection() {
             // The last game scrolls clear of the plus.
             contentContainerStyle={{ paddingBottom: inset + 60 }}
           >
-            {page === 'library' ? (
-              <LibraryScreen
-                uid={uid}
-                managing={manage}
-                offering={offer}
-                onOffered={() => router.setParams({ offer: undefined })}
-                open={list === 'library'}
-              />
-            ) : (
-              <WantlistScreen uid={uid} />
-            )}
-          </ScrollView>
+            {(limit) =>
+              page === 'library' ? (
+                <LibraryScreen
+                  uid={uid}
+                  managing={manage}
+                  offering={offer}
+                  onOffered={() => router.setParams({ offer: undefined })}
+                  open={list === 'library'}
+                />
+              ) : (
+                <WantlistScreen uid={uid} limit={limit} />
+              )
+            }
+          </GrowingScroll>
         )}
       />
       <Pressable

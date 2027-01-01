@@ -408,8 +408,8 @@ export function wantKey(igdbGameId: number, platform?: PlatformKey): string {
   return `${igdbGameId}_${platform ?? 'any'}`;
 }
 
-/** Most games on one want list (checked in the app; keeps matching cheap). */
-export const MAX_WANTLIST_ITEMS = 100;
+/** Most games on one want list (owner, 2027-01-01; checked in the app). */
+export const MAX_WANTLIST_ITEMS = 500;
 
 /**
  * `alerts/{uid}/items/{igdbGameId_platform|any}` (PRD W8): "Notify me when it's listed" from an empty search.
