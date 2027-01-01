@@ -23,7 +23,7 @@ import { colors } from '@/theme/tokens';
 
 import { AllGames } from './AllGames';
 import type { Get, Trade } from './trades';
-import { Wheel } from './Wheel';
+import { stackOf, Wheel } from './Wheel';
 
 const LABEL = 44;
 const WHO = 62;
@@ -152,6 +152,8 @@ export function TradeWindow({
             />
             <View
               className="absolute inset-0 items-center justify-center"
+              // Between the two in front.
+              style={{ transform: [{ translateY: stackOf(wheel, cover).front }] }}
               pointerEvents="none"
               testID={chosen.perfect ? 'trade-perfect' : 'trade-other'}
             >

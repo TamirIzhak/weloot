@@ -41,15 +41,23 @@ const SWAPS = 20;
  * The stash → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
  * (#49) work from this list. Games are added here, from search results and from game pages.
  */
-export function WantlistScreen({ uid }: { uid: string }) {
+export function WantlistScreen({
+  uid,
+  limit = Infinity,
+}: {
+  uid: string;
+  /** How many games to draw: more as the page is scrolled. Each one's cover is read when it's drawn. */
+  limit?: number;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const state = useWantlist(uid);
   const want = useWantToggle();
   const [query, setQuery] = useState('');
-  const covers = useCovers(
-    state.status === 'ready' ? state.items.map((item) => item.igdbGameId) : [],
-  );
+  const found =
+    state.status === 'ready' ? state.items.filter((item) => isCalled(item.gameTitle, query)) : [];
+  const shown = found.slice(0, limit);
+  const covers = useCovers(shown.map((item) => item.igdbGameId));
   // The perfect matches by what they get me: one press from the swap itself.
   const swaps = new Map(
     (useOpenSwaps(uid, useMatchFeed('perfect', SWAPS)) ?? []).map((swap) => [
@@ -80,7 +88,6 @@ export function WantlistScreen({ uid }: { uid: string }) {
       </>
     );
   }
-  const shown = state.items.filter((item) => isCalled(item.gameTitle, query));
   return (
     <View className="gap-3" testID="wantlist">
       <StashSearch

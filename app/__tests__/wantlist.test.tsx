@@ -283,6 +283,18 @@ describe('useWantToggle', () => {
 });
 
 describe('WantlistScreen', () => {
+  it('draws and reads only the start of a full list, and finds the rest by name', async () => {
+    mockDocs = Array.from({ length: MAX_WANTLIST_ITEMS }, (_, i) => ({
+      id: `${i + 7001}_any`,
+      data: { igdbGameId: i + 7001, gameTitle: `Game ${i + 1}`, createdAt: at(i) },
+    }));
+    await renderScreen(<WantlistScreen uid="me" limit={30} />);
+    expect(screen.getAllByTestId(/^want-item-/)).toHaveLength(30);
+    expect(mockGetDoc).toHaveBeenCalledTimes(30);
+    await fireEvent.changeText(screen.getByTestId('wantlist-search'), 'game 499');
+    expect(screen.getAllByTestId(/^want-item-/)).toHaveLength(1);
+  });
+
   it('shows each game’s cover from the catalog, reading each game once', async () => {
     await renderScreen(<WantlistScreen uid="me" />);
     expect(await screen.findByTestId('want-cover-119133_ps5')).toBeTruthy();
