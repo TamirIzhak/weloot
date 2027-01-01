@@ -67,6 +67,7 @@ const WANTS_EACH = 5;
 
 const uidOf = (i: number) => `testperson${String(i + 1).padStart(2, '0')}`;
 const TEST_UIDS = PEOPLE.map((_, i) => uidOf(i));
+export const isTestPerson = (uid: string) => TEST_UIDS.includes(uid);
 /** Fixed listing IDs, so running it twice adds nothing. */
 const requestIdOf = (person: number, n: number) =>
   `testlisting${String(person * LISTINGS_EACH + n).padStart(6, '0')}`;
