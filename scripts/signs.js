@@ -40,6 +40,7 @@ const FULL = {
   swap: `<rect x="4" y="3" width="11" height="13.4" rx="2.4" fill="${DARK}"/><rect x="9" y="7.5" width="11" height="13.4" rx="2.4" fill="${LIGHT}" stroke="${WINE}" stroke-width="1.1"/>${letter(14.5, 14.2, 4.8, 1.5)}<path d="M17.5 2.6h1a2.7 2.7 0 0 1 2.7 2.7v1.3M19.2 4.9l2 2 2-2M6.5 21.4h-1a2.7 2.7 0 0 1-2.7-2.7v-1.3M.8 19.1l2-2 2 2" fill="none" stroke="${LIGHT}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`,
   library: `<path fill="${DARK}" d="M3.2 5.2a1.5 1.5 0 0 1 1.5-1.5H8v16.6H4.7a1.5 1.5 0 0 1-1.5-1.5z"/><path fill="${WINE}" d="M5 6.5h1.3v11H5z"/><rect x="8.7" y="2.8" width="12.3" height="18.4" rx="2" fill="${LIGHT}"/><path fill="${DARK}" d="M8.7 4.8a2 2 0 0 1 2-2v18.4a2 2 0 0 1-2-2z"/>${letter(15.9, 12, 5.8, 1.7)}`,
   inbox: `${twoTone('talk', 14, '<path d="M5.6 3.4h12.8a3.4 3.4 0 0 1 3.4 3.4v7.4a3.4 3.4 0 0 1-3.4 3.4H11l-5 4v-4h-.4a3.4 3.4 0 0 1-3.4-3.4V6.8a3.4 3.4 0 0 1 3.4-3.4z"/>')}${letter(12, 10.3, 5.8, 1.7)}`,
+  price: `<g transform="rotate(-18 12 12)">${twoTone('tag', 13.5, '<path d="M1.2 12l5-7.2a2 2 0 0 1 1.6-.8h12.7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7.8a2 2 0 0 1-1.6-.8z"/>')}<circle cx="5.7" cy="12" r="1.4" fill="${WINE}"/>${letter(14.5, 12, 6.4, 1.9)}</g>`,
   search: `<path d="M16.2 16.2l5 5" stroke="${DARK}" stroke-width="3.6" stroke-linecap="round"/><circle cx="10.2" cy="10.2" r="8" fill="${LIGHT}"/><circle cx="10.2" cy="10.2" r="7" fill="none" stroke="${DARK}" stroke-width="2"/>${letter(10.2, 10.3, 4.6, 1.5)}`,
 };
 /** Not on the list yet: the badge's edge only, tinted in the app. */

@@ -397,3 +397,7 @@ Needs a new dev build (link config changed) and Hosting deployed (`npx firebase 
 - [ ] In the stash, swipe slowly between the lists: both move with your finger, side by side, and the gold line goes along. Let go halfway: it turns or goes back smoothly. Going back to a list, it's where you left it.
 - [ ] Each list has a search that says how many games it has. "spider man" finds "Marvel's Spider-Man".
 - [ ] Install a build over an older one: consoles show a disc or a cartridge, never another sign.
+
+## One sign before the price (2027-01-01)
+
+- [ ] On every card, in Home, search and lists: one sign, always first, then the price. Two cards when it can be swapped (gold with the W for a perfect match), a price tag when it's only for sale. In Hebrew the sign is on the right.

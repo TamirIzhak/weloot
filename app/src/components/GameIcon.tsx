@@ -32,7 +32,8 @@ const ICONS = {
   sport: require('../../assets/images/icons/sport.png') as number,
   strategy: require('../../assets/images/icons/strategy.png') as number,
   swap: require('../../assets/images/icons/swap.png') as number,
-  trade: require('../../assets/images/icons/trade.png') as number,
+  // One sign for swapping everywhere: the lines here, and gold with the W for a perfect match (SwapIcon).
+  trade: require('../../assets/images/icons/swap.png') as number,
 };
 
 export type GameIconName = keyof typeof ICONS;

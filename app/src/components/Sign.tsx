@@ -7,6 +7,7 @@ import { Text } from './Text';
 const SIGNS = {
   inbox: require('../../assets/images/inbox-filled.png') as number,
   library: require('../../assets/images/library-filled.png') as number,
+  price: require('../../assets/images/price-filled.png') as number,
   search: require('../../assets/images/search-filled.png') as number,
   swap: require('../../assets/images/swap-filled.png') as number,
   wanted: require('../../assets/images/wanted-filled.png') as number,

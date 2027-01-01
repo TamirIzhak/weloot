@@ -11,6 +11,7 @@ import { colors } from '@/theme/tokens';
 
 import { CardPictures } from '../CardPictures';
 import { useListingLabels } from './listingLabels';
+import { Terms } from './Terms';
 import { FULL_CARD_HEIGHT, TILE_INFO_HEIGHT, type Density } from './density';
 
 /** What a listing tile shows (from the listings search index, #18, or Firestore). */
@@ -93,7 +94,7 @@ export function ListingTile({
   accessory?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const { amount, distance, wantsYours, worksOn, perfect, all: label } = useListingLabels(item);
+  const { distance, wantsYours, worksOn, perfect, all: label } = useListingLabels(item);
 
   const cover = (coverWidth: number) => (
     <View className="flex-1 overflow-hidden bg-surface-raised">
@@ -119,18 +120,7 @@ export function ListingTile({
       className="shrink"
     />
   );
-  // For sale and for trade: the price, and "or trade" below it (just the sign on a small tile). For trade only: the
-  // sign and the word.
-  const orTrade = item.isForTrade && amount !== undefined;
-  const price = (
-    <View className="shrink-0 flex-row items-center gap-1">
-      {item.isForTrade && !amount ? <GameIcon name="trade" size={17} /> : null}
-      <Text variant="subheading" tone="accent" numberOfLines={1} className="text-[22px]">
-        {amount ?? t('listings.form.forTrade')}
-      </Text>
-      {orTrade && (density === 3 || wantsYours) ? <GameIcon name="trade" size={17} /> : null}
-    </View>
-  );
+  const price = <Terms item={item} textClassName="text-[22px]" />;
   const facts = (
     <>
       {wantsYours ? (
@@ -138,10 +128,7 @@ export function ListingTile({
           {wantsYours}
         </Text>
       ) : (
-        <View className="flex-row flex-wrap items-center gap-x-3">
-          <Fact icon={item.condition} text={t(`listings.condition.${item.condition}`)} />
-          {orTrade ? <Fact icon="trade" text={t('listings.detail.orTrade')} /> : null}
-        </View>
+        <Fact icon={item.condition} text={t(`listings.condition.${item.condition}`)} />
       )}
       <Place area={item.areaName} distance={distance} />
     </>
