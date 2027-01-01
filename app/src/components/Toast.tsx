@@ -36,6 +36,8 @@ type ToastOptions = {
   picture?: ReactNode;
   /** Takes back what was just done. */
   undo?: () => void;
+  /** Goes on to what was just made, when there's nothing to take back. */
+  go?: Answer;
   /** Failures only: tries the same thing again. Without it, the button only closes the message. */
   retry?: () => void;
   /** About something the user didn't touch: stays until it's answered, and nothing happens without an answer. */
@@ -184,7 +186,7 @@ function SwipeAway({ onAway, children }: { onAway: () => void; children: ReactNo
 }
 
 function ToastCard({
-  toast: { title, text, tone, undo, retry },
+  toast: { title, text, tone, undo, go, retry },
   onAct,
 }: {
   toast: ToastMessage;
@@ -196,7 +198,7 @@ function ToastCard({
     ? t(retry ? 'common.retry' : 'common.gotIt')
     : undo
       ? t('common.undo')
-      : null;
+      : (go?.label ?? null);
   const ink = failed ? 'text-text-primary' : 'text-on-notice';
   return (
     <View
@@ -219,7 +221,7 @@ function ToastCard({
       {label ? (
         <Pressable
           accessibilityRole="button"
-          onPress={() => onAct(failed ? retry : undo)}
+          onPress={() => onAct(failed ? retry : (undo ?? go?.onPress))}
           className={cn(
             'min-h-[44px] min-w-[76px] items-center justify-center rounded-xl px-3 active:opacity-80',
             failed ? 'bg-primary' : 'bg-header',

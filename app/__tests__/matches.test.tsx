@@ -10,13 +10,14 @@ import { useNews } from '@/features/news/news';
 import { useRatingNews } from '@/features/news/useRatingNews';
 
 const mockStart = jest.fn();
+const mockPush = jest.fn();
 let mockPerfect: unknown[] | null = [];
 let mockChats: unknown[] = [];
 let mockFocused = true;
 let mockRatings = 4;
 
 jest.mock('expo-router', () => ({
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => ({ push: mockPush }),
   useIsFocused: () => mockFocused,
 }));
 jest.mock('@/features/home/feeds', () => ({ SHELF_SIZE: 10, useMatchFeed: () => mockPerfect }));
@@ -126,6 +127,12 @@ describe('Matches', () => {
     await wait(200);
     expect(mockStart).toHaveBeenCalledWith(OFFER);
     expect(screen.getByText('Offer sent')).toBeTruthy();
+    expect(screen.getByText('Open chat')).toBeTruthy();
+    await tap('toast-action');
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/conversations/[id]',
+      params: { id: 'c1' },
+    });
   });
 
   it('does not send an offer that was taken back, and shows it again', async () => {
