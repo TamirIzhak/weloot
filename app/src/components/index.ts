@@ -19,7 +19,7 @@ export { KeyboardView } from './KeyboardView';
 export { PageTabs } from './PageTabs';
 export { Segments } from './Segments';
 export { Screen } from './Screen';
-export { Sign, SignHeading, type SignName } from './Sign';
+export { PriceTag, Sign, SignHeading, type SignName } from './Sign';
 export { SwipeBetween } from './SwipeBetween';
 export { SwipePages } from './SwipePages';
 export { Skeleton, type SkeletonProps } from './Skeleton';

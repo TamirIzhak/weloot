@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
-import { Button, cn, Input, Sign, Text, useToast } from '@/components';
-import { coverHeight, GameCover, type CoverGame } from '@/features/catalog/GameCovers';
+import { Button, cn, Input, PriceTag, Sign, Text, useToast } from '@/components';
+import { GameCover, type CoverGame } from '@/features/catalog/GameCovers';
 import { feel } from '@/features/feel/feel';
 import { sendLater } from '@/features/matches/laterOffer';
 import { dealAction, OfferError, respondToOffer, type Offer } from '@/features/offers/offersApi';
@@ -149,9 +149,9 @@ export function OfferCard({
           {t(`chat.stage.${stage}`)}
         </Text>
       </View>
-      <View className="flex-row items-center justify-center gap-2">
+      <View className="flex-row items-start justify-center gap-2">
         <Side title={t('chat.offer.youGive')} games={give} cash={giveCash} open={pages} />
-        <View className="mt-7">
+        <View className="mt-[70px]">
           {sale ? <View className="w-2" /> : <Sign name="swap" size={40} />}
         </View>
         <Side title={t('chat.offer.youGet')} games={get} cash={getCash} open={pages} />
@@ -263,24 +263,13 @@ function Side({
           ))}
         </View>
       )}
-      {cash === 0 ? null : games.length > 0 ? (
-        <Text tone="accent" className="font-display text-[24px]" testID="offer-cash">
-          {isolate(`+${formatPrice(cash, currentLanguage())}`)}
-        </Text>
-      ) : (
-        <View
-          className="items-center justify-center rounded-[12px] border-[3px] border-primary bg-bg"
-          style={{ width, height: coverHeight(width) }}
-          testID="offer-cash"
-        >
-          <Text
-            tone="accent"
-            className="px-1 font-display text-[28px]"
-            numberOfLines={1}
-            adjustsFontSizeToFit
-          >
-            {isolate(formatPrice(cash, currentLanguage()))}
-          </Text>
+      {cash === 0 ? null : (
+        <View className={games.length > 0 ? 'mt-1' : 'mt-8'}>
+          <PriceTag
+            price={isolate(`${games.length > 0 ? '+' : ''}${formatPrice(cash, currentLanguage())}`)}
+            width={games.length > 0 ? 104 : 124}
+            testID="offer-cash"
+          />
         </View>
       )}
     </View>

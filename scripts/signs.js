@@ -32,7 +32,7 @@ const badge = (color) =>
 
 /** A shape in light gold whose lower part is dark. */
 const twoTone = (id, from, shape) =>
-  `<g fill="${LIGHT}">${shape}</g><clipPath id="${id}"><rect y="${from}" width="24" height="24"/></clipPath><g clip-path="url(#${id})" fill="${DARK}">${shape}</g>`;
+  `<g fill="${LIGHT}">${shape}</g><clipPath id="${id}"><rect y="${from}" width="48" height="24"/></clipPath><g clip-path="url(#${id})" fill="${DARK}">${shape}</g>`;
 
 const FULL = {
   wanted: `${badge(LIGHT)}<clipPath id="low"><rect y="15.6" width="24" height="9"/></clipPath><g clip-path="url(#low)">${badge(DARK)}</g>${letter(12, 12.7, 5.6, 1.7)}`,
@@ -43,7 +43,9 @@ const FULL = {
   price: `<g transform="rotate(-18 12 12)">${twoTone('tag', 13.5, '<path d="M1.2 12l5-7.2a2 2 0 0 1 1.6-.8h12.7a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7.8a2 2 0 0 1-1.6-.8z"/>')}<circle cx="5.7" cy="12" r="1.4" fill="${WINE}"/>${letter(14.5, 12, 6.4, 1.9)}</g>`,
   search: `<path d="M16.2 16.2l5 5" stroke="${DARK}" stroke-width="3.6" stroke-linecap="round"/><circle cx="10.2" cy="10.2" r="8" fill="${LIGHT}"/><circle cx="10.2" cy="10.2" r="7" fill="none" stroke="${DARK}" stroke-width="2"/>${letter(10.2, 10.3, 4.6, 1.5)}`,
 };
+/** The price sign, long enough to write a price on: 48 by 20, the W by its hole. */
+const PRICE_TAG = `${twoTone('long', 11.5, '<path d="M1 10l5-7.2a2 2 0 0 1 1.6-.8h37.4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7.6a2 2 0 0 1-1.6-.8z"/>')}<circle cx="5.5" cy="10" r="1.4" fill="${WINE}"/>${letter(13, 10, 6.4, 1.9)}`;
 /** Not on the list yet: the badge's edge only, tinted in the app. */
 const WANTED_LINE = `<path d="${star}" fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/><g fill="#fff">${balls}</g>`;
 
-module.exports = { FULL, WANTED_LINE };
+module.exports = { FULL, PRICE_TAG, WANTED_LINE };
