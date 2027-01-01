@@ -23,7 +23,7 @@ import { colors } from '@/theme/tokens';
 
 import { AllGames } from './AllGames';
 import type { Get, Trade } from './trades';
-import { stackOf, Wheel } from './Wheel';
+import { tallest, Wheel } from './Wheel';
 
 const LABEL = 44;
 const WHO = 62;
@@ -33,13 +33,13 @@ const CROSS = { duration: 620, easing: Easing.inOut(Easing.cubic) };
 type Side = 'give' | 'get';
 
 /**
- * The wheels get what's left above the names and the button. A cover gets what fits beside the other one, and less
- * than half the height, so those behind it are seen well.
+ * The wheels get what's left above the names and the button. A cover gets what fits beside the other one, and
+ * leaves room for the next ones above and below.
  */
 export function wheelSize(width: number, height: number): { wheel: number; cover: number } {
   const wheel = Math.max(160, height - LABEL - WHO - BUTTON);
   const beside = width / 2 - SIGN + 4;
-  const inside = ((wheel * 0.4 - 22) * 3) / 4;
+  const inside = ((tallest(wheel) - 22) * 3) / 4;
   return { wheel, cover: Math.round(Math.max(60, Math.min(180, beside, inside))) };
 }
 
@@ -155,8 +155,6 @@ export function TradeWindow({
             />
             <View
               className="absolute inset-0 items-center justify-center"
-              // Between the two in front.
-              style={{ transform: [{ translateY: stackOf(wheel, cover).front }] }}
               pointerEvents="none"
               testID={chosen.perfect ? 'trade-perfect' : 'trade-other'}
             >

@@ -14,31 +14,28 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { coverHeight, GameCover, type CoverGame } from '@/features/catalog/GameCovers';
 import { feel } from '@/features/feel/feel';
-import { colors } from '@/theme/tokens';
 
-/** Seen behind the chosen one; the one after them fades in. */
-const BEHIND = 3;
-/** Drawn: what's seen behind, and two more that are ready to come into view. */
-const AFTER = BEHIND + 2;
-/** Each one behind is this much smaller, and the gaps close up as much. */
-const SHRINK = 0.91;
-/** How dark each one behind is, more than the one before it. */
-const DIM = 0.07;
+/** Drawn above and below the chosen one: the next is seen whole, the one after it fades, the last is ready. */
+const SIDES = 3;
+/** The games above and below are this big next to the chosen one (owner, 2027-01-01). */
+const NEXT = 0.5;
+/** And each one further out next to the one before it. */
+const FURTHER = 0.7;
+/** Between the chosen cover and the next one, in pixels. */
+const GAP = 18;
 /** A strong swipe turns the wheel by this many games at most. */
 const MOST_AT_ONCE = 12;
 /** How far a quick swipe carries on, in seconds at its speed. */
 const CARRY = 0.22;
 /** How much of the drag the wheel follows past its ends. */
 const STIFF = 0.25;
-/** How much of a cover's height a drag brings the next game forward. */
-const TURN = 0.5;
 /** It runs on, then clicks into its place. */
 const LOCK = { damping: 17, stiffness: 120, mass: 0.9 };
 /** A wheel that comes in new starts this far from its game. */
 const SPIN_IN = 1.6;
 
-/** With this many the wheel goes round and round; with fewer the same cover would be in view twice. */
-const ROUND_FROM = 5;
+/** With this many the wheel goes round, so there's always one above and one below. */
+const ROUND_FROM = 3;
 
 /**
  * Where a swipe ends: a few games on at most. Without `count` the wheel goes round, and with it never past the ends.
@@ -62,18 +59,14 @@ export function placeOf(index: number, from: number, count: number, round: boole
   return from + (on > count / 2 ? on - count : on);
 }
 
-/** How far up a cover stands when it's this many behind, in gaps. */
-const climbs = (behind: number) => {
+/** From the middle of the chosen cover to the middle of the next one. */
+const toNext = (height: number) => {
   'worklet';
-  return (1 - SHRINK ** behind) / (1 - SHRINK);
+  return (height * (1 + NEXT)) / 2 + GAP;
 };
 
-/** The gap above the chosen cover, and how far below the middle it stands so that those behind it fit above. */
-export function stackOf(height: number, width: number): { gap: number; front: number } {
-  const cover = coverHeight(width);
-  const gap = Math.max(0, Math.min(cover * 0.7, (height - cover - 32) / climbs(BEHIND)));
-  return { gap, front: (gap * climbs(BEHIND)) / 2 };
-}
+/** How tall a cover can be for the next ones to be seen whole above and below it. */
+export const tallest = (wheel: number) => (wheel - GAP * 3) / (1 + NEXT * 2);
 
 type Flight = {
   /** 0 to 1: the chosen cover crosses to the other wheel. */
@@ -83,9 +76,9 @@ type Flight = {
 };
 
 /**
- * Covers one behind the other, the chosen one in front and the next three coming up from behind it (owner,
- * 2027-01-01). A swipe down brings them forward, and it locks on a game. Only these are drawn, so 1,000 games turn
- * like ten.
+ * The chosen cover in the middle, the one before it above and the one after it below, both half its size (owner,
+ * 2027-01-01). A swipe moves them along, each growing as it comes to the middle, and it locks on a game. Only those
+ * around the middle are drawn, so 1,000 games turn like ten.
  */
 export function Wheel({
   games,
@@ -121,8 +114,7 @@ export function Wheel({
   const count = games.length;
   const round = count >= ROUND_FROM;
   const ends = round ? undefined : count;
-  const after = round ? Math.min(AFTER, count - 2) : AFTER;
-  const { gap, front } = stackOf(height, width);
+  const sides = round ? Math.min(SIDES, Math.floor((count - 1) / 2)) : SIDES;
   const position = useSharedValue(spinIn && !calm ? index - SPIN_IN : index);
   const goal = useSharedValue<number | null>(spinIn && !calm ? null : index);
   const start = useSharedValue(index);
@@ -133,9 +125,9 @@ export function Wheel({
     setWas(index);
     // Far away: what's around it has to be there at once.
     const place = placeOf(index, middle, count, round);
-    if (place < middle - 1 || place > middle + after) setMiddle(place);
+    if (Math.abs(middle - place) > sides) setMiddle(place);
   }
-  const step = coverHeight(width) * TURN;
+  const step = toNext(coverHeight(width));
 
   // Chosen elsewhere: a press on a cover, all games, or an offer that was sent.
   useEffect(() => {
@@ -149,7 +141,7 @@ export function Wheel({
       return;
     }
     // From far away only the last bit turns.
-    if (Math.abs(from - place) > BEHIND) position.set(place + Math.sign(from - place) * SPIN_IN);
+    if (Math.abs(from - place) > SIDES - 1) position.set(place + Math.sign(from - place) * SPIN_IN);
     position.set(withSpring(place, LOCK));
   }, [index, count, round, calm, goal, position]);
 
@@ -198,13 +190,13 @@ export function Wheel({
       scheduleOnRN(onTurning, true);
     })
     .onUpdate((event) => {
-      const to = start.get() + event.translationY / step;
+      const to = start.get() - event.translationY / step;
       const end = ends === undefined ? to : Math.max(0, Math.min(ends - 1, to));
       position.set(end + (to - end) * STIFF);
     })
     .onEnd((event) => {
-      const moved = (event.translationY + event.velocityY * CARRY) / step;
-      lock(landsOn(start.get(), moved, ends), event.velocityY / step);
+      const moved = -(event.translationY + event.velocityY * CARRY) / step;
+      lock(landsOn(start.get(), moved, ends), -event.velocityY / step);
     })
     .onFinalize((_event, done) => {
       // Only a touch: back to the nearest, when it was turning.
@@ -213,7 +205,7 @@ export function Wheel({
 
   // The list may have become shorter since.
   const center = round ? middle : Math.min(middle, count - 1);
-  const places = Array.from({ length: after + 2 }, (_, i) => center - 1 + i).filter(
+  const places = Array.from({ length: sides * 2 + 1 }, (_, i) => center - sides + i).filter(
     (place) => round || (place >= 0 && place < count),
   );
   return (
@@ -239,9 +231,8 @@ export function Wheel({
               key={game.key}
               at={place}
               position={position}
-              gap={gap}
-              front={front}
               height={coverHeight(width)}
+              sides={sides}
               flight={flight}
               chosen={at === index}
             >
@@ -262,62 +253,45 @@ export function Wheel({
   );
 }
 
-/** One cover: smaller, higher and darker the further behind it is. Once passed it slides down and is gone. */
+/** One cover: half the size once it's next to the middle, then smaller still and fading. */
 function Place({
   at,
   position,
-  gap,
-  front,
   height,
+  sides,
   flight,
   chosen,
   children,
 }: {
   at: number;
   position: SharedValue<number>;
-  gap: number;
-  front: number;
   height: number;
+  sides: number;
   flight: Flight;
   chosen: boolean;
   children: ReactNode;
 }) {
   const style = useAnimatedStyle(() => {
     const away = at - position.get();
-    const behind = Math.max(0, away);
-    const passed = Math.max(0, -away);
-    const scale = SHRINK ** behind;
+    const near = Math.min(1, Math.abs(away));
+    const far = Math.max(0, Math.abs(away) - 1);
+    const beyond = (height * NEXT * (1 + FURTHER)) / 2 + GAP / 2;
+    // Gone before it changes from one end to the other, which is sooner with few games.
+    const fades = Math.max(0.5, 0.85 / (sides - 0.5));
     const flown = flight.at.get();
     // It grows a little on the way over, and is gone once it's there.
     const lift = chosen ? 0.12 * Math.sin(Math.PI * flown) : 0;
-    const seen = Math.max(0, Math.min(1, BEHIND + 1 - behind, 1 - passed * 1.3));
     return {
-      opacity: seen * (chosen ? 1 - Math.max(0, flown - 0.75) * 4 : 1 - flown),
-      zIndex: 100 - Math.round(away * 10),
+      opacity:
+        Math.max(0, 1 - near * 0.15 - far * fades) *
+        (chosen ? 1 - Math.max(0, flown - 0.75) * 4 : 1 - flown),
+      zIndex: 100 - Math.round(Math.abs(away) * 10),
       transform: [
         { translateX: chosen ? flown * flight.by : 0 },
-        // By its top edge: that's what shows above the one in front of it.
-        {
-          translateY:
-            front - gap * climbs(behind) - (height * (1 - scale)) / 2 + passed * height * 0.7,
-        },
-        { scale: scale + passed * 0.06 + lift },
+        { translateY: Math.sign(away) * (near * toNext(height) + far * beyond) },
+        { scale: (1 - near * (1 - NEXT)) * FURTHER ** far + lift },
       ],
     };
   });
-  const shade = useAnimatedStyle(() => ({
-    opacity: Math.max(0, Math.min(0.7, (at - position.get()) * DIM)),
-  }));
-  return (
-    <Animated.View style={[{ position: 'absolute' }, style]}>
-      {children}
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          { position: 'absolute', inset: 0, borderRadius: 14, backgroundColor: colors.bg },
-          shade,
-        ]}
-      />
-    </Animated.View>
-  );
+  return <Animated.View style={[{ position: 'absolute' }, style]}>{children}</Animated.View>;
 }
