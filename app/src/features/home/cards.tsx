@@ -7,9 +7,9 @@ import { PLATFORMS } from '@weloot/shared';
 import { Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
 import { facts, useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
+import { PictureSigns, SIGN_INSET, WANT_SIZE } from '@/features/listings/grid/PictureSigns';
 import { Terms } from '@/features/listings/grid/Terms';
 import { CardPicture, CardPictures } from '@/features/listings/CardPictures';
-import { PerfectSign } from '@/features/matches/PerfectSign';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -37,7 +37,7 @@ const NoPicture = ({ item, size }: { item: ListingTileData; size: number }) => (
 /** A small listing for a sideways row: the cover, the name, what it costs, how far and in which city. */
 export function CoverCard({ item, onPress, wantButton }: CardProps) {
   const { t } = useTranslation();
-  const { all, distance, worksOn, copies, perfect } = useListingLabels(item);
+  const { all, distance } = useListingLabels(item);
   return (
     <View style={{ width: COVER_WIDTH }}>
       <Pressable
@@ -55,55 +55,24 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
           <CardPictures
             item={item}
             width={COVER_WIDTH}
-            // The Wanted sign is on the other side.
-            dots="end"
             empty={<NoPicture item={item} size={44} />}
           />
-          <View className="absolute start-1.5 top-1.5 items-start gap-1" pointerEvents="none">
-            {perfect ? <PerfectSign id={item.id} /> : null}
-            {copies ? (
-              <View
-                className="h-7 min-w-7 items-center justify-center rounded-[9px] bg-primary px-1.5"
-                testID={`copies-${item.id}`}
-              >
-                <Text variant="caption" className="font-bold text-on-primary">
-                  {`×${item.copies}`}
-                </Text>
-              </View>
-            ) : item.hasPhotos ? (
-              <View className="h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
-                <GameIcon name="photos" size={17} />
-              </View>
-            ) : null}
-          </View>
-          {worksOn ? (
-            <View className="absolute end-1 top-1.5 rounded-[7px] bg-bg/90 px-1 py-0.5">
-              <Text variant="caption" tone="accent" numberOfLines={1} className="text-[11px]">
-                {worksOn}
-              </Text>
-            </View>
-          ) : null}
+          <PictureSigns item={item} width={COVER_WIDTH} />
         </View>
         {item.isNew ? <Dot className="absolute -end-1 -top-1" testID={`new-${item.id}`} /> : null}
         <View className="pt-1.5">
           <ScrollingName>{item.gameTitle}</ScrollingName>
-          <View className="flex-row items-center justify-between gap-1">
+          <View className="flex-row">
             <Terms item={item} />
-            {distance ? (
-              <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
-                {distance}
-              </Text>
-            ) : null}
           </View>
-          {item.areaName ? (
-            <Text variant="caption" tone="secondary" numberOfLines={1}>
-              {item.areaName}
-            </Text>
-          ) : null}
+          {/* The distance first: a long city gives way. */}
+          <Text variant="caption" tone="secondary" numberOfLines={1}>
+            {facts([distance, item.areaName && isolate(item.areaName)])}
+          </Text>
         </View>
       </Pressable>
       {/* At the cover's foot: its top is where games put their name. */}
-      <View className="absolute start-1.5" style={{ top: COVER_HEIGHT - 42 }}>
+      <View className="absolute end-1.5" style={{ top: COVER_HEIGHT - WANT_SIZE - SIGN_INSET }}>
         {wantButton}
       </View>
     </View>
@@ -139,8 +108,8 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             {facts([
               PLATFORMS[item.platform].label,
-              item.areaName && isolate(item.areaName),
               distance,
+              item.areaName && isolate(item.areaName),
             ])}
           </Text>
           {(copies ?? wantsYours ?? worksOn) ? (
@@ -154,7 +123,7 @@ function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean
           <Terms item={item} perfectSign />
         </View>
       </Pressable>
-      <View className="absolute end-2 top-2">{wantButton}</View>
+      <View className="absolute end-1.5 top-1.5">{wantButton}</View>
     </View>
   );
 }

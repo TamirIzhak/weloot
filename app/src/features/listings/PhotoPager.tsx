@@ -37,7 +37,6 @@ export function PhotoPager({
   width,
   height = '100%',
   renderPicture,
-  dots = 'center',
   large = false,
   locked = false,
   start = 0,
@@ -49,8 +48,6 @@ export function PhotoPager({
   /** Defaults to the space there is. */
   height?: number | '100%';
   renderPicture: (index: number) => ReactNode;
-  /** Where the circles go along the picture's foot: clear of what else is there. */
-  dots?: 'start' | 'center' | 'end';
   large?: boolean;
   /** Holds the picture in place, e.g. while it's zoomed. */
   locked?: boolean;
@@ -139,8 +136,10 @@ export function PhotoPager({
         pointerEvents="none"
         className={cn(
           'absolute flex-row items-center rounded-full bg-bg/80',
-          large ? 'bottom-3 gap-2 px-3 py-2' : 'bottom-1.5 gap-[3px] px-1.5 py-1',
-          dots === 'center' ? 'self-center' : dots === 'start' ? 'start-1' : 'end-1',
+          // On a card, its corner (PictureSigns): the Wanted sign has the other one.
+          large
+            ? 'bottom-3 gap-2 self-center px-3 py-2'
+            : 'bottom-1.5 start-1.5 gap-[3px] px-1.5 py-1',
         )}
         testID="photo-dots"
       >

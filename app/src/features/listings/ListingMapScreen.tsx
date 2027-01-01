@@ -8,9 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorState, Text } from '@/components';
 import { GamesMap, type PlacedGame } from '@/features/search/GamesMap';
 import { startRegion } from '@/features/search/mapPoints';
-import { toTile } from '@/features/search/searchFilters';
-import { useListingSearch } from '@/features/search/useListingSearch';
-import { useViewer } from '@/features/search/useViewer';
 import { currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
@@ -20,11 +17,8 @@ import { usePlace } from './usePlace';
 
 /** A listing's point is rounded to about 1 km, so the game is somewhere in this circle. */
 const AREA_METERS = 800;
-/** Other games shown around it. */
-const NEARBY_KM = 15;
-const NEARBY_MAX = 100;
 
-/** Where a game is: its area, never an address, where the viewer looks from, and what else is around. */
+/** Where a game is: its area, never an address, and where the viewer looks from. Only this game (owner, 2027-01-01): the others are on search's map. */
 export function ListingMapScreen({ listingId }: { listingId: string }) {
   const { t } = useTranslation();
   const state = useListing(listingId);
@@ -40,40 +34,20 @@ function ListingMap({ listing }: { listing: Listing }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const language = currentLanguage();
-  const viewer = useViewer();
   const { area, distance, from } = usePlace(listing);
   const { lat, lng } = listing.location;
   const places = [{ _geoloc: { lat, lng } }];
   if (from) places.push({ _geoloc: { lat: from.lat, lng: from.lng } });
   const [start] = useState(() => ({ region: startRegion(places, null), selected: null }));
-  const nearby = useListingSearch(
-    viewer.pending
-      ? null
-      : {
-          query: '',
-          filters: { excludeUserIds: [...viewer.excludedUserIds].sort() },
-          area: { lat, lng, radiusKm: NEARBY_KM },
-          perPage: NEARBY_MAX,
-        },
-    0,
-  );
   const games: PlacedGame[] = [
-    // First, so its cover is the one shown for its place.
     { tile: listingToTile(listing, from, language), _geoloc: { lat, lng } },
-    ...(nearby.status === 'ready' ? nearby.hits : [])
-      .filter((hit) => hit.objectID !== listing.id)
-      .map((hit) => ({ tile: toTile(hit, from, language), _geoloc: hit._geoloc })),
   ];
   return (
     <View className="flex-1" testID="listing-map">
       <GamesMap
         games={games}
         start={start}
-        onPressItem={(item) =>
-          item.id === listing.id
-            ? router.back()
-            : router.push({ pathname: '/listings/[id]', params: { id: item.id } })
-        }
+        onPressItem={() => router.back()}
         testID="listing-games-map"
       >
         <Circle

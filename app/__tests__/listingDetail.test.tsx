@@ -26,10 +26,6 @@ const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, replace: mockReplace, back: mockBack }),
 }));
-let mockNearby: unknown[] = [];
-jest.mock('@/features/search/useListingSearch', () => ({
-  useListingSearch: () => ({ status: 'ready', hits: mockNearby }),
-}));
 jest.mock('@/features/search/useViewer', () => ({
   useViewer: () => ({ excludedUserIds: [], pending: false, radiusKm: 25 }),
 }));
@@ -445,32 +441,16 @@ describe('ListingMapScreen', () => {
     expect(screen.getByText(/not an address/)).toBeTruthy();
   });
 
-  it('shows other games around, each opening its page, and this one going back', async () => {
+  it('shows only this game, and going to it goes back', async () => {
     useBrowsingLocation.setState({ location: null });
-    const { lat, lng } = LISTING.location;
-    mockNearby = [
-      {
-        objectID: 'n1',
-        igdbGameId: 5,
-        gameTitle: 'Near Game',
-        platform: 'ps5',
-        condition: 'good',
-        genres: [],
-        isForTrade: true,
-        isForSale: false,
-        hasPhotos: false,
-        areaName: 'Holon',
-        _geoloc: { lat: lat + 0.03, lng: lng + 0.03 },
-        createdAtMs: 1,
-      },
-    ];
     await renderScreen(<ListingMapScreen listingId="l1" />);
-    const press = async (marker: { props: { onPress: (e: object) => void } }) =>
-      act(async () => marker.props.onPress({ stopPropagation: () => undefined }));
-    await press(screen.getAllByTestId(/^map-point-/)[1]! as never);
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/listings/[id]', params: { id: 'n1' } });
-    await press(screen.getAllByTestId(/^map-point-/)[0]! as never);
+    const [only, ...others] = screen.getAllByTestId(/^map-point-/);
+    expect(others).toEqual([]);
+    await act(async () =>
+      (only as unknown as { props: { onPress: (e: object) => void } }).props.onPress({
+        stopPropagation: () => undefined,
+      }),
+    );
     expect(mockBack).toHaveBeenCalled();
-    mockNearby = [];
   });
 });

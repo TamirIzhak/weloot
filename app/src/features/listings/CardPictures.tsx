@@ -12,12 +12,10 @@ type Pictured = { id: string; coverImageId?: string; photoPath?: string; photoPa
 export function CardPictures({
   item,
   width,
-  dots,
   empty,
 }: {
   item: Pictured;
   width: number;
-  dots?: 'start' | 'center' | 'end';
   /** Shown for a game with neither a photo nor a cover. */
   empty: ReactNode;
 }) {
@@ -28,7 +26,6 @@ export function CardPictures({
       key={item.id}
       count={photos.length + (item.coverImageId ? 1 : 0)}
       width={width}
-      {...(dots ? { dots } : {})}
       renderPicture={(i) => (
         <CardPicture path={photos[i]} coverImageId={item.coverImageId} empty={empty} />
       )}

@@ -69,13 +69,25 @@ describe('ListingTile', () => {
   );
 
   it.each([
-    [1, /PS5 · .?Haifa.? · ~3 km/],
+    [1, /PS5 · ~3 km · .?Haifa/],
     [2, /^PS5 · ~3 km/],
     [3, /^~3 km/],
   ] as const)('says where it is at density %i, and never its condition', async (density, where) => {
     await render(<ListingTile item={ITEM} density={density} width={170} />);
     expect(screen.getByText(where)).toBeTruthy();
     expect(screen.queryByText('Like new')).toBeNull();
+  });
+
+  it.each([1, 2, 3] as const)('has one special sign at a time at density %i', async (density) => {
+    setPerfect(['l1']);
+    const all = { ...ITEM, justListed: true, copies: 3, worksOn: 'ps5' as const };
+    const { rerender } = await render(<ListingTile item={all} density={density} width={170} />);
+    const special = () => screen.getAllByTestId(/^(perfect|copies|just-listed)-l1$/);
+    expect(special().map((sign) => sign.props.testID as string)).toEqual(['perfect-l1']);
+    expect(screen.getByTestId('works-l1')).toBeTruthy();
+    await act(async () => setPerfect([]));
+    await rerender(<ListingTile item={all} density={density} width={170} />);
+    expect(special().map((sign) => sign.props.testID as string)).toEqual(['copies-l1']);
   });
 
   it('says it is new within a day of being listed', async () => {

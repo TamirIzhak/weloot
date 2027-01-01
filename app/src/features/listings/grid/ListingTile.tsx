@@ -1,17 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import { PLATFORMS, type Condition, type PlatformKey } from '@weloot/shared';
 
-import { cn, GameIcon, Text } from '@/components';
-import { PerfectSign } from '@/features/matches/PerfectSign';
+import { cn, Text } from '@/components';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { CardPictures } from '../CardPictures';
 import { facts, useListingLabels } from './listingLabels';
+import { PictureSigns, SIGN_INSET } from './PictureSigns';
 import { Terms } from './Terms';
 import { FULL_CARD_HEIGHT, TILE_INFO_HEIGHT, type Density } from './density';
 
@@ -47,6 +46,11 @@ export type ListingTileData = {
   justListed?: boolean;
 };
 
+const BORDER = 3;
+const ROW_COVER_WIDTH = 105;
+/** Under the picture at 3 per row: the price and the distance. */
+const SMALL_INFO_HEIGHT = 50;
+
 /**
  * One listing in the adaptive grid (PRD §3.3): the picture, the name, what it goes for, which console and how far. Its
  * condition is on its own page (owner, 2027-01-01). Content adapts to density; every density has the same screen-reader
@@ -66,22 +70,20 @@ export function ListingTile({
   /** A control on the tile's end side (e.g. the Wanted sign), reachable on its own by screen readers. */
   accessory?: ReactNode;
 }) {
-  const { t } = useTranslation();
-  const { distance, wantsYours, worksOn, perfect, all: label } = useListingLabels(item);
+  const { distance, wantsYours, all: label } = useListingLabels(item);
 
   const cover = (coverWidth: number) => (
     <View className="flex-1 overflow-hidden bg-surface-raised">
       <CardPictures
         item={item}
         width={coverWidth}
-        // The Wanted sign is at the end side of the two-per-row picture's foot.
-        dots={density === 2 && accessory ? 'start' : 'center'}
         empty={
           <View className="flex-1 items-center justify-center">
             <Ionicons name="game-controller-outline" size={28} color={colors['text-muted']} />
           </View>
         }
       />
+      <PictureSigns item={item} width={coverWidth} />
     </View>
   );
 
@@ -90,52 +92,24 @@ export function ListingTile({
     <Text variant="caption" tone="secondary" numberOfLines={1} className="shrink">
       {facts([
         PLATFORMS[item.platform].label.replace(/^Xbox (?=Series)/, ''),
-        // The list has room for the city too.
-        density === 1 || !distance ? item.areaName && isolate(item.areaName) : undefined,
         distance,
+        // The list has room for the city too; a long one gives way.
+        density === 1 || !distance ? item.areaName && isolate(item.areaName) : undefined,
       ])}
     </Text>
   );
   const price = <Terms item={item} textClassName="text-[22px]" />;
-  /** The owner's own photos: a camera on the picture. Screen readers get the words. */
-  const photosSign = item.hasPhotos ? (
-    <View className="h-7 w-7 items-center justify-center rounded-[9px] bg-bg">
-      <GameIcon name="photos" size={17} />
-    </View>
-  ) : null;
-  /** Small tiles have room for the match only. */
-  const signs = (
-    <View className="absolute start-1.5 top-1.5 items-start gap-1" pointerEvents="none">
-      {perfect ? <PerfectSign id={item.id} /> : null}
-      {density === 3 ? null : photosSign}
-      {item.justListed && !perfect && density !== 3 ? (
-        <View className="rounded-[9px] bg-primary px-2 py-0.5" testID={`just-listed-${item.id}`}>
-          <Text variant="caption" className="font-bold text-on-primary">
-            {t('listings.tile.justListed')}
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
-  /** On the picture where there's no room beside the console's name. */
-  const worksSign = worksOn ? (
-    <View className="absolute end-1 top-1.5 rounded-[7px] bg-bg/90 px-1.5 py-0.5">
-      <Text variant="caption" tone="accent" numberOfLines={1} className="text-[12px]">
-        {worksOn}
-      </Text>
-    </View>
-  ) : null;
   // An item slot, as in a game's inventory: one frame around the cover and what it costs.
   const slot = 'overflow-hidden rounded-card border-[3px] border-border bg-surface';
+
+  /** Fixed, so what's at the picture's foot is always as far from it. */
+  const infoHeight = density === 2 ? TILE_INFO_HEIGHT - BORDER * 2 : SMALL_INFO_HEIGHT;
 
   let content;
   if (density === 1) {
     content = (
       <View className={`${slot} flex-row`} style={{ height: FULL_CARD_HEIGHT }}>
-        <View style={{ width: 98 }}>
-          {cover(98)}
-          {signs}
-        </View>
+        <View style={{ width: ROW_COVER_WIDTH }}>{cover(ROW_COVER_WIDTH)}</View>
         <View className="flex-1 justify-between px-3 py-2">
           {/* Clear of the sign in the corner. */}
           <View className={cn('gap-0.5', accessory ? 'pe-9' : '')}>
@@ -143,23 +117,22 @@ export function ListingTile({
               {item.gameTitle}
             </Text>
             {where}
-            {(worksOn ?? wantsYours) ? (
+            {wantsYours ? (
               <Text variant="caption" tone="accent" numberOfLines={1}>
-                {[worksOn, wantsYours].filter(Boolean).join(' · ')}
+                {wantsYours}
               </Text>
             ) : null}
           </View>
-          {price}
+          {/* Under the sign in the corner, as in Home's rows. */}
+          <View className="items-end">{price}</View>
         </View>
       </View>
     );
   } else if (density === 2) {
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 + TILE_INFO_HEIGHT }}>
-        {cover(width - 6)}
-        {signs}
-        {worksSign}
-        <View className="px-2 pb-1.5 pt-1">
+        {cover(width - BORDER * 2)}
+        <View className="px-2 pb-1.5 pt-1" style={{ height: infoHeight }}>
           <Text variant="caption" className="font-medium" numberOfLines={1}>
             {item.gameTitle}
           </Text>
@@ -171,10 +144,8 @@ export function ListingTile({
   } else {
     content = (
       <View className={slot} style={{ height: (width * 4) / 3 }}>
-        {cover(width - 6)}
-        {signs}
-        {worksSign}
-        <View className="px-1.5 py-0.5">
+        {cover(width - BORDER * 2)}
+        <View className="px-1.5 py-0.5" style={{ height: infoHeight }}>
           {price}
           {(distance ?? item.areaName) ? (
             <Text variant="caption" tone="secondary" numberOfLines={1}>
@@ -199,10 +170,16 @@ export function ListingTile({
         {content}
       </Pressable>
       {accessory ? (
-        // At the cover's foot: its top is where games put their name.
+        // At the picture's foot, as its top is where games put their name. In a row, in the row's corner.
         <View
-          className="absolute end-1.5"
-          style={density === 2 ? { top: (width * 4) / 3 - 50 } : { top: 6 }}
+          // The frame's line and SIGN_INSET.
+          className="absolute end-[9px]"
+          style={
+            density === 1
+              ? { top: BORDER + SIGN_INSET }
+              : { bottom: BORDER + infoHeight + SIGN_INSET }
+          }
+          testID={`want-place-${item.id}`}
         >
           {accessory}
         </View>
