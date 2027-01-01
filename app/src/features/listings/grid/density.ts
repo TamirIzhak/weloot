@@ -69,6 +69,6 @@ export function gridLayout(contentWidth: number, density: Density, gap: number) 
 }
 
 /** Full card (1 per row): cover thumbnail beside the details. */
-export const FULL_CARD_HEIGHT = 148;
-/** Under the cover at 2 per row: the title, the price and console, the condition, and the distance. */
-export const TILE_INFO_HEIGHT = 98;
+export const FULL_CARD_HEIGHT = 132;
+/** Under the cover at 2 per row: the title, the price, and the console and distance. */
+export const TILE_INFO_HEIGHT = 80;

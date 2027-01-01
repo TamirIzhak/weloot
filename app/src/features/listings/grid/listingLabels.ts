@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { I18nManager } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
@@ -6,6 +7,16 @@ import { usePerfect } from '@/features/matches/perfect';
 import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
 
 import type { ListingTileData } from './ListingTile';
+
+/**
+ * One line of facts in the app's direction. In Hebrew each starts with a right-to-left mark: after a console's
+ * English name, Android would otherwise read the distance's number as English too.
+ */
+export const facts = (parts: readonly (string | undefined)[]) =>
+  parts
+    .filter(Boolean)
+    .map((part) => `${I18nManager.isRTL ? '\u200F' : ''}${part}`)
+    .join(' · ');
 
 /** A listing's facts as words, the same on every kind of card, and all of them together for screen readers. */
 export function useListingLabels(item: ListingTileData) {
@@ -34,6 +45,7 @@ export function useListingLabels(item: ListingTileData) {
       : undefined;
   const all = [
     item.gameTitle,
+    item.justListed ? t('listings.tile.justListed') : null,
     copies,
     PLATFORMS[item.platform].label,
     worksOn,

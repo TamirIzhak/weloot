@@ -22,4 +22,6 @@ Search goes on below its results with all other listings (#204). That's the same
 
 Opening Wanted asks Algolia once for all its games together (#226), however many there are.
 
+Search opens on what's listed nearby (2027-01-01): one search when the tab is first opened, in place of the one for popular games.
+
 Pulling a list down (#208) asks Algolia again at most once a minute per list, whatever the number of pulls: two searches on Home, one or two in search, one in a "See all" list. Other pulls shuffle what the phone already has.

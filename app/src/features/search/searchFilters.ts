@@ -121,6 +121,9 @@ export function toListingFilters(
   };
 }
 
+/** For this long a listing says it's new. */
+const JUST_LISTED_MS = 24 * 60 * 60 * 1000;
+
 /**
  * A search hit as a grid tile: the area named in the reader's language when it's a known locality, and the distance
  * from the browsing location when there is one.
@@ -141,6 +144,7 @@ export function toTile(
     ...(record.photoPath ? { photoPath: record.photoPath } : {}),
     ...(record.photoPaths ? { photoPaths: record.photoPaths } : {}),
     hasPhotos: record.hasPhotos,
+    ...(Date.now() - record.createdAtMs < JUST_LISTED_MS ? { justListed: true } : {}),
     condition: record.condition,
     isForTrade: record.isForTrade,
     isForSale: record.isForSale,

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, I18nManager, Pressable, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { PLATFORMS } from '@weloot/shared';
 
 import { Dot, GameIcon, mediumIcon, Skeleton, Text } from '@/components';
-import { useListingLabels } from '@/features/listings/grid/listingLabels';
+import { facts, useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { Terms } from '@/features/listings/grid/Terms';
 import { CardPicture, CardPictures } from '@/features/listings/CardPictures';
@@ -109,16 +109,6 @@ export function CoverCard({ item, onPress, wantButton }: CardProps) {
     </View>
   );
 }
-
-/**
- * One line of facts in the app's direction. In Hebrew each starts with a right-to-left mark: after a console's
- * English name, Android would otherwise read the distance's number as English too.
- */
-const facts = (parts: readonly (string | undefined)[]) =>
-  parts
-    .filter(Boolean)
-    .map((part) => `${I18nManager.isRTL ? '\u200F' : ''}${part}`)
-    .join(' · ');
 
 function Line({ item, onPress, wantButton, first }: CardProps & { first: boolean }) {
   const { t } = useTranslation();
