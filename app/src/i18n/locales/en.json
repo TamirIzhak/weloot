@@ -736,7 +736,6 @@
       "list": "List",
       "showMap": "Show results on a map",
       "showList": "Show results as a list",
-      "point": "Games here: {{count}}",
       "loading": "Opening the map…"
     },
     "others": {

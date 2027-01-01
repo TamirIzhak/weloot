@@ -428,7 +428,7 @@ describe('ReportScreen', () => {
 describe('ListingMapScreen', () => {
   it('shows the area and the viewer, and says it is not an address', async () => {
     const view = await renderScreen(<ListingMapScreen listingId="l1" />);
-    expect(screen.getAllByTestId(/^map-point-/)).toHaveLength(1);
+    expect(screen.getAllByTestId(/^map-game-/)).toHaveLength(1);
     expect(screen.queryByTestId('map-you')).toBeNull();
     await view.unmount();
 
@@ -444,7 +444,7 @@ describe('ListingMapScreen', () => {
   it('shows only this game, and going to it goes back', async () => {
     useBrowsingLocation.setState({ location: null });
     await renderScreen(<ListingMapScreen listingId="l1" />);
-    const [only, ...others] = screen.getAllByTestId(/^map-point-/);
+    const [only, ...others] = screen.getAllByTestId(/^map-game-/);
     expect(others).toEqual([]);
     await act(async () =>
       (only as unknown as { props: { onPress: (e: object) => void } }).props.onPress({

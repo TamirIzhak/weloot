@@ -488,7 +488,7 @@ describe('Search tab', () => {
     expect(screen.queryByTestId('active-filters')).toBeNull();
   });
 
-  it('shows the results on a map as covers: a place lists its games, one game opens', async () => {
+  it('shows every result on a map: a tap shows its card, and the card opens its page', async () => {
     const haifa = {
       ...RECORD,
       objectID: 'h1',
@@ -507,26 +507,25 @@ describe('Search tab', () => {
     await fireEvent.press(screen.getByTestId('search-map-toggle'));
     await settle();
     expect(listingRequests().at(-1)).toMatchObject({ hitsPerPage: SORTED_RESULTS });
-    // The same area shares a marker: the covers, no numbers.
-    const [telAviv, north] = screen.getAllByTestId(/^map-point-/);
-    const covers = (marker: unknown) =>
-      JSON.stringify(marker, (key, value) => (key === 'parent' ? undefined : value));
-    expect(covers(screen.toJSON())).toContain('co4jni');
-    expect(covers(screen.toJSON())).toContain('co1zelda');
-    expect(within(telAviv!).queryByText(/\d/)).toBeNull();
-    await fireEvent.press(north!);
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/listings/[id]', params: { id: 'h1' } });
-    expect(screen.queryByTestId('map-selection')).toBeNull();
-    await fireEvent.press(screen.getAllByTestId(/^map-point-/)[0]!);
+    // Each has a marker of its own, also two in the same area.
+    expect(screen.getAllByTestId(/^map-game-/)).toHaveLength(3);
+    expect(screen.queryByTestId('map-card')).toBeNull();
+    // A tap shows the card over the map, and a tap on the card opens the page.
+    await fireEvent.press(screen.getByTestId('map-game-h1'));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(within(screen.getByTestId('map-card')).getByText('Halo')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('map-game-l2'));
     await fireEvent.press(screen.getByTestId('listing-tile-l2'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/listings/[id]', params: { id: 'l2' } });
-    // To the list and back: the map is where it was, with the same place open.
+    // To the list and back: the map is where it was, with the same card.
     await fireEvent.press(screen.getByTestId('search-list-toggle'));
     await settle();
     expect(screen.getByTestId('search-results')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('search-map-toggle'));
     await settle();
-    expect(screen.getByTestId('map-selection')).toBeTruthy();
+    expect(within(screen.getByTestId('map-card')).getByText('Zelda')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('map'), {});
+    expect(screen.queryByTestId('map-card')).toBeNull();
   });
 
   it('closes the map with the back button, not the search', async () => {

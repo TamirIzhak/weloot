@@ -210,7 +210,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 - [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end Quick Match and games to search for.
 - [ ] Search nonsense → one message, at most three "Did you mean" titles, then the other games.
-- [ ] Map: covers, no numbers; the chest's lid opens and shuts until the map is there. One game → its page; Back → the same place on the map. Several → listed below. Android's Back closes the map, not the app.
+- [ ] Map: a cover or a gold dot for every game, none on top of another; closer up dots become covers. The chest's lid opens and shuts until the map is there. Tap a game → its card over the map; tap the card → its page; Back → the same map and card. Tap the map → the card goes. Android's Back closes the map, not the app.
 - [ ] Game page → Show on map: its cover alone, in its area. Tapping it goes back to its page.
 - [ ] Home: two copies of a game on one console are one card with "×2"; it opens both.
 - [ ] After a swap both people see "Rate the swap" at the top of the inbox; it goes once rated.

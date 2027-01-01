@@ -42,7 +42,7 @@ Before building something the owner asks for, check it: does it do what they wan
 ### The owner's list of open topics (owner decision, 2027-01-01)
 The owner jumps between topics, so questions get lost in the chat. A private artifact in the owner's account, "מה פתוח ב־WeLoot" (slug `573f04fc-a23f-4791-83e8-1b4e6eb52682`), holds them, in its database's `items` collection.
 - **Read it** when a session starts and before each report. `status: "answered"` is waiting for you: the owner answered or added it there.
-- **Write to it** at once when a question, idea or request isn't dealt with in the same turn, and when something needs checking on the phone. Hebrew, short, with a recommendation and one or two `options`.
+- **Write to it** at once when a question, idea or request isn't dealt with in the same turn, and when something needs checking on the phone. **Also while in the middle of other work** (owner, 2027-01-01): a message that arrives then is written down before going on, and so is every loose end of your own answer to it. Hebrew, short, with a recommendation and one or two `options`.
 - Statuses: `ask`, `answered`, `check` (on the phone), `build`, `done` (say what happened in `result`).
 
 ### When to stop and ask instead of deciding

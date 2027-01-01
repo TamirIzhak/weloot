@@ -1,34 +1,36 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import MapView, { PROVIDER_GOOGLE } from 'react-native-maps';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { ListingTile, type ListingTileData } from '@/features/listings/grid/ListingTile';
 import { ChestLoader } from '@/features/wantlist/ChestLoader';
 import { useWantButton } from '@/features/wantlist/useWantButton';
 
-import { CoverMarker, FAN_MAX } from './CoverMarker';
-import { cellSize, groupByPlace, inView, type MapRegion } from './mapPoints';
+import { CoverMarker } from './CoverMarker';
+import { inView, placeGames, type MapRegion } from './mapPoints';
 import { MAP_STYLE } from './mapStyle';
 
-const TILE_WIDTH = 150;
+const GUTTER = 16;
 const LOADER_MAX_MS = 8000;
-/** The most games listed below the map for one place. */
-const PLACE_MAX = 30;
+/** The most markers at once: more would hold the phone up. */
+const MARKERS_MAX = 150;
 
 export type PlacedGame = { tile: ListingTileData; _geoloc: { lat: number; lng: number } };
-/** Where the map was and which place was tapped, to find it the same way again. */
+/** Where the map was and which game was tapped, to find it the same way again. */
 export type MapMemory = { region: MapRegion; selected: string | null };
 
 /**
- * Games by place, as their covers. Listings are placed at their area (~1 km), so one marker can hold several: it fans
- * out their covers, and tapping it lists them below. A game on its own opens at once, and stays marked for the way back.
+ * Every game at its area, as its cover or a dot. Tapping one shows its card over the map, and tapping the card opens
+ * its page; the map stays as it was, with the card, for the way back (owner, 2027-01-01).
  */
 export function GamesMap({
   games,
   start,
   onMove,
   onPressItem,
+  card = true,
   bottomInset = 0,
   children,
   testID,
@@ -37,12 +39,15 @@ export function GamesMap({
   start: MapMemory;
   onMove?: (memory: MapMemory) => void;
   onPressItem: (item: ListingTileData) => void;
+  /** Off where the game is already known: a tap goes straight to it. */
+  card?: boolean;
   bottomInset?: number;
   /** More to draw on the map. */
   children?: ReactNode;
   testID: string;
 }) {
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
   const wantButton = useWantButton();
   const [memory, setMemory] = useState(start);
   const [ready, setReady] = useState(false);
@@ -51,9 +56,11 @@ export function GamesMap({
     const timer = setTimeout(() => setReady(true), LOADER_MAX_MS);
     return () => clearTimeout(timer);
   }, []);
-  const cell = cellSize(memory.region.longitudeDelta);
-  const points = useMemo(() => groupByPlace(games, cell), [games, cell]);
-  const open = points.find((point) => point.id === memory.selected);
+  const pins = useMemo(
+    () => placeGames(games, memory.region.longitudeDelta),
+    [games, memory.region.longitudeDelta],
+  );
+  const open = card ? games.find(({ tile }) => tile.id === memory.selected)?.tile : undefined;
   const move = (change: Partial<MapMemory>) => {
     const next = { ...memory, ...change };
     setMemory(next);
@@ -82,29 +89,24 @@ export function GamesMap({
       >
         {children}
         {/* Only what's in view: hundreds of covers at once would hold the phone up. */}
-        {points
-          .filter((point) => inView(point, memory.region))
-          .map((point) => {
-            const first = point.items[0]?.tile;
-            if (!first) return null;
-            const selected = point.id === memory.selected;
-            const count = point.items.length;
-            // Different games first: a fan of one cover says nothing.
-            const covers = [...new Set(point.items.map(({ tile }) => tile.coverImageId ?? null))];
+        {pins
+          .filter((pin) => inView(pin, memory.region))
+          .slice(0, MARKERS_MAX)
+          .map(({ lat, lng, kind, item: { tile } }) => {
+            const selected = card && tile.id === memory.selected;
+            const dot = kind === 'dot' && !selected;
             return (
               <CoverMarker
                 // A new look needs a new marker: Android draws each one once.
-                key={`${point.id}_${covers.slice(0, FAN_MAX).join('_')}_${selected}`}
-                lat={point.lat}
-                lng={point.lng}
-                covers={covers}
+                key={`${tile.id}_${dot}_${selected}`}
+                lat={lat}
+                lng={lng}
+                cover={tile.coverImageId ?? null}
+                dot={dot}
                 selected={selected}
-                label={count > 1 ? t('search.map.point', { count }) : first.gameTitle}
-                onPress={() => {
-                  move({ selected: point.id });
-                  if (count === 1) onPressItem(first);
-                }}
-                testID={`map-point-${point.id}`}
+                label={tile.gameTitle}
+                onPress={() => (card ? move({ selected: tile.id }) : onPressItem(tile))}
+                testID={`map-game-${tile.id}`}
               />
             );
           })}
@@ -118,29 +120,23 @@ export function GamesMap({
           <ChestLoader label={t('search.map.loading')} testID="map-loading" />
         </View>
       )}
-      {open && open.items.length > 1 ? (
-        <View
-          className="absolute inset-x-0 border-t border-border bg-bg pt-3"
-          style={{ bottom: 0, paddingBottom: bottomInset }}
-          testID="map-selection"
+      {open ? (
+        <Animated.View
+          key={open.id}
+          entering={FadeInDown.duration(180)}
+          className="absolute inset-x-0 items-center"
+          style={{ bottom: bottomInset + GUTTER }}
+          pointerEvents="box-none"
+          testID="map-card"
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="gap-3 px-4 pb-3"
-          >
-            {open.items.slice(0, PLACE_MAX).map(({ tile }) => (
-              <ListingTile
-                key={tile.id}
-                item={tile}
-                density={2}
-                width={TILE_WIDTH}
-                onPress={onPressItem}
-                accessory={wantButton(tile)}
-              />
-            ))}
-          </ScrollView>
-        </View>
+          <ListingTile
+            item={open}
+            density={1}
+            width={width - GUTTER * 2}
+            onPress={onPressItem}
+            accessory={wantButton(open)}
+          />
+        </Animated.View>
       ) : null}
     </View>
   );
