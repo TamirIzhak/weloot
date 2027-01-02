@@ -136,7 +136,8 @@ describe('a listed game', () => {
     await fireEvent(screen.getByTestId('listed-l1'), 'valueChange', false);
     expect(mockManage).toHaveBeenCalledWith({ listingId: 'l1', action: 'pause' });
     expect(screen.getByTestId('listed-l1').props.value).toBe(false);
-    expect(screen.getByText('Only you see it')).toBeTruthy();
+    // On the button above the list, and on the game.
+    expect(screen.getAllByText('Not listed')).toHaveLength(2);
 
     mockState = { status: 'ready', listings: [listing({ status: 'paused', updatedAt: at(2) })] };
     await rerender(wrap(<LibraryScreen uid="u1" />));
