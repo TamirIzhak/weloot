@@ -83,7 +83,7 @@
       },
       "stash": {
         "title": "No more gathering dust",
-        "body": "All your games in one place",
+        "body": "All your games in one stash",
         "out": "Swap it on!"
       }
     },
@@ -257,7 +257,7 @@
       "profile": "Join WeLoot",
       "message": "Sign in to send messages",
       "report": "Sign in to report it",
-      "stash": "Sign in to save your games"
+      "stash": "Sign in to keep your games in your stash"
     },
     "methods": {
       "title": "Welcome to WeLoot",
