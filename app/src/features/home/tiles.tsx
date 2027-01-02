@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 
 import {
   CaseStrip,
@@ -19,7 +19,8 @@ import type { ListingTileData } from '@/features/listings/grid/ListingTile';
 import { colors } from '@/theme/tokens';
 
 /** From the edge of the screen, and between pictures. */
-export const EDGE = 16;
+/** The page's side space, as `px-4` draws it: a rem is 14 points on a phone and 16 in a browser. */
+export const EDGE = Platform.OS === 'web' ? 16 : 14;
 const GAP = 10;
 const STRIP = 16;
 
@@ -129,7 +130,7 @@ export function Mosaic({
   turned?: boolean;
   onPress: Open;
 }) {
-  const unit = Math.floor((useWidth() - GAP * 2) / 4);
+  const unit = (useWidth() - GAP * 2) / 4 - 0.01;
   const small = heightOf(unit);
   const [first, ...rest] = items;
   if (!first) return null;
@@ -167,7 +168,8 @@ export function Wall({
   tag?: boolean;
   onPress: Open;
 }) {
-  const width = Math.floor((useWidth() - GAP * 2) / 3);
+  // Not rounded: the row ends where the page does. A hair less, so three always fit.
+  const width = (useWidth() - GAP * 2) / 3 - 0.01;
   return (
     <View className="flex-row flex-wrap px-4" style={{ gap: GAP, rowGap: tag ? 12 : GAP }}>
       {items.map((item) => (

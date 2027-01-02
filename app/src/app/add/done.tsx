@@ -47,18 +47,15 @@ export default function AddDone() {
           className="mt-2"
         />
       </Card>
-      <View className="gap-3">
+      <View className="items-center gap-3">
         <Button
           variant="secondary"
-          size="lg"
-          fullWidth
           label={t('listings.done.another')}
           onPress={() => router.replace('/add')}
           testID="list-another"
         />
         <Button
           variant="ghost"
-          fullWidth
           label={t('listings.done.see')}
           onPress={() => router.replace({ pathname: '/listings/[id]', params: { id: listingId } })}
           testID="done-finish"

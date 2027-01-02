@@ -89,6 +89,7 @@ export function FeedbackScreen({ uid, onDone }: { uid: string | undefined; onDon
           ) : null}
           <Button
             variant="secondary"
+            className="self-start"
             label={t('feedback.addPhoto')}
             disabled={sending || photos.length >= FEEDBACK_PHOTOS_MAX}
             onPress={() => void addPhotos()}

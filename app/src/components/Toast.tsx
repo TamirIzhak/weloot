@@ -40,8 +40,6 @@ type ToastOptions = {
   go?: Answer;
   /** Failures only: tries the same thing again. Without it, the button only closes the message. */
   retry?: () => void;
-  /** Gone sooner than others: what it's about is over by then. */
-  ms?: number;
   /** About something the user didn't touch: stays until it's answered, and nothing happens without an answer. */
   ask?: { question: string; yes: Answer; no: Answer; mistake: Answer };
 };
@@ -86,9 +84,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     nextId.current += 1;
     setToast({ ...options, id: nextId.current, text, tone });
     timer.current =
-      tone === 'error' || options?.ask
-        ? null
-        : setTimeout(() => setToast(null), options?.ms ?? TOAST_MS);
+      tone === 'error' || options?.ask ? null : setTimeout(() => setToast(null), TOAST_MS);
   }, []);
   const act = (action: (() => void) | undefined) => {
     if (timer.current) clearTimeout(timer.current);
@@ -208,7 +204,9 @@ function ToastCard({
     <View
       className={cn(
         'min-h-[60px] flex-row items-center gap-2.5 rounded-2xl py-2 pe-2 ps-4',
-        failed ? 'border-2 border-primary bg-bg' : 'bg-notice',
+        'border-2',
+        // Framed: over Home's cream band it would be lost.
+        failed ? 'border-primary bg-bg' : 'border-header bg-notice',
       )}
     >
       {failed ? <Ionicons name="alert-circle-outline" size={26} color={colors.primary} /> : null}
@@ -254,7 +252,7 @@ function AskCard({
   onAct: (action: (() => void) | undefined) => void;
 }) {
   return (
-    <View className="gap-3 rounded-2xl bg-notice p-4" testID="toast-ask">
+    <View className="gap-3 rounded-2xl border-2 border-header bg-notice p-4" testID="toast-ask">
       <View accessibilityLiveRegion="polite" accessibilityRole="alert">
         {title ? <Text className="font-semibold text-on-notice">{title}</Text> : null}
         <Text variant="label" className="text-on-notice">

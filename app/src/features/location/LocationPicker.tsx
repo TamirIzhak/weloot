@@ -54,10 +54,10 @@ export function LocationPicker({
       )}
       {saved.items.length < MAX_SAVED_LOCATIONS ? (
         <Button
-          variant="secondary"
-          fullWidth
+          variant="ghost"
+          className="self-start"
           label={t('location.picker.add')}
-          icon={<Ionicons name="add" size={20} color={colors['text-primary']} />}
+          icon={<Ionicons name="add" size={20} color={colors.accent} />}
           onPress={() => router.push('/addresses/new')}
           testID="add-address"
         />

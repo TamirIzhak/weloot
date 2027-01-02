@@ -273,6 +273,7 @@ function Places({
       {places.length === 0 ? (
         <Button
           variant="secondary"
+          className="self-start"
           label={t('location.picker.add')}
           icon={<Ionicons name="add" size={20} color={colors['text-primary']} />}
           onPress={() => router.push('/addresses/new')}
