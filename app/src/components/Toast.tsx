@@ -40,6 +40,8 @@ type ToastOptions = {
   go?: Answer;
   /** Failures only: tries the same thing again. Without it, the button only closes the message. */
   retry?: () => void;
+  /** Gone sooner than others: what it's about is over by then. */
+  ms?: number;
   /** About something the user didn't touch: stays until it's answered, and nothing happens without an answer. */
   ask?: { question: string; yes: Answer; no: Answer; mistake: Answer };
 };
@@ -84,7 +86,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     nextId.current += 1;
     setToast({ ...options, id: nextId.current, text, tone });
     timer.current =
-      tone === 'error' || options?.ask ? null : setTimeout(() => setToast(null), TOAST_MS);
+      tone === 'error' || options?.ask
+        ? null
+        : setTimeout(() => setToast(null), options?.ms ?? TOAST_MS);
   }, []);
   const act = (action: (() => void) | undefined) => {
     if (timer.current) clearTimeout(timer.current);
