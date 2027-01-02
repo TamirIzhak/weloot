@@ -25,6 +25,7 @@ import { MonitoringBridge } from '@/features/monitoring/MonitoringBridge';
 import { PushBridge } from '@/features/notifications/PushBridge';
 import { initFirebase } from '@/lib/firebase';
 import { freshImages } from '@/lib/freshImages';
+import { LeaveGuard } from '@/navigation/LeaveGuard';
 import { colors, fontFamily } from '@/theme/tokens';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components';
@@ -68,6 +69,7 @@ function RootNavigator() {
   if (auth.status === 'loading') return <Splash />;
   return (
     <>
+      <LeaveGuard />
       <PushBridge />
       <ResumeSignIn />
       <MonitoringBridge />

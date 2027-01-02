@@ -30,7 +30,8 @@
     "cancel": "Cancel",
     "undo": "Undo",
     "retry": "Try again",
-    "gotIt": "Got it"
+    "gotIt": "Got it",
+    "backAgain": "Go back again to leave"
   },
   "language": {
     "english": "English",
