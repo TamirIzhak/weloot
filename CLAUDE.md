@@ -202,5 +202,5 @@ Nobody should have to guess a word, least of all a guest. Use these, in both lan
 - **משחקים מבוקשים / wanted games**, never "המבוקשים" or "Wanted" alone in a sentence. The button is **אני רוצה / Want it**.
 - **מודעה / listing**, never "עותק" / "copy" or "post". **החלפה / swap**, never "trade" for the act.
 - **הספרייה שלי / my library**, with whose it is. **קופסה / case** for the box, never "עטיפה".
-- "הסטאש" / "the stash" only as its own page's name, not in texts for guests.
+- **הסטאש / the stash** is our own word, and it stays (owner: it can catch on). Use it from the first screens on, always beside what it holds (games), so nobody has to guess.
 - Hebrew speaks to people in the plural (שלכם, לידכם); only what they say themselves is in the singular.
