@@ -64,7 +64,7 @@ describe('ListingTile', () => {
     async (density) => {
       await render(<ListingTile item={ITEM} density={density} width={170} />);
       expect(screen.getByTestId('listing-tile-l1').props.accessibilityLabel).toBe(
-        'Elden Ring, PS5, Like new, Trade · ₪150, Real photos, Haifa, ~3 km',
+        'Elden Ring, PS5, Like new, Swap · ₪150, Real photos, Haifa, ~3 km',
       );
     },
   );

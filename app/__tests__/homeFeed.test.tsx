@@ -360,7 +360,7 @@ describe('Home feed', () => {
       expect(screen.queryByTestId('home-wanted')).toBeNull();
     });
 
-    it('brings a card of what just came out forward, and adds it to Wanted', async () => {
+    it('brings a card of what just came out forward, and adds it to your wanted games', async () => {
       mockBoards = { released: [game(1), game(2), game(3)] };
       await renderHome();
       await settle();
@@ -598,8 +598,10 @@ describe('Home feed', () => {
     await settle();
     // Another console is another game to swap.
     expect(tiles('home-fresh')).toEqual(['a', 'c', 'd']);
-    expect(screen.getByTestId('listing-tile-a').props.accessibilityLabel).toMatch(/3 copies/);
-    expect(screen.getByTestId('listing-tile-c').props.accessibilityLabel).not.toMatch(/copies/);
+    expect(screen.getByTestId('listing-tile-a').props.accessibilityLabel).toMatch(/3 listings/);
+    expect(screen.getByTestId('listing-tile-c').props.accessibilityLabel).not.toMatch(
+      /\d listings/,
+    );
     await fireEvent.press(screen.getByTestId('listing-tile-a'));
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: '/copies/[id]',

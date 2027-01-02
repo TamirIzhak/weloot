@@ -194,3 +194,13 @@ Keep this section accurate as scripts are added (update it in the PR that adds t
 - **IGDB:** client-credentials token cached server-side; 4 req/s limit; barcodes are *not* in IGDB — use our `barcodes` table + UPC provider fallback.
 - **Engagement:** real signals only (PRD §1.2). Never fake listings, users, counts or activity.
 - **Phase 2 (do not build yet):** DONE lockers and Tranzila payments. Research and design are in PRD Appendix A.
+
+## Words in the app (owner, 2027-01-02)
+
+Nobody should have to guess a word, least of all a guest. Use these, in both languages:
+
+- **משחקים מבוקשים / wanted games**, never "המבוקשים" or "Wanted" alone in a sentence. The button is **אני רוצה / Want it**.
+- **מודעה / listing**, never "עותק" / "copy" or "post". **החלפה / swap**, never "trade" for the act.
+- **הספרייה שלי / my library**, with whose it is. **קופסה / case** for the box, never "עטיפה".
+- "הסטאש" / "the stash" only as its own page's name, not in texts for guests.
+- Hebrew speaks to people in the plural (שלכם, לידכם); only what they say themselves is in the singular.
