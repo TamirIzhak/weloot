@@ -6,14 +6,14 @@ import Animated from 'react-native-reanimated';
 
 import type { UserProfile } from '@weloot/shared';
 
-import { Button, Card, Dot, Text, LoadingPerson, Screen } from '@/components';
+import { Button, Card, LoadingPerson, Screen } from '@/components';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { useNews } from '@/features/news/news';
 import { useRatingNews } from '@/features/news/useRatingNews';
 import { Avatar } from '@/features/profile/Avatar';
+import { PersonFacts } from '@/features/profile/PersonFacts';
 import { SettingsRow, SettingsSection } from '@/features/profile/SettingsRow';
-import { currentLanguage, formatNumber } from '@/i18n';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 import { PlaceholderScreen } from '@/navigation/PlaceholderScreen';
 import { colors } from '@/theme/tokens';
@@ -148,11 +148,6 @@ function ProfileHeader({ profile, uid }: { profile: UserProfile; uid: string }) 
   const router = useRouter();
   const newRating = seen !== undefined && profile.ratingCount > seen;
   const { t } = useTranslation();
-  const language = currentLanguage();
-  const memberSince = new Intl.DateTimeFormat(language === 'he' ? 'he-IL' : 'en-GB', {
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(profile.createdAt.toMillis()));
 
   return (
     <Card className="items-center gap-3 p-5" testID="profile-header">
@@ -168,35 +163,7 @@ function ProfileHeader({ profile, uid }: { profile: UserProfile; uid: string }) 
           <Ionicons name="pencil" size={16} color={colors['on-primary']} />
         </View>
       </Pressable>
-      <View className="items-center gap-1">
-        <Text variant="heading">{profile.username}</Text>
-        <Text variant="caption" tone="muted">
-          {t('profile.memberSince', { date: memberSince })}
-        </Text>
-      </View>
-      <View className="flex-row gap-6">
-        <View className="items-center">
-          {newRating ? (
-            <Dot className="absolute -end-2.5 -top-1" testID="profile-new-rating" />
-          ) : null}
-          <Text variant="subheading" testID="profile-rating">
-            {profile.ratingCount > 0 ? `★ ${formatNumber(profile.ratingAvg, language)}` : '—'}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {profile.ratingCount > 0
-              ? t('profile.rating', { n: formatNumber(profile.ratingCount, language) })
-              : t('profile.noRatings')}
-          </Text>
-        </View>
-        <View className="items-center">
-          <Text variant="subheading" testID="profile-trades">
-            {formatNumber(profile.completedTrades, language)}
-          </Text>
-          <Text variant="caption" tone="muted">
-            {t('profile.trades')}
-          </Text>
-        </View>
-      </View>
+      <PersonFacts profile={profile} newRating={newRating} />
     </Card>
   );
 }

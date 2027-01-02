@@ -1,91 +1,92 @@
 import { useIsFocused, useRouter } from 'expo-router';
-import { useContext, useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
+import { useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { dealt, PLATFORM_KEYS, PLATFORMS } from '@weloot/shared';
-
-import { Button, Card, Chip, ErrorState, Text } from '@/components';
+import { Button, ErrorState, Skeleton, Text } from '@/components';
 import {
   markOpened,
   markSeen,
   useNewForYou,
   type NewForYouItem,
 } from '@/features/alerts/alertsApi';
-import { useRequireAuth } from '@/features/auth/authGate';
 import type { ListingTileData } from '@/features/listings/grid/ListingTile';
-import { fitsConsole } from '@/features/listings/grid/fitsConsole';
 import { useMyListings } from '@/features/listings/myListings';
 import { listingToTile } from '@/features/listings/tileData';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
-import { swapKey, useOpenSwaps } from '@/features/matches/openSwaps';
+import { swapKey, useOpenSwaps, type Swap } from '@/features/matches/openSwaps';
 import { useNews } from '@/features/news/news';
+import { useMyConversations } from '@/features/offers/offersApi';
 import { useDeal } from '@/features/refresh/useDeal';
 import { useViewer } from '@/features/search/useViewer';
-import { useWantButton } from '@/features/wantlist/useWantButton';
 import { useWantlist } from '@/features/wantlist/wantlistApi';
-import { currentLanguage, isolate } from '@/i18n';
+import { currentLanguage } from '@/i18n';
 
-import { Shelf } from './cards';
-import { Closable } from './Closable';
-import { SHELF_SIZE, useHomeListings, useMatchFeed, type FeedKind, type MatchTile } from './feeds';
-import { useHomeConsole } from './homeConsole';
+import { Bars, Fan } from './Boards';
+import { useHomeBoards } from './useHomeBoards';
+import { FRESH_SHOWN, SHELF_SIZE, useHomeListings, useMatchFeed, type MatchTile } from './feeds';
+import { MemberHero, StartHero, waitingHero } from './Hero';
 import { useListingsByIds } from './homeData';
-import { NameStageContext } from './ScrollingName';
 import { useHeld, useStill } from './still';
+import { Mosaic, Part, Wall } from './tiles';
+import { Traders } from './Traders';
 
 /** Pulling Home down (#208): asks for new listings, then shows other ones. */
 export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
 
 /**
- * Home (PRD W3, #22), real data only (PRD §1.2), the most useful first: games for them, then those around and bargains. Guests start with what WeLoot is. Each game shows
- * once (more copies of it are counted on its card, #204), at most five parts, and the console chosen on top applies to all of them.
+ * Home (owner, 2027-01-01, from a mock-up): what happens in all of WeLoot, where Search is for who knows what they look
+ * for. Up top, what waits for a member, or the stage for a guest. Below, each part makes curious for a reason of its own
+ * and has a shape of its own: what was just listed, a wall of bargains, what's swapped most, what just came out, and
+ * everything else. Real data only (PRD §1.2); a part without any isn't there.
  */
-export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
+export function HomeScreen({
+  ref,
+  scrollY,
+}: {
+  ref?: Ref<HomeHandle>;
+  /** Where the page is. */
+  scrollY: SharedValue<number>;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
-  const viewer = useViewer();
-  const wantButton = useWantButton();
-  const stage = useContext(NameStageContext);
-  const { uid } = viewer;
-  const hasArea = useBrowsingLocation((s) => s.location !== null);
-  const platform = useHomeConsole((s) => s.platform);
-  const fits = (item: ListingTileData) => platform === null || fitsConsole(item, platform);
-
+  const { uid, excludedUserIds } = useViewer();
   // Each pull reads the matched listings again, as it searches again for the others.
   const [pulls, setPulls] = useState(0);
   const livePerfect = useMatchFeed('perfect', SHELF_SIZE, pulls);
-  const liveWanted = useMatchFeed('wanted', SHELF_SIZE, pulls);
   const perfect = useHeld(livePerfect, signOf(livePerfect), uid);
-  const wanted = useHeld(liveWanted, signOf(liveWanted), uid);
   const focused = useIsFocused();
   const alerts = useAlertTiles(uid, focused, pulls);
+  const conversations = useMyConversations(uid);
+  useSwapNews(uid, livePerfect);
+  const swaps = useOpenSwaps(uid, perfect);
+  const mine = useListed(uid);
+  const waiting = uid ? waitingHero(uid, conversations, swaps) : null;
   const { deal, next } = useDeal();
-  /** The best perfect match leads the row; the whole swap is in Matches (owner, 2026-12-31). */
-  const best = perfect?.find(fits);
-  const forYou =
-    perfect && wanted && alerts.tiles
-      ? unique([
-          ...(best ? [best] : []),
-          ...alerts.tiles,
-          ...dealt([...perfect, ...wanted], deal, (tile) => tile.id),
-        ])
-          .filter(fits)
-          .slice(0, SHELF_SIZE)
-      : null;
+  const boards = useHomeBoards(pulls);
+
+  const inHero = waiting?.kind === 'swap' ? [waiting.swap] : [];
+  const found = oncePerGame(alerts.tiles ?? [])
+    .filter((tile) => !inHero.some(({ id }) => id === tile.id))
+    .slice(0, FRESH_SHOWN);
   const isNew = useHomeNews(uid, focused, {
-    tiles: forYou,
+    tiles: alerts.tiles && perfect ? [...inHero, ...found] : null,
     found: alerts.unseen,
     perfect,
   });
-  useSwapNews(uid, livePerfect);
-  const { around, retry, reload, known, copiesOf } = useHomeListings(
-    platform,
-    new Set((forYou ?? []).map((tile) => tile.id)),
-    deal,
-  );
-  // While it loads, what it most likely will be.
-  const isNear = around?.isNear ?? hasArea;
+  const {
+    around: listed,
+    retry,
+    reload,
+    known,
+    copiesOf,
+  } = useHomeListings(found, new Set(inHero.map((tile) => tile.id)), deal);
+  // What was found for them leads: it doesn't come in later and push the rest.
+  const around = alerts.tiles ? listed : null;
+  /** New ones opened since the page did: their dot goes. */
+  const [opened, setOpened] = useState<readonly string[]>([]);
   useImperativeHandle(ref, () => ({
     load: () => {
       setPulls((n) => n + 1);
@@ -93,63 +94,56 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
     },
     deal: () => {
       useStill.getState().release();
-      const mine = forYou ?? [];
-      next(
-        [
-          ...mine.map((tile) => tile.id),
-          ...copiesOf([...(around?.near ?? []), ...(around?.bargains ?? [])]),
-        ],
-        [...known, ...[...(perfect ?? []), ...(wanted ?? [])].map((tile) => tile.id)],
-      );
+      next(copiesOf([...(around?.fresh ?? []), ...(around?.bargains ?? [])]), known);
     },
   }));
 
+  const openGame = (igdbGameId: number, title: string, platform?: string) =>
+    router.push({
+      pathname: '/copies/[id]',
+      params: { id: String(igdbGameId), title, ...(platform ? { platform } : {}) },
+    });
   const open = (item: ListingTileData) => {
     alerts.opened(item.id);
     useNews.getState().openFresh(item.id);
-    if ((item.copies ?? 1) > 1) {
-      router.push({
-        pathname: '/copies/[id]',
-        params: { id: String(item.igdbGameId), platform: item.platform, title: item.gameTitle },
-      });
-      return;
-    }
-    router.push({ pathname: '/listings/[id]', params: { id: item.id } });
+    setOpened((ids) => [...ids, item.id]);
+    if ((item.copies ?? 1) > 1) openGame(item.igdbGameId, item.gameTitle, item.platform);
+    else router.push({ pathname: '/listings/[id]', params: { id: item.id } });
   };
-  const seeAll = (kind: FeedKind) => () =>
+  const openSwap = (swap: Swap) => {
+    alerts.opened(swap.id);
+    useNews.getState().openFresh(swap.id);
     router.push({
-      pathname: '/feed/[kind]',
-      params: { kind, ...(platform ? { platform } : {}) },
+      pathname: '/swap/[listingId]',
+      params: { listingId: swap.id, mine: swap.mine.id },
     });
-  const shelf = {
-    onPressItem: open,
-    onMove: () => stage?.hush(),
-    onStill: () => stage?.settled(),
-    renderWantButton: wantButton,
   };
-  const matchesLeft = (wanted ?? []).some(fits) ? 'wanted' : perfect?.some(fits) ? 'perfect' : null;
-  // None for this console, or none at all. Games under "For you" count.
-  const nothing = around !== null && (around.others || around.near.length === 0) && !forYou?.length;
+  const fresh = (around?.fresh ?? []).map((tile) => ({
+    ...tile,
+    isNew:
+      isNew(tile.id) ||
+      (uid !== undefined && !opened.includes(tile.id) && !!around?.newIds.includes(tile.id)),
+  }));
+  const counted = boards?.swapped.length ? 'swapped' : 'wanted';
+  const board = boards?.[counted] ?? [];
 
   return (
-    <View className="gap-6" testID="home-feed">
-      <Consoles />
-      {uid ? (
-        <>
-          {platform === null ? <NextStep uid={uid} /> : null}
-          <Shelf
-            {...shelf}
-            title={t('home.forYou')}
-            // Matches come in a moment; a row that may turn out empty doesn't hold a place meanwhile.
-            items={(forYou ?? []).map((tile) => ({ ...tile, isNew: isNew(tile.id) }))}
-            onSeeAll={matchesLeft ? seeAll(matchesLeft) : undefined}
-            testID="home-for-you"
-          />
-        </>
-      ) : (
-        <Join />
-      )}
-      {nothing ? <NothingHere /> : null}
+    <View testID="home-feed">
+      {waiting && uid ? (
+        <MemberHero
+          me={uid}
+          waiting={waiting}
+          isNew={waiting.kind === 'swap' && isNew(waiting.swap.id)}
+          onOpenSwap={openSwap}
+        />
+      ) : uid === undefined || mine === false ? (
+        <StartHero
+          stage={uid === undefined}
+          near={around?.near ?? []}
+          pictured={around?.pictured ?? []}
+          scrollY={scrollY}
+        />
+      ) : null}
       {retry ? (
         <ErrorState
           title={t('search.error')}
@@ -157,26 +151,152 @@ export function HomeScreen({ ref }: { ref?: Ref<HomeHandle> }) {
           onRetry={retry}
           testID="home-error"
         />
+      ) : around === null ? (
+        <Loading />
+      ) : fresh.length === 0 && around.more.length === 0 ? (
+        <Text tone="secondary" className="px-4 pt-6 text-center" testID="home-nothing">
+          {t('home.empty')}
+        </Text>
       ) : (
-        <Shelf
-          {...shelf}
-          title={t(isNear ? 'home.near.title' : 'home.near.titleAnywhere')}
-          items={around?.near ?? null}
-          onSeeAll={around?.others ? undefined : seeAll(isNear ? 'near' : 'games')}
-          testID="home-near"
-        />
+        <Part
+          title={t(uid && around.allNew ? 'home.sinceYesterday' : 'home.fresh')}
+          testID="home-fresh"
+        >
+          {fresh.length === FRESH_SHOWN ? (
+            <Mosaic items={fresh} onPress={open} />
+          ) : (
+            <Wall items={fresh} onPress={open} />
+          )}
+        </Part>
       )}
-      <Shelf
-        {...shelf}
-        layout="list"
-        title={t('home.categories.bargains')}
-        items={around?.bargains ?? []}
-        onSeeAll={seeAll('bargains')}
-        testID="home-bargains"
+      {around && around.bargains.length > 0 ? (
+        <Part
+          title={t('home.bargains')}
+          band="cream"
+          onSeeAll={() => router.push({ pathname: '/feed/[kind]', params: { kind: 'bargains' } })}
+          testID="home-bargains"
+        >
+          <Wall items={around.bargains} tag onPress={open} />
+        </Part>
+      ) : null}
+      {board.length > 0 ? (
+        <Bars
+          kind={counted}
+          games={board}
+          scrollY={scrollY}
+          onPress={(game) => openGame(game.igdbGameId, game.title)}
+        />
+      ) : null}
+      {boards && boards.released.length > 0 ? (
+        <Fan games={boards.released} onPress={(game) => openGame(game.igdbGameId, game.title)} />
+      ) : null}
+      <Traders
+        traders={(boards?.traders ?? []).filter(
+          ({ userId }) => userId === uid || !excludedUserIds.includes(userId),
+        )}
       />
+      {around && around.more.length > 0 ? (
+        <More items={around.more} scrollY={scrollY} onPress={open} />
+      ) : null}
     </View>
   );
 }
+
+/** The shape of what's coming. */
+const Loading = () => (
+  <View className="flex-row gap-2 px-4 pt-6" testID="home-loading">
+    <Skeleton className="h-[280px] flex-[2] rounded-[12px]" />
+    <Skeleton className="h-[280px] flex-1 rounded-[12px]" />
+    <Skeleton className="h-[280px] flex-1 rounded-[12px]" />
+  </View>
+);
+
+/** Whether the user has a game listed. Kept while the page is open, so it doesn't change under them. */
+function useListed(uid: string | undefined): boolean | null {
+  const mine = useMyListings(uid);
+  const live =
+    uid && mine.status === 'ready' ? mine.listings.some((l) => l.status === 'active') : null;
+  return useHeld(live, String(live), uid);
+}
+
+/** Each picture of five, then a wall of six. */
+const BLOCKS = [5, 6] as const;
+const blocksOf = (items: readonly ListingTileData[]) => {
+  const blocks: ListingTileData[][] = [];
+  let at = 0;
+  while (items.length - at >= (BLOCKS[blocks.length % 2] ?? 6)) {
+    const size = BLOCKS[blocks.length % 2] ?? 6;
+    blocks.push(items.slice(at, at + size));
+    at += size;
+  }
+  const left = items.slice(at);
+  if (left.length > 0) blocks.push(left);
+  return blocks;
+};
+
+/** Everything else, more of it as the page is scrolled; what's already loaded, so scrolling costs nothing. */
+function More({
+  items,
+  scrollY,
+  onPress,
+}: {
+  items: readonly ListingTileData[];
+  scrollY: SharedValue<number>;
+  onPress: (item: ListingTileData) => void;
+}) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { height } = useWindowDimensions();
+  const [shown, setShown] = useState(1);
+  const bottom = useSharedValue(0);
+  const blocks = blocksOf(items);
+  const grow = () => setShown((n) => n + 2);
+  // Once for each length of the page.
+  useAnimatedReaction(
+    () => (bottom.get() > 0 && scrollY.get() + height * 2 > bottom.get() ? bottom.get() : 0),
+    (now, before) => {
+      if (now > 0 && now !== before) scheduleOnRN(grow);
+    },
+  );
+  return (
+    <Part
+      title={t('home.more')}
+      onLayout={({ nativeEvent: { layout } }) => bottom.set(layout.y + layout.height)}
+      testID="home-more"
+    >
+      <View style={{ gap: 9 }}>
+        {blocks
+          .slice(0, shown)
+          .map((block, i) =>
+            i % 2 === 0 && block.length === 5 ? (
+              <Mosaic key={i} items={block} turned={i % 4 === 2} onPress={onPress} />
+            ) : (
+              <Wall key={i} items={block} onPress={onPress} />
+            ),
+          )}
+      </View>
+      {shown >= blocks.length ? (
+        <View className="px-4 pt-2">
+          <Button
+            variant="secondary"
+            size="lg"
+            fullWidth
+            label={t('home.allGames')}
+            onPress={() => router.push({ pathname: '/feed/[kind]', params: { kind: 'games' } })}
+            testID="home-all-games"
+          />
+        </View>
+      ) : null}
+    </Part>
+  );
+}
+
+const oncePerGame = (tiles: readonly ListingTileData[]) =>
+  [
+    ...new Map(
+      [...tiles].reverse().map((tile) => [`${tile.igdbGameId}_${tile.platform}`, tile]),
+    ).values(),
+  ].reverse();
 
 /** A dot on Matches while there's a swap it hasn't shown yet. */
 function useSwapNews(uid: string | undefined, perfect: readonly MatchTile[] | null) {
@@ -190,42 +310,6 @@ function useSwapNews(uid: string | undefined, perfect: readonly MatchTile[] | nu
 /** Which games, and what's given for them. */
 const signOf = (tiles: readonly MatchTile[] | null) =>
   (tiles ?? []).map((tile) => `${tile.id}:${tile.mine?.id ?? ''}`).join();
-
-function unique<T extends { id: string }>(items: readonly T[]): T[] {
-  const seen = new Set<string>();
-  return items.filter((item) => !seen.has(item.id) && seen.add(item.id));
-}
-
-/** Everything on Home for one console, or all. Remembered. */
-function Consoles() {
-  const { t } = useTranslation();
-  const { platform, setPlatform } = useHomeConsole();
-  return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerClassName="gap-2 px-4"
-      accessibilityLabel={t('home.consoles')}
-      testID="home-consoles"
-    >
-      <Chip
-        label={t('home.allConsoles')}
-        selected={platform === null}
-        onPress={() => setPlatform(null)}
-        testID="home-console-all"
-      />
-      {PLATFORM_KEYS.map((key) => (
-        <Chip
-          key={key}
-          label={PLATFORMS[key].label}
-          selected={platform === key}
-          onPress={() => setPlatform(platform === key ? null : key)}
-          testID={`home-console-${key}`}
-        />
-      ))}
-    </ScrollView>
-  );
-}
 
 /**
  * Which games on Home are new: found by the user's stash or alerts, or from a new perfect match. While another tab is
@@ -314,96 +398,4 @@ function useAlertTiles(uid: string | undefined, focused: boolean, version: numbe
       if (uid && item) markOpened(uid, item);
     },
   };
-}
-
-/** What's missing for a swap: a game to give or a game to want. */
-function NextStep({ uid }: { uid: string }) {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const mine = useMyListings(uid);
-  const wants = useWantlist(uid);
-  const ready = mine.status === 'ready' && wants.status === 'ready';
-  const live = ready
-    ? {
-        listed: mine.listings.some((l) => l.status === 'active'),
-        wants: wants.items.length > 0,
-      }
-    : null;
-  const now = useHeld(live, `${live?.listed}:${live?.wants}`, uid);
-  if (!now || (now.listed && now.wants)) return null;
-  const { listed } = now;
-  const step = listed
-    ? {
-        suggestion: 'want' as const,
-        title: t('home.swap.wantTitle'),
-        body: t('home.swap.wantBody'),
-        label: t('home.wantedStep'),
-        go: () => router.push('/search'),
-      }
-    : {
-        suggestion: 'add' as const,
-        title: t('home.swap.addTitle'),
-        body: t('home.swap.addBody'),
-        label: t('home.listGame'),
-        go: () => router.push('/add'),
-      };
-  return (
-    <Closable suggestion={step.suggestion} title={step.title}>
-      <Card className="gap-3 p-4" testID="home-next-step">
-        <Text variant="heading" className="pe-8">
-          {step.title}
-        </Text>
-        <Text tone="secondary">{step.body}</Text>
-        <Button label={step.label} onPress={step.go} testID="home-next-step-go" />
-      </Card>
-    </Closable>
-  );
-}
-
-/** What WeLoot is, for whoever hasn't joined. */
-function Join() {
-  const { t } = useTranslation();
-  const requireAuth = useRequireAuth();
-  return (
-    <Closable suggestion="join" title={t('home.join.title')} onGold>
-      <View className="gap-2 rounded-card bg-primary p-4" testID="home-join">
-        <Text variant="heading" className="pe-8 text-[31px] leading-[33px] text-on-primary">
-          {t('home.join.title')}
-        </Text>
-        <Text className="text-on-primary">{t('home.join.body')}</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => requireAuth('profile', () => undefined)}
-          className="mt-1 h-[52px] items-center justify-center rounded-button bg-on-primary active:opacity-80"
-          testID="home-join-cta"
-        >
-          <Text variant="subheading" className="text-[25px] leading-[27px]">
-            {t('home.join.cta')}
-          </Text>
-        </Pressable>
-      </View>
-    </Closable>
-  );
-}
-
-/** Nothing around, or nothing for the chosen console: a way on. */
-function NothingHere() {
-  const { t } = useTranslation();
-  const router = useRouter();
-  const { platform, setPlatform } = useHomeConsole();
-  return (
-    <Card className="mx-4 gap-3 p-4" testID="home-nothing">
-      <Text tone="secondary">
-        {platform
-          ? t('home.nothing', { platform: isolate(PLATFORMS[platform].label) })
-          : t('home.near.empty')}
-      </Text>
-      <Button
-        variant="secondary"
-        label={t(platform ? 'home.everything' : 'home.listGame')}
-        onPress={() => (platform ? setPlatform(null) : router.push('/add'))}
-        testID="home-nothing-go"
-      />
-    </Card>
-  );
 }

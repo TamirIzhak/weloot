@@ -74,12 +74,16 @@ export function removeOwned(uid: string, id: string): Promise<void> {
   return deleteDoc(doc(games(uid), id));
 }
 
-/** Asks how to list a game the user has. In the middle of an offer (Quick Add), the whole form, which goes back there. */
+/**
+ * Asks how to list a game the user has. In the middle of an offer (Quick Add), the whole form, which goes back there.
+ * `before` runs first, once they're signed in.
+ */
 export function useOfferOwned() {
   const router = useRouter();
   const requireAuth = useRequireAuth();
-  return (game: NewOwned) =>
+  return (game: NewOwned, before?: () => void) =>
     requireAuth('add', () => {
+      before?.();
       const go = (platforms: PlatformKey[]) => {
         const { quick } = useAddDraft.getState();
         if (quick) useAddDraft.getState().startQuick();

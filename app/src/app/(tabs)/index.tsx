@@ -1,35 +1,49 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Dimensions, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
 
 import { APP_NAME } from '@weloot/shared';
 
 import { Button, Text, Screen } from '@/components';
+import { useAuth } from '@/features/auth/AuthProvider';
 import { FirebaseStatus } from '@/features/dev/FirebaseStatus';
 import { SampleFeed } from '@/features/dev/SampleFeed';
 import { HomeScreen, type HomeHandle } from '@/features/home/HomeScreen';
-import { NameStage } from '@/features/home/nameStage';
 import { ProfileButton } from '@/features/home/ProfileButton';
-import { NameStageContext } from '@/features/home/ScrollingName';
-import { LocationChip } from '@/features/location/LocationChip';
 import { PullArea } from '@/features/refresh/PullArea';
 import { usePull } from '@/features/refresh/usePull';
+import { isolate } from '@/i18n';
 import { initFirebase } from '@/lib/firebase';
 import { useHideOnScroll, useTabBarInset } from '@/navigation/TabBarVisibility';
 
-/** Where a name has to be to scroll: below the search box that stays on top, above the tab bar. */
-const nameArea = () => {
-  const { width, height } = Dimensions.get('window');
-  return { width, top: 120, bottom: height - 120 };
-};
+/** A member is greeted, with their picture (the profile). A guest gets the stage at once, and only the picture's sign. */
+function Top() {
+  const { t } = useTranslation();
+  const auth = useAuth();
+  const name =
+    auth.status === 'signedIn' && auth.profile.status === 'ready'
+      ? auth.profile.profile.username
+      : null;
+  if (auth.status !== 'signedIn')
+    return (
+      <View className="absolute end-3 top-3 z-10">
+        <ProfileButton />
+      </View>
+    );
+  return (
+    <View className="min-h-[60px] flex-row items-center gap-3 px-4 pt-2">
+      <Text variant="title" numberOfLines={1} adjustsFontSizeToFit className="flex-1">
+        {name ? t('home.hero.hello', { name: isolate(name) }) : APP_NAME}
+      </Text>
+      <ProfileButton />
+    </View>
+  );
+}
 
-/**
- * Home tab: one row with the name, the area and the profile, a search box that stays while scrolling, then the feed
- * (#22), plus development tools in dev builds.
- */
+/** Home tab: what happens in WeLoot (#22), plus development tools in dev builds. */
 export default function Home() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -40,78 +54,41 @@ export default function Home() {
   });
   const onScroll = useHideOnScroll(pull.scrollY);
   const bottomInset = useTabBarInset();
-  const [stage] = useState(() => new NameStage(nameArea));
-  useFocusEffect(
-    useCallback(() => {
-      stage.settled();
-      return () => stage.hush();
-    }, [stage]),
-  );
 
   return (
     <Screen topOnly>
-      <NameStageContext.Provider value={stage}>
-        <PullArea pull={pull}>
-          <GestureDetector gesture={pull.gesture}>
-            <Animated.ScrollView
-              ref={list}
-              overScrollMode="never"
-              bounces={false}
-              onScroll={onScroll}
-              scrollEventThrottle={16}
-              onScrollBeginDrag={() => stage.hush()}
-              onScrollEndDrag={() => stage.settled()}
-              onMomentumScrollEnd={() => stage.settled()}
-              stickyHeaderIndices={[1]}
-              contentContainerStyle={{ paddingBottom: bottomInset }}
-              testID="home-scroll"
-            >
-              <View className="min-h-[60px] flex-row items-center gap-3 px-4 pt-1">
-                <Text variant="title" className="text-[40px] leading-[42px]" tone="accent">
-                  {APP_NAME}
-                </Text>
-                <View className="flex-1">
-                  <LocationChip />
-                </View>
-                <ProfileButton />
+      <PullArea pull={pull}>
+        <GestureDetector gesture={pull.gesture}>
+          <Animated.ScrollView
+            ref={list}
+            overScrollMode="never"
+            bounces={false}
+            onScroll={onScroll}
+            scrollEventThrottle={16}
+            contentContainerStyle={{ paddingBottom: bottomInset }}
+            testID="home-scroll"
+          >
+            <Top />
+            <HomeScreen ref={home} scrollY={pull.scrollY} />
+            {__DEV__ && (
+              <View className="gap-4 px-4 pt-6">
+                <FirebaseStatus emulatorHost={initFirebase()} />
+                <Button
+                  variant="secondary"
+                  label={t('home.kitchenSink')}
+                  onPress={() => router.push('/dev/kitchen-sink')}
+                />
+                <Button
+                  variant="secondary"
+                  label={t('listings.grid.devTitle')}
+                  onPress={() => router.push('/dev/grid')}
+                />
+                <SampleFeed />
               </View>
-              <View className="bg-bg px-4 pb-3 pt-2">
-                <Pressable
-                  accessibilityRole="search"
-                  accessibilityLabel={t('home.search')}
-                  // The number makes every tap a new request to type, also after coming back.
-                  onPress={() =>
-                    router.push({ pathname: '/search', params: { type: String(Date.now()) } })
-                  }
-                  className="h-12 justify-center rounded-button border-[3px] border-border bg-surface px-4 active:bg-surface-raised"
-                  testID="home-search"
-                >
-                  <Text tone="secondary" numberOfLines={1}>
-                    {t('home.search')}
-                  </Text>
-                </Pressable>
-              </View>
-              <HomeScreen ref={home} />
-              {__DEV__ && (
-                <View className="gap-4 px-4 pt-6">
-                  <FirebaseStatus emulatorHost={initFirebase()} />
-                  <Button
-                    variant="secondary"
-                    label={t('home.kitchenSink')}
-                    onPress={() => router.push('/dev/kitchen-sink')}
-                  />
-                  <Button
-                    variant="secondary"
-                    label={t('listings.grid.devTitle')}
-                    onPress={() => router.push('/dev/grid')}
-                  />
-                  <SampleFeed />
-                </View>
-              )}
-            </Animated.ScrollView>
-          </GestureDetector>
-        </PullArea>
-      </NameStageContext.Provider>
+            )}
+          </Animated.ScrollView>
+        </GestureDetector>
+      </PullArea>
     </Screen>
   );
 }

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { I18nManager, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PLATFORMS } from '@weloot/shared';
@@ -28,6 +28,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { useRequireAuth } from '@/features/auth/authGate';
 import { coverUrl } from '@/features/catalog/igdbImages';
 import { Avatar } from '@/features/profile/Avatar';
+import { PersonLink } from '@/features/profile/PersonLink';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { askedFor } from '@/features/offers/askedFor';
 import { useActiveListingsOf, useChatAbout } from '@/features/offers/offersApi';
@@ -501,20 +502,27 @@ function OwnerCard({ uid }: { uid: string }) {
         })
       : t('listings.detail.noRatings');
   return (
-    <Card className="flex-row items-center gap-3 p-4" testID="owner-card">
-      <Avatar uid={uid} profile={profile} size={48} />
-      <View className="flex-1 gap-0.5">
-        <Text className="font-medium">{isolate(profile.username)}</Text>
-        <Text variant="caption" tone="secondary">
-          {rating}
-        </Text>
-        <Text variant="caption" tone="muted">
-          {t('listings.detail.trustLine', {
-            trades: formatNumber(profile.completedTrades, language),
-            since: formatMonthYear(profile.createdAt.toMillis(), language),
-          })}
-        </Text>
-      </View>
-    </Card>
+    <PersonLink uid={uid} testID="owner-card">
+      <Card className="flex-row items-center gap-3 p-4">
+        <Avatar uid={uid} profile={profile} size={48} />
+        <View className="flex-1 gap-0.5">
+          <Text className="font-medium">{isolate(profile.username)}</Text>
+          <Text variant="caption" tone="secondary">
+            {rating}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {t('listings.detail.trustLine', {
+              trades: formatNumber(profile.completedTrades, language),
+              since: formatMonthYear(profile.createdAt.toMillis(), language),
+            })}
+          </Text>
+        </View>
+        <Ionicons
+          name={I18nManager.isRTL ? 'chevron-back' : 'chevron-forward'}
+          size={20}
+          color={colors['text-muted']}
+        />
+      </Card>
+    </PersonLink>
   );
 }

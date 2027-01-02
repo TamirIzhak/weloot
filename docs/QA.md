@@ -220,9 +220,9 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## Pull down (#208)
 
-- [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and "Games near you" and the bargains are other games.
-- [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump. Rows still scroll sideways.
-- [ ] List a game on another phone, wait a minute, pull → it's in "Games near you", by its distance. Nothing there is further than 25 km; where nothing is that near, the row is called "Games".
+- [ ] Home: pull slowly → the lid opens with the finger; let go early → it shuts and nothing changes. Pull far → the lid stays open for a moment, shuts, and what's listed and the bargains are other games.
+- [ ] Pull down and back up without letting go: nothing changes and the page doesn't jump.
+- [ ] List a game on another phone, wait a minute, pull → it's the big picture of "New since yesterday".
 - [ ] Search → Browse all, pull → other games, still nearest first. Type a name, pull → the results stay, the other games below change.
 - [ ] Pull with no internet: the games are shuffled and no error shows.
 
@@ -248,18 +248,19 @@ Background only (Home shows matches with #22). Check in the Firestore console (`
 
 Needs Algolia, and two accounts with listings and want lists for the matches.
 
-- [ ] Guest: the gold "Finished a game? Swap it" card, then Games, and Bargains up to ₪100. No chest at the top, no matches.
-- [ ] The search box stays at the top while scrolling; tapping it opens Search with the keyboard up.
-- [ ] Choose a console: every part shows only its games, also after closing and reopening the app. A console with nothing offers "Show all consoles".
-- [ ] Signed in with nothing listed: "What have you finished?" leads to adding a game. With a listing and nothing in Wanted: "What do you want to play next?" leads to Search.
-- [ ] With a mutual match: its game is first under "For you" with the perfect match's sign; the whole swap is in Matches. No listing shows twice, and never your own.
-- [ ] Receive an offer: nothing on Home; the dot on Inbox stays until you answer.
+- [ ] Guest: the stage runs by itself through its scenes, and a swipe or a dot changes it. Scroll down and back, or open another tab and return: it goes on from where it was. It stays smooth on an old phone.
+- [ ] Guest: "Which game have you finished?" → a cover (or a search; a game of several consoles asks which) → it faces another game. Change either one. Swap → sign in → how to list it, open on swapping; Sell → open on the price. The game chosen to get is on Wanted.
+- [ ] Signed in: "Hi" and the name. With an offer waiting: who, what for what, and "Answer" opens the chat. After they said "We swapped": "Confirm". With neither, a possible swap. With nothing listed, the question.
+- [ ] No game shows twice in the listed parts, and never your own. A cover on the bars or in the fan opens that game's listings.
+- [ ] "Most swapped" or "Most wanted": the bars rise when they come into view. "Just released": a swipe or a tap brings a card forward; the star adds it to Wanted, with Undo.
+- [ ] "Top traders": three on a podium and up to seven below, with their names and pictures; someone you blocked isn't there.
+- [ ] Scroll to the end of "More games": more keep coming, then "All games".
+- [ ] With 1 game listed in all of WeLoot, and with 1,000: nothing looks broken, and it scrolls smoothly.
+- [ ] Receive an offer: it's at the top of Home, and the dot on Inbox stays until you answer.
 - [ ] Profile → the picture: pick a character; a photo from the gallery and one from the camera, each cropped. The new picture shows on the profile, a listing, the inbox and a chat on another phone. Back to a character: the photo is gone.
-- [ ] Home: add and remove several games with the badge, also on a game's page and back: nothing moves or reloads. Another tab and back, or a pull: "For you" is up to date.
-- [ ] Home's rows: the badge stands in the top corner, the price under it. Tap: the same as in search; Home's own chest stays shut.
-- [ ] Hold still: a name that doesn't fit scrolls through once, one name at a time, then quiet until the next scroll.
-- [ ] Phone's "Remove animations" on: neither the chest nor the names move.
-- [ ] Hebrew: rows scroll from the right, the chest is on the left.
+- [ ] Add and remove several games from Wanted on a game's page and back: Home doesn't move or reload. Another tab and back, or a pull: it's up to date.
+- [ ] Phone's "Remove animations" on: the stage shows one still picture of each scene, and the bars stand.
+- [ ] Hebrew: the big picture is on the right, and the signs at the foot of each read right.
 
 ## Smart empty search (#48)
 
@@ -275,14 +276,14 @@ Run the catalog sync once after this deploys (index settings changed: console co
 
 ## Alerts and New for you (#49) — v0.4.0 (M3 complete)
 
-Pushes need the device registration from #27; until then alerts land in New for you only (check `pushed: false` in Firestore).
+Pushes need the device registration from #27; until then alerts land on Home only (check `pushed: false` in Firestore).
 
 - [ ] Empty search for a game → "Notify me when it's listed" → "We'll let you know ✓"; as a guest it asks you to sign in first (no phone step). Tap again turns it off.
 - [ ] Profile → Alerts lists it with its console and "Within N km" (or "Anywhere in Israel" without a location); Remove works. The note explains that want list games alert too and the push limits.
-- [ ] From a second account, list that game nearby → within seconds Home shows "New for you" with it (also for want list games within your radius). Tapping opens the game page.
+- [ ] From a second account, list that game nearby → within seconds Home leads with it under "Just listed", with a gold dot (also for want list games within your radius). Tapping opens the game page.
 - [ ] Not delivered: your own listings, another console than the alert's, outside the radius, blocked users either way.
 - [ ] Pausing and resuming a listing counts as "new" again for people who haven't got it yet; it never shows twice.
-- [ ] (After #27) at most one push per alert per 6 hours and 5 a day; the rest only in New for you. Push text is in your app language.
+- [ ] (After #27) at most one push per alert per 6 hours and 5 a day; the rest only on Home. Push text is in your app language.
 - [ ] Delete account → alerts and New for you are gone.
 
 ## Conversations, offers and deal model (#23)
@@ -432,7 +433,7 @@ On the dev project, after a change to the matching: run the `check-matches` job 
 
 On a phone:
 
-- [ ] Take a game off Wanted on Home, then pull: it's gone from For you, unless an alert found it. Without a pull it stays where it is, on purpose.
+- [ ] Take a game off Wanted, then pull Home: what was found for it is gone, unless an alert found it. Without a pull it stays where it is, on purpose.
 - [ ] Someone lists two games and you want one: only that one's page says "perfect match".
 
 ## Swap it on, and the console on Home's covers (2027-01-01)
@@ -449,9 +450,16 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 - [ ] On a slow connection, open each tab, a game, a chat, the stash and an offer: the shapes of what's coming pulse, and nothing jumps when it arrives. With reduced motion they stand still.
 - [ ] Search at 3 per row has the console's strip, as Home's covers do.
 
+## Anyone's page (2027-01-01)
+
+- [ ] Tap the person on a game's page, in a match, at the top of a chat, in a ready offer and among the top traders: their page opens with their picture, rating and games, and Back returns to the same place.
+- [ ] As a guest: the page opens, without the menu. Signed in: report and block work from it; a blocked person's games go.
+- [ ] Someone without listed games: the page says so. Someone with hundreds: it opens quickly and more come while scrolling.
+- [ ] The stash, Wanted: the star has nothing behind it. On covers it keeps its dark ground.
+
 ## Home is never empty (2027-01-01)
 
-- [ ] Choose each console on Home: the row of covers is always there, also when its games are old, cost under ₪100 or are far. One nobody lists for says so and shows the others' games.
+- [ ] A new user far from every listing still gets a full Home: it's from all of Israel.
 - [ ] Without internet, Home says it couldn't load and offers to try again.
 
 ## The first look at each screen (2027-01-01)

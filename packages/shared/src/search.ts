@@ -234,6 +234,8 @@ export type ListingFilters = {
   gameIds?: readonly number[];
   /** Only these exact titles. */
   titles?: readonly string[];
+  /** Only these people's listings. */
+  userIds?: readonly string[];
   /** Only these people's games to trade: they want a game of the searcher's. */
   swapWithUserIds?: readonly string[];
   /** Only listings with real photos. */
@@ -280,6 +282,7 @@ export function listingFilters(filters: ListingFilters): string {
   anyOf('genres', filters.genres);
   anyOf('igdbGameId', filters.gameIds);
   anyOf('gameTitle', (filters.titles ?? []).map(quoted));
+  anyOf('userId', (filters.userIds ?? []).map(quoted));
   const partners = filters.swapWithUserIds ?? [];
   anyOf('userId', partners.map(quoted));
   if (filters.withPhotos) parts.push('hasPhotos:true');

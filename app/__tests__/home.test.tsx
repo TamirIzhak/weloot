@@ -13,7 +13,8 @@ jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
 }));
 
-jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => ({ status: 'signedOut' }) }));
+let mockAuth: object = { status: 'signedOut' };
+jest.mock('@/features/auth/AuthProvider', () => ({ useAuth: () => mockAuth }));
 jest.mock('@/features/wantlist/wantlistApi', () => ({
   useWantlist: () => ({ status: 'ready', items: [] }),
 }));
@@ -48,30 +49,29 @@ const renderHome = (ui: ReactElement = <Home />) => render(wrap(ui));
 
 describe('Home tab', () => {
   beforeEach(() => {
+    mockAuth = { status: 'signedOut' };
     mockGetDoc.mockReset();
     mockGetDoc.mockResolvedValue({ exists: () => false });
   });
 
-  it('shows the wordmark, the location chip and the feed', async () => {
-    await renderHome();
-    expect(screen.getByText('WeLoot')).toBeTruthy();
-    expect(screen.getByTestId('location-chip')).toBeTruthy();
+  it('starts with the feed for a guest, and greets a member by name', async () => {
+    const guest = await renderHome();
     expect(screen.getByTestId('home-feed')).toBeTruthy();
+    expect(screen.queryByText('WeLoot')).toBeNull();
+    await guest.unmount();
+    mockAuth = {
+      status: 'signedIn',
+      user: { uid: 'me' },
+      profile: { status: 'ready', profile: { username: 'noa' } },
+    };
+    await renderHome();
+    expect(screen.getByText(/Hi .?noa/)).toBeTruthy();
   });
 
   it('leads to the profile, for guests too', async () => {
     await renderHome();
     await fireEvent.press(screen.getByTestId('home-profile'));
     expect(mockPush).toHaveBeenCalledWith('/profile');
-  });
-
-  it('opens Search ready to type from the search box', async () => {
-    await renderHome();
-    await fireEvent.press(screen.getByTestId('home-search'));
-    expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/search',
-      params: { type: expect.any(String) },
-    });
   });
 
   it('shows a successful Firestore read in development', async () => {

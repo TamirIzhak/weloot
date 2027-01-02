@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
-import { NameStage, type LongName } from '@/features/home/nameStage';
+import { keys, pop } from '@/features/home/stage/keys';
 import { CHEST_OPENING_MS, lidOpen } from '@/features/wantlist/chestMotion';
 import { lidFromFront } from '@/features/wantlist/lid';
 import { StashDrop } from '@/features/wantlist/StashDrop';
@@ -16,49 +16,17 @@ jest.mock('react-native-safe-area-context', () => ({
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => jest.useRealTimers());
 
-describe('NameStage', () => {
-  const name = (left: number, top: number) => {
-    const stop = jest.fn();
-    const play = jest.fn(() => 1000);
-    const long: LongName = { where: (found) => found(left, top, 100), play, stop };
-    return { long, play, stop };
-  };
-  const newStage = () => new NameStage(() => ({ width: 400, top: 100, bottom: 700 }));
-
-  it('scrolls one name at a time, nearest the middle first, each once', () => {
-    const stage = newStage();
-    const far = name(0, 600);
-    const middle = name(0, 390);
-    // Cut by the screen's edge, and above the visible part.
-    const cut = name(350, 400);
-    const above = name(0, 50);
-    [far, middle, cut, above].forEach((n) => stage.add(n.long));
-    stage.settled();
-    jest.advanceTimersByTime(900);
-    expect(middle.play).toHaveBeenCalledTimes(1);
-    expect(far.play).not.toHaveBeenCalled();
-    jest.advanceTimersByTime(1700);
-    expect(middle.stop).toHaveBeenCalled();
-    expect(far.play).toHaveBeenCalledTimes(1);
-    jest.advanceTimersByTime(20_000);
-    expect(middle.play).toHaveBeenCalledTimes(1);
-    expect(cut.play).not.toHaveBeenCalled();
-    expect(above.play).not.toHaveBeenCalled();
+describe('keys', () => {
+  it('stays before the first and after the last, and meets each in between', () => {
+    const at = (t: number) => keys(t, [1, 2, 4], [0, 10, -10]);
+    expect([0, 1, 2, 4, 9].map(at)).toEqual([0, 0, 10, -10, -10]);
+    expect(at(1.5)).toBeCloseTo(5);
+    expect(at(3)).toBeCloseTo(0);
   });
 
-  it('stops while the screen moves and starts over when it is still', () => {
-    const stage = newStage();
-    const one = name(0, 400);
-    stage.add(one.long);
-    stage.settled();
-    jest.advanceTimersByTime(900);
-    stage.hush();
-    expect(one.stop).toHaveBeenCalled();
-    jest.advanceTimersByTime(10_000);
-    expect(one.play).toHaveBeenCalledTimes(1);
-    stage.settled();
-    jest.advanceTimersByTime(900);
-    expect(one.play).toHaveBeenCalledTimes(2);
+  it('goes past the end and back with pop', () => {
+    expect(keys(0.7, [0, 1], [0, 1], pop)).toBeGreaterThan(1);
+    expect(keys(1, [0, 1], [0, 1], pop)).toBe(1);
   });
 });
 

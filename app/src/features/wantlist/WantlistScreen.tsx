@@ -131,6 +131,7 @@ export function WantlistScreen({
               <View className="self-start">
                 <WantButton
                   wanted
+                  onCover={false}
                   title={item.gameTitle}
                   onPress={() => want.remove(uid, item)}
                   testID={`want-remove-${item.id}`}

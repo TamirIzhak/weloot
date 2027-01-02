@@ -17,6 +17,7 @@ import { type CoverGame } from '@/features/catalog/GameCovers';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { Listing } from '@/features/listings/useListing';
 import { Avatar } from '@/features/profile/Avatar';
+import { PersonLink } from '@/features/profile/PersonLink';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
@@ -246,12 +247,12 @@ function Who({ get }: { get: Get }) {
       <Text className="font-medium" numberOfLines={1}>
         {isolate(get.gameTitle)}
       </Text>
-      <View className="flex-row items-center gap-2">
+      <PersonLink uid={get.ownerId} className="flex-row items-center gap-2">
         <Avatar uid={get.ownerId} profile={profile} size={26} />
         <Text variant="caption" tone="secondary" numberOfLines={1}>
           {[isolate(profile?.username ?? t('chat.someone')), distance].filter(Boolean).join(' · ')}
         </Text>
-      </View>
+      </PersonLink>
     </View>
   );
 }

@@ -37,6 +37,7 @@ export function WantButton({
   title,
   onPress,
   labelled = false,
+  onCover = true,
   className,
   testID,
 }: {
@@ -46,6 +47,8 @@ export function WantButton({
   onPress: () => void;
   /** Shows words under a larger sign, for the game page. */
   labelled?: boolean;
+  /** Dark behind it, so that it shows on any picture. Not where nothing is behind it. */
+  onCover?: boolean;
   className?: string;
   testID?: string;
 }) {
@@ -59,7 +62,7 @@ export function WantButton({
     setStamping(!calm);
   }
   const done = useCallback(() => setStamping(false), []);
-  const size = labelled ? 38 : 26;
+  const size = labelled ? 38 : onCover ? 26 : 34;
   return (
     <Pressable
       accessibilityRole="button"
@@ -74,7 +77,8 @@ export function WantButton({
       hitSlop={8}
       className={cn(
         'items-center justify-center active:opacity-80',
-        labelled ? 'min-w-16' : 'h-9 w-9 rounded-[10px] bg-bg/85',
+        labelled ? 'min-w-16' : 'h-9 w-9',
+        !labelled && onCover && 'rounded-[10px] bg-bg/85',
         className,
       )}
       testID={testID}

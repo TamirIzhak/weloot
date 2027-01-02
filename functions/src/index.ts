@@ -33,6 +33,7 @@ import { handleGameDetails } from './catalog/gameDetails';
 import { createIgdbClient } from './catalog/igdbClient';
 import { deleteFeedbackOf, handleSendFeedback } from './feedback/feedback';
 import { healthPayload } from './health';
+import { saveCountBoards, saveReleasedBoard } from './home/boards';
 import { rateLimit, type LimitedAction } from './limits/rateLimit';
 import { deletePhotosOf, syncListingPhotos, type PhotoDeps } from './listings/listingPhotos';
 import { leaveLibrary } from './listings/leaveLibrary';
@@ -156,6 +157,15 @@ async function runCatalogSync(mode: SyncMode) {
   await saveWellKnownGames(igdb, db).catch((error: unknown) =>
     logger.warn('wellKnownGames: not refreshed', { error: String(error) }),
   );
+  // Home's boards, in the same nightly run: a schedule of its own would cost money. Yesterday's will do here too.
+  for (const [board, save] of [
+    ['released', () => saveReleasedBoard(igdb, db)],
+    ['counts', () => saveCountBoards(db)],
+  ] as const) {
+    await save().catch((error: unknown) =>
+      logger.warn('homeBoards: not refreshed', { board, error: String(error) }),
+    );
+  }
   return result;
 }
 

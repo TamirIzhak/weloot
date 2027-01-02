@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   dealt,
   distanceKm,
+  sortListings,
   type Deal,
   type ListingFilters,
   type ListingRecord,
@@ -47,10 +48,6 @@ export const FEED_TITLE_KEYS: Record<FeedKind, string> = {
 
 /** "Near you" is at most this far, and less for who chose less in Settings (owner, 2027-01-01). */
 export const NEAR_KM = 25;
-/** What's listed within this many days leads Home's first row. */
-export const NEW_LISTING_DAYS = 14;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** `mine`: the viewer's listing that the owner of a perfect match wants; `ownerId`: that owner. */
 export type MatchTile = ListingTileData & { ownerId: string; mine?: Listing };
 
@@ -99,27 +96,6 @@ export function useMatchFeed(kind: MatchFeed, max: number, version = 0): MatchTi
     })
     .filter((tile) => tile.distanceKm === undefined || tile.distanceKm <= viewer.radiusKm)
     .slice(0, max);
-}
-
-/**
- * New around: active listings from the last two weeks around the browsing location (anywhere without one),
- * real photos and recency first within a distance band; never the user's own or blocked users'.
- */
-function useNewNearYou() {
-  const viewer = useViewer();
-  const browsing = useBrowsingLocation((s) => s.location);
-  const radiusKm = Math.min(NEAR_KM, viewer.radiusKm);
-  // Fixed per mount (to the day), so the query key stays stable while the screen is open.
-  const [since] = useState(() => (Math.floor(Date.now() / DAY_MS) - NEW_LISTING_DAYS) * DAY_MS);
-  const search = useListingSearch({
-    query: '',
-    filters: {
-      listedAfterMs: since,
-      excludeUserIds: [...viewer.excludedUserIds].sort(),
-    },
-    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm } : null,
-  });
-  return { search, pending: viewer.pending, browsing, since, radiusKm };
 }
 
 function useExcluded() {
@@ -177,61 +153,54 @@ export function useCopies(
 
 /** Listings loaded to fill Home. */
 export const HOME_POOL = 100;
-/** Cards in a row Home scrolls sideways; "See all" has the rest. */
+/** Matches looked at for Home. */
 export const SHELF_SIZE = 10;
-/** Bargains listed on Home. */
-export const BARGAINS_SHOWN = 3;
-const BARGAIN_AGOROT = CATEGORIES.bargains.maxPriceAgorot;
+/** In the picture of what's new: a big one and four small. */
+export const FRESH_SHOWN = 5;
+/** On the wall of bargains, in full rows of three. */
+export const BARGAINS_SHOWN = 9;
+
+/** When yesterday began, here. */
+const yesterday = () => {
+  const day = new Date();
+  day.setHours(0, 0, 0, 0);
+  day.setDate(day.getDate() - 1);
+  return day.getTime();
+};
 
 /**
- * What Home shows from the listings around: games near the user, nearest first, and bargains that aren't among them.
- * With nothing within `NEAR_KM` the row has the nearest ones there are, and isn't called "near" (`isNear`). Without a
- * location new ones lead. The first row is never empty while anyone lists
- * anything: a console nobody lists for shows the others' games (`others`; owner, 2027-01-01). From **two**
- * searches however many rows and consoles there are, split on the phone: a search per row or per tap on a console
- * would use up Algolia's monthly allowance many times as fast (docs/COSTS.md). Only a console with few
- * games among the nearest `HOME_POOL` gets a search of its own. A game shows once: `shown` are already higher up, and
- * more copies of it are counted on its card. After a pull `deal` picks others. `around` is `null` while loading, and
- * with `retry` when it failed.
+ * What Home shows from the listings of all of Israel (owner, 2027-01-01): what was listed last, a wall of bargains, near
+ * ones first, and everything else. From **two** searches, however much is shown: a search per part would use up
+ * Algolia's monthly allowance several times as fast (docs/COSTS.md). Each game shows once: `first` lead what's new
+ * (found for the viewer), `shown` are elsewhere on the page, and more copies of a game are counted on its picture. After
+ * a pull `deal` picks others. `around` is `null` while loading, and with `retry` when it failed.
  */
 export function useHomeListings(
-  platform: PlatformKey | null,
+  first: readonly ListingTileData[],
   shown: ReadonlySet<string>,
   deal: Deal | null,
 ) {
-  const { excludeUserIds, pending } = useExcluded();
-  const fresh = useNewNearYou();
-  const { browsing, since, radiusKm } = fresh;
-  const pool = useListingSearch({
+  const { excludeUserIds, pending, nearKm } = useExcluded();
+  const browsing = useBrowsingLocation((s) => s.location);
+  // Fixed while the page is open, so what's new doesn't change under the user's finger.
+  const [since] = useState(yesterday);
+  const newest = useListingSearch({
     query: '',
     filters: { excludeUserIds },
-    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
+    area: null,
     perPage: HOME_POOL,
   });
-  const fits = (hit: ListingRecord) =>
-    platform === null || hit.platform === platform || (hit.playsOn ?? []).includes(platform);
-  const rare =
-    platform !== null &&
-    pool.status === 'ready' &&
-    pool.hasMore &&
-    pool.hits.filter(fits).length < SHELF_SIZE;
-  const own = useListingSearch(
-    rare
-      ? {
-          query: '',
-          filters: { playableOn: [platform], excludeUserIds },
-          area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
-        }
-      : null,
-  );
-  const newest = fresh.search.status === 'ready' ? fresh.search.hits : [];
-  const nearest = pool.status === 'ready' ? pool.hits : [];
-  const nearestFitting =
-    rare && own.status === 'ready' ? own.hits.filter(fits) : nearest.filter(fits);
-  const loaded = uniqueHits([...newest, ...nearest, ...nearestFitting]);
+  const cheap = useListingSearch({
+    query: '',
+    filters: { ...CATEGORIES.bargains, excludeUserIds },
+    area: browsing ? { lat: browsing.lat, lng: browsing.lng, radiusKm: null } : null,
+  });
+  const all = newest.status === 'ready' ? sortListings(newest.hits, 'new') : [];
+  const bargains = cheap.status === 'ready' ? cheap.hits : [];
+  const loaded = uniqueHits([...all, ...bargains]);
   const source = {
     retry: undefined as (() => void) | undefined,
-    reload: () => Promise.all([fresh.search.reload(), pool.reload()]),
+    reload: () => Promise.all([newest.reload(), cheap.reload()]),
     /** All that could be shown. */
     known: loaded.map((hit) => hit.objectID),
     /** `tiles` and the other copies of their games. */
@@ -240,12 +209,9 @@ export function useHomeListings(
       return loaded.filter((hit) => games.has(gameKey(hit))).map((hit) => hit.objectID);
     },
   };
-  const searches = [fresh.search, pool];
-  const waiting =
-    pending ||
-    searches.some((search) => search.status === 'loading') ||
-    (rare && own.status === 'loading' && nearestFitting.length === 0);
-  if (waiting) return { around: null, ...source };
+  const searches = [newest, cheap];
+  if (pending || searches.some((search) => search.status === 'loading'))
+    return { around: null, ...source };
   if (loaded.length === 0 && searches.some((search) => search.status === 'error')) {
     const retry = () =>
       searches.forEach((search) => (search.status === 'error' ? search.retry() : undefined));
@@ -253,57 +219,59 @@ export function useHomeListings(
   }
 
   const language = currentLanguage();
-  const fitting = uniqueHits([...newest.filter(fits), ...nearestFitting]);
-  const others = platform !== null && fitting.length === 0 && loaded.length > 0;
-  const near = (hit: ListingRecord) => !browsing || distanceKm(browsing, hit._geoloc) <= radiusKm;
-  const isNew = (hit: ListingRecord) => hit.createdAtMs > since && near(hit);
-  const fromFresh = new Set(newest.map((hit) => hit.objectID));
-  const away = (hit: ListingRecord) => (browsing ? distanceKm(browsing, hit._geoloc) : 0);
-  const around = others ? loaded : fitting;
-  const isNear = !others && browsing !== null && around.some(near);
-  const inRow = isNear ? around.filter(near) : around;
-  const band = distanceBand(browsing && { ...browsing, radiusKm: null });
-  /** About as far; without a location, the new ones and then the rest. */
-  const turn = (hit: ListingRecord) =>
-    browsing ? band(hit) : fromFresh.has(hit.objectID) || isNew(hit) ? 0 : 1;
-  const row = [...inRow].sort((a, b) => turn(a) - turn(b) || away(a) - away(b));
-  const used = new Set(shown);
-  // Copies of the same game for the same console share one card: the nearest, with how many there are.
-  const games = new Set<string>();
-  const copies = new Map<string, Set<string>>();
-  for (const hit of around) {
-    const key = gameKey(hit);
-    copies.set(key, (copies.get(key) ?? new Set()).add(hit.objectID));
-  }
+  const copies = new Map<string, number>();
+  for (const hit of loaded) copies.set(gameKey(hit), (copies.get(gameKey(hit)) ?? 0) + 1);
+  const used = new Set([...shown, ...first.map((tile) => tile.id)]);
+  const games = new Set(first.map(gameKey));
+  const tile = (hit: ListingRecord): ListingTileData => {
+    const count = copies.get(gameKey(hit)) ?? 1;
+    return { ...toTile(hit, browsing, language), ...(count > 1 ? { copies: count } : {}) };
+  };
   const take = (
     hits: readonly ListingRecord[],
     max: number,
     group?: (hit: ListingRecord) => number,
   ) => {
-    const taken: ListingTileData[] = [];
+    const taken: ListingRecord[] = [];
     for (const hit of dealt(hits, deal, (h) => h.objectID, group ? { group } : {})) {
       if (taken.length === max) break;
-      const key = gameKey(hit);
-      if (used.has(hit.objectID) || games.has(key)) continue;
-      games.add(key);
-      const count = copies.get(key)?.size ?? 1;
-      taken.push({ ...toTile(hit, browsing, language), ...(count > 1 ? { copies: count } : {}) });
+      if (used.has(hit.objectID) || games.has(gameKey(hit))) continue;
+      games.add(gameKey(hit));
+      taken.push(hit);
     }
     return taken;
   };
-  const isBargain = (hit: ListingRecord) =>
-    hit.isForSale && (hit.askingPriceAgorot ?? Infinity) <= BARGAIN_AGOROT;
-  // The row of games chooses first, cheap ones too, so that it's there for every console (owner, 2027-01-01).
-  const nearby = take(row, SHELF_SIZE, turn);
+  const isNew = (hit: ListingRecord) => hit.createdAtMs >= since;
+  const fresh = take(all, FRESH_SHOWN - first.length);
+  // Pulled or not, nearer bargains come before farther ones.
+  const wall = take(
+    bargains,
+    BARGAINS_SHOWN,
+    distanceBand(browsing && { ...browsing, radiusKm: null }),
+  );
+  const rest = take(loaded, Infinity);
+  const full = wall.length - (wall.length % 3);
+  const near = (hit: ListingRecord) =>
+    browsing !== null && distanceKm(browsing, hit._geoloc) <= nearKm;
+  const pictured = oncePerGame(loaded.filter((hit) => hit.coverImageId));
   return {
     around: {
-      near: nearby,
-      isNear,
-      others,
-      bargains: others ? [] : take(around.filter(isBargain), BARGAINS_SHOWN),
+      fresh: [...first, ...fresh.map(tile)],
+      newIds: fresh.filter(isNew).map((hit) => hit.objectID),
+      /** All of them are from today or yesterday. */
+      allNew: fresh.length > 0 && fresh.every(isNew),
+      bargains: sortListings(wall.slice(0, full), 'price').map(tile),
+      more: [...wall.slice(full), ...rest].map(tile),
+      /** For the stage and the picker: real games, with a picture. */
+      near: pictured.filter(near).map(tile),
+      pictured: pictured.map(tile),
     },
     ...source,
   };
+}
+
+function oncePerGame(hits: readonly ListingRecord[]): ListingRecord[] {
+  return [...new Map([...hits].reverse().map((hit) => [hit.igdbGameId, hit])).values()].reverse();
 }
 
 function uniqueHits(hits: readonly ListingRecord[]): ListingRecord[] {

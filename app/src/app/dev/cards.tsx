@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 
-import { CoverCard } from '@/features/home/cards';
+import { Mosaic, Wall } from '@/features/home/tiles';
 import { ListingTile, type ListingTileData } from '@/features/listings/grid/ListingTile';
 import { setPerfect } from '@/features/matches/perfect';
 import { WantButton } from '@/features/wantlist/WantButton';
@@ -69,16 +69,8 @@ export default function DevCards() {
           ))}
         </View>
       ))}
-      <View className="flex-row flex-wrap gap-3">
-        {EVERY_CARD.map((item) => (
-          <CoverCard
-            key={item.id}
-            item={item}
-            onPress={() => undefined}
-            wantButton={button(item)}
-          />
-        ))}
-      </View>
+      <Mosaic items={EVERY_CARD.slice(0, 5)} onPress={() => undefined} />
+      <Wall items={EVERY_CARD} tag onPress={() => undefined} />
     </ScrollView>
   );
 }

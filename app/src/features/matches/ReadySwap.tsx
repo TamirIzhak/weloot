@@ -13,6 +13,7 @@ import { registerForPush } from '@/features/notifications/push';
 import { canRetryOffer, offerErrorKey } from '@/features/offers/offerErrors';
 import { startConversation, useChatAbout } from '@/features/offers/offersApi';
 import { Avatar } from '@/features/profile/Avatar';
+import { PersonLink } from '@/features/profile/PersonLink';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { currentLanguage, isolate } from '@/i18n';
 
@@ -106,7 +107,8 @@ function Ready({ theirs, mine }: { theirs: Listing; mine: Listing }) {
         />
       }
     >
-      <View
+      <PersonLink
+        uid={theirs.userId}
         className="flex-row items-center gap-3 rounded-card border-[3px] border-border bg-surface p-3"
         testID="ready-person"
       >
@@ -121,7 +123,7 @@ function Ready({ theirs, mine }: { theirs: Listing; mine: Listing }) {
             </Text>
           ) : null}
         </View>
-      </View>
+      </PersonLink>
       <View className="flex-row items-start justify-center gap-3">
         <Side title={t('matches.give')} listing={mine} testID="ready-give" />
         <View className="mt-24">
