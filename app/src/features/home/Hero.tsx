@@ -298,15 +298,19 @@ export function StartHero({
           {stage ? (
             <Stage
               playing={focused && inView && picking === null}
-              near={near.slice(0, NEAR_MAX).map((tile) => ({
-                ...asCover(tile),
-                distance: t('listings.tile.distance', {
-                  km: formatNumber(
-                    Math.max(1, Math.round(tile.distanceKm ?? 1)),
-                    currentLanguage(),
-                  ),
-                }),
-              }))}
+              // The map closes in on the nearest.
+              near={[...near]
+                .sort((a, b) => (a.distanceKm ?? Infinity) - (b.distanceKm ?? Infinity))
+                .slice(0, NEAR_MAX)
+                .map((tile) => ({
+                  ...asCover(tile),
+                  distance: t('listings.tile.distance', {
+                    km: formatNumber(
+                      Math.max(1, Math.round(tile.distanceKm ?? 1)),
+                      currentLanguage(),
+                    ),
+                  }),
+                }))}
               listed={pictured.slice(0, DROPPED).map(asCover)}
             />
           ) : null}
