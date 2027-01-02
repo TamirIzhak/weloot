@@ -220,6 +220,7 @@ describe('ListingDetailScreen', () => {
     expect(screen.getByText(/^Tel Aviv/)).toBeTruthy();
     expect(screen.getByTestId('listing-notes').props.children).toBe('Includes the map');
     expect(screen.getByTestId('listing-cover')).toBeTruthy();
+    expect(screen.getByTestId('soft-cover')).toBeTruthy();
   });
 
   describe('about the game (#128)', () => {

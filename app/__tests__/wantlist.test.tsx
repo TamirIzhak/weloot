@@ -335,6 +335,11 @@ describe('WantlistScreen', () => {
       /3 listings near you, from .*₪80/,
     );
     expect(screen.getByTestId('want-none-119388_any')).toHaveTextContent(/None near you now/);
+    // What somebody has lights up, and nothing else.
+    expect(screen.getByTestId('want-item-119133_ps5').props.className).toMatch(/border-primary/);
+    expect(screen.getByTestId('want-item-119388_any').props.className).not.toMatch(
+      /border-primary/,
+    );
     await fireEvent.press(screen.getByTestId('want-copies-119133_ps5'));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/copies/[id]',

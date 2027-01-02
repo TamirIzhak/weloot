@@ -48,6 +48,7 @@ import {
 import { colors } from '@/theme/tokens';
 
 import { AboutGame } from './AboutGame';
+import { SoftCover } from '@/features/catalog/SoftCover';
 import { PhotoPager } from './PhotoPager';
 import { PhotoViewer } from './PhotoViewer';
 import { SwapForCard } from './SwapForCard';
@@ -434,7 +435,10 @@ function Gallery({ listing }: { listing: Listing }) {
 
   if (photos.length === 0) {
     return (
-      <View className="items-center py-4" testID="listing-cover">
+      <View className="items-center py-6" testID="listing-cover">
+        {listing.coverImageId ? (
+          <SoftCover coverImageId={listing.coverImageId} dim={0.4} fades />
+        ) : null}
         <View
           className="overflow-hidden rounded-card border-2 border-border bg-surface-raised"
           style={{ width: height * 0.6, height: height * 0.85 }}

@@ -27,6 +27,9 @@ const colors = {
   'console-nintendo': '#D3262C',
   'console-xbox': '#257A35',
   'on-console': '#FFFFFF',
+  // Over a blurred cover, so any game's colours still look like ours.
+  'soft-wine': '#3D0F18',
+  'soft-gold': '#3A2408',
   // Home's stage only (owner, 2027-01-01): the grounds its scenes play on, the phone in them and the coins' edge.
   'stage-money': '#1F3A34',
   'stage-map': '#F0D9A8',

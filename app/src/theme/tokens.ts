@@ -23,6 +23,8 @@ export type ColorToken =
   | 'danger'
   | 'header'
   | 'header-deep'
+  | 'soft-wine'
+  | 'soft-gold'
   | 'notice'
   | 'on-notice'
   | 'on-primary'
