@@ -22,6 +22,7 @@ import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { isolate } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
+import { FacingCovers } from '@/features/catalog/SoftCover';
 import { AllGames } from './AllGames';
 import type { Get, Trade } from './trades';
 import { tallest, Wheel } from './Wheel';
@@ -128,6 +129,12 @@ export function TradeWindow({
         <>
           {/* Side by side, so a thumb turns either one. */}
           <View className="flex-row overflow-hidden" style={{ height: wheel }}>
+            <FacingCovers
+              left={I18nManager.isRTL ? chosen.coverImageId : mine.coverImageId}
+              right={I18nManager.isRTL ? mine.coverImageId : chosen.coverImageId}
+              width={size.width}
+              height={wheel}
+            />
             <Wheel
               games={trades.map((other) => coverOf(other.mine))}
               index={giveAt}

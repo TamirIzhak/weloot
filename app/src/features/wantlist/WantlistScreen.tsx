@@ -25,6 +25,8 @@ import { useMatchFeed } from '@/features/home/feeds';
 import { useOpenSwaps, type Swap } from '@/features/matches/openSwaps';
 import { useTradePair } from '@/features/matches/tradePair';
 import { GameCover } from '@/features/catalog/GameCovers';
+import { SoftCover } from '@/features/catalog/SoftCover';
+import { cn } from '@/components/cn';
 import { colors } from '@/theme/tokens';
 
 import { CopiesLine } from './CopiesLine';
@@ -100,8 +102,17 @@ export function WantlistScreen({
       {shown.map((item) => {
         const cover = covers[item.igdbGameId];
         const swap = swaps.get(item.igdbGameId);
+        // Somebody has it: it lights up among those nobody does.
+        const found = copies?.has(item.id) ?? false;
         return (
-          <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
+          <Card
+            key={item.id}
+            className={cn('gap-2 p-3', found && 'border-primary')}
+            testID={`want-item-${item.id}`}
+          >
+            {found && cover ? (
+              <SoftCover coverImageId={cover} tone="soft-wine" dim={0.7} size="cover_small" />
+            ) : null}
             <View className="flex-row items-center gap-3">
               <View className="h-[80px] w-[52px] overflow-hidden rounded-[10px] bg-surface-raised">
                 {item.platform ? <CaseStrip platform={item.platform} /> : null}
