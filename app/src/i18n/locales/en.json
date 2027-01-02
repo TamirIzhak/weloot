@@ -22,7 +22,7 @@
   "common": {
     "back": "Back",
     "isNew": "New: {{label}}",
-    "refreshing": "Looking for more games",
+    "refreshing": "Looking for more listings",
     "tryAgain": "Try again",
     "loading": "Loading…",
     "km": "{{value}} km",
@@ -53,8 +53,8 @@
       "title": "Has games you want"
     },
     "near": {
-      "title": "Games near you",
-      "titleAnywhere": "Games"
+      "title": "Listings near you",
+      "titleAnywhere": "Listings"
     },
     "feed": {
       "emptyTitle": "Nothing here right now",
@@ -86,8 +86,8 @@
     "fresh": "Just listed",
     "sinceYesterday": "New since yesterday",
     "bargains": "Bargains",
-    "more": "More games",
-    "allGames": "All games",
+    "more": "More listings",
+    "allGames": "All listings",
     "boards": {
       "swapped": "Most swapped",
       "wanted": "Most wanted",
@@ -98,7 +98,7 @@
       "traders": "Top traders",
       "trader": "Place {{place}}: {{name}}, traded with {{n}} people"
     },
-    "empty": "No games here yet. Be the first."
+    "empty": "No listings here yet. Be the first."
   },
   "kitchenSink": {
     "title": "Kitchen sink",
@@ -345,11 +345,11 @@
     "chip": {
       "near": "Near: {{place}}",
       "choose": "Choose your area",
-      "hint": "Games are sorted by distance from here"
+      "hint": "Listings are sorted by distance from here"
     },
     "browse": {
       "title": "Where are you?",
-      "subtitle": "We sort games by distance from here. It stays on this device and is rounded to about 1 km.",
+      "subtitle": "We sort listings by distance from here. It stays on this device and is rounded to about 1 km.",
       "cityLabel": "Or choose a city"
     },
     "useCurrent": "My location",
@@ -412,7 +412,7 @@
       "title": "Preferences",
       "language": "Language",
       "browsingLocation": "Browsing near",
-      "radius": "Show games within",
+      "radius": "Show listings within",
       "vibration": "Vibration"
     },
     "email": {
@@ -698,8 +698,8 @@
       "several": "Pick any",
       "genresHint": "Pick as many as you like.",
       "allGenres": "All",
-      "showCount": "Show {{count}} games",
-      "showOne": "Show 1 game",
+      "showCount": "Show {{count}} listings",
+      "showOne": "Show 1 listing",
       "showNone": "No matches. See what there is",
       "remove": "Remove filter: {{filter}}",
       "conditionUp": "{{condition}} or better",
@@ -712,8 +712,8 @@
       "clear": "Clear"
     },
     "results": {
-      "count": "{{count}} games",
-      "one": "1 game"
+      "count": "{{count}} listings",
+      "one": "1 listing"
     },
     "empty": {
       "title": "No “{{query}}” listed yet",
@@ -740,10 +740,10 @@
       "loading": "Opening the map…"
     },
     "others": {
-      "title": "More games to swap",
+      "title": "More listings to swap",
       "bodyNear": "Not what you searched for. Similar and nearest first.",
       "body": "Not what you searched for. Similar ones first.",
-      "end": "That’s every game listed right now."
+      "end": "That’s every listing right now."
     }
   },
   "safety": {
@@ -1124,7 +1124,7 @@
     "loadFailed": "We couldn’t load your matches"
   },
   "person": {
-    "noGames": "No games listed right now",
+    "noGames": "No listings right now",
     "unavailable": "This person isn’t here any more"
   }
 }

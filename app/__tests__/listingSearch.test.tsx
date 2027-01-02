@@ -324,7 +324,7 @@ describe('Search tab', () => {
       { indexName: 'listings', query: 'elden', page: 0, hitsPerPage: LISTINGS_PER_PAGE },
     ]);
     expect(screen.getByTestId('listing-tile-l1')).toBeTruthy();
-    expect(screen.getByText('1 game')).toBeTruthy();
+    expect(screen.getByText('1 listing')).toBeTruthy();
     expect(mockLogEvent).toHaveBeenCalledWith({}, 'search_performed', {
       has_query: true,
       filtered: false,
@@ -486,7 +486,7 @@ describe('Search tab', () => {
     await act(async () => {
       jest.advanceTimersByTime(FILTER_COUNT_DELAY_MS);
     });
-    expect(screen.getByText('Show 9 games')).toBeTruthy();
+    expect(screen.getByText('Show 9 listings')).toBeTruthy();
     expect(mockLogEvent).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('filters-done'));
     await settle();
@@ -495,7 +495,7 @@ describe('Search tab', () => {
       filters: '(platform:ps5 OR playsOn:ps5 OR platform:switch)',
     });
     expect(mockLogEvent).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('9 games')).toBeTruthy();
+    expect(screen.getByText('9 listings')).toBeTruthy();
 
     await fireEvent.press(screen.getByLabelText('Remove filter: PS5, Switch'));
     expect(screen.queryByTestId('active-filters')).toBeNull();
@@ -579,10 +579,10 @@ describe('Search tab', () => {
     expect(extra()).toHaveLength(0);
     await act(async () => screen.getByTestId('search-results').props.onEndReached());
     await settle();
-    expect(screen.getByText('More games to swap')).toBeTruthy();
+    expect(screen.getByText('More listings to swap')).toBeTruthy();
     // What was found stays first and shows once; then what's like it.
     expect(tileIds()).toEqual(['l1', 'alike', 'far']);
-    expect(screen.getByText('1 game')).toBeTruthy();
+    expect(screen.getByText('1 listing')).toBeTruthy();
     expect(screen.getByTestId('search-end')).toBeTruthy();
     // The next search has them already.
     await type('ring');
@@ -783,7 +783,7 @@ describe('Search tab', () => {
       });
       await searchFor('zelda');
       expect(mockGameDoc).toHaveBeenCalledWith('games/119388');
-      expect(screen.getByText('More games to swap')).toBeTruthy();
+      expect(screen.getByText('More listings to swap')).toBeTruthy();
       // Before the nearest ones.
       expect(tileIds()).toEqual(['s1', 'a1']);
     });
@@ -813,7 +813,7 @@ describe('Search tab', () => {
     it('shows whatever else is listed, nearest first', async () => {
       answer({ noGame: true, available: [{ ...RECORD, objectID: 'a1' }] });
       await searchFor('qwerty');
-      expect(screen.getByText('More games to swap')).toBeTruthy();
+      expect(screen.getByText('More listings to swap')).toBeTruthy();
       expect(tileIds()).toEqual(['a1']);
     });
 

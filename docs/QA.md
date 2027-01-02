@@ -210,7 +210,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 ## UX round 2 (#204)
 
-- [ ] Search "zelda" → the results, then "More games to swap" with everything else, similar first; at the end games to search for.
+- [ ] Search "zelda" → the results, then "More listings to swap" with everything else, similar first; at the end games to search for.
 - [ ] Search nonsense → one message, at most three "Did you mean" titles, then the other games.
 - [ ] Map: a cover or a gold dot for every game, none on top of another; closer up dots become covers. The chest's lid opens and shuts until the map is there. Tap a game → its card over the map; tap the card → its page; Back → the same map and card. Tap the map → the card goes. Android's Back closes the map, not the app.
 - [ ] Game page → Show on map: its cover alone, in its area. Tapping it goes back to its page.
@@ -254,7 +254,7 @@ Needs Algolia, and two accounts with listings and want lists for the matches.
 - [ ] No game shows twice in the listed parts, and never your own. A cover on the bars or in the fan opens that game's listings.
 - [ ] "Most swapped" or "Most wanted": the bars rise when they come into view. "Just released": a swipe or a tap brings a card forward; the star adds it to Wanted, with Undo.
 - [ ] "Top traders": three on a podium and up to seven below, with their names and pictures; someone you blocked isn't there.
-- [ ] Scroll to the end of "More games": more keep coming, then "All games".
+- [ ] Scroll to the end of "More listings": more keep coming, then "All listings".
 - [ ] With 1 game listed in all of WeLoot, and with 1,000: nothing looks broken, and it scrolls smoothly.
 - [ ] Receive an offer: it's at the top of Home, and the dot on Inbox stays until you answer.
 - [ ] Profile → the picture: pick a character; a photo from the gallery and one from the camera, each cropped. The new picture shows on the profile, a listing, the inbox and a chat on another phone. Back to a character: the photo is gone.
@@ -466,3 +466,7 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 
 - [ ] Close the app fully, open it, and go to Search at once: the title is whole from the first moment and the placeholders are easy to see. Again after a few seconds on Home: it's all there at once.
 - [ ] The same for Matches, Inbox, the profile, choosing a location, an address and signing in: nothing starts under the status bar or jumps.
+
+## Listings, not games (2027-01-02)
+
+- [ ] Hebrew and English: Home ends with "More listings" and "All listings"; Search counts listings, and so does the button in its filters; a person's page without any says "No listings right now". "Game" is left where it's the game itself: what you finished, want, add or search for.
