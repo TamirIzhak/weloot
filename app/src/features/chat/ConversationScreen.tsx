@@ -406,7 +406,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
                   key={question}
                   accessibilityRole="button"
                   onPress={() => setText(t(`chat.questions.${question}`))}
-                  className="min-h-11 justify-center rounded-button border-[3px] border-border px-3 active:bg-surface-raised"
+                  className="min-h-11 justify-center rounded-button border-2 border-border px-3 active:bg-surface-raised"
                   testID={`chat-question-${question}`}
                 >
                   <Text>{t(`chat.questions.${question}`)}</Text>
@@ -421,7 +421,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
               onPress={openAttachMenu}
               disabled={sending}
               className={cn(
-                'h-12 w-12 items-center justify-center rounded-button border-[3px] border-border active:bg-surface-raised',
+                'h-12 w-12 items-center justify-center rounded-button border-2 border-border active:bg-surface-raised',
                 sending && 'opacity-40',
               )}
               testID="chat-attach"
@@ -437,7 +437,7 @@ function Chat({ conversation, me }: { conversation: Conversation; me: string }) 
               multiline
               maxLength={MESSAGE_TEXT_MAX}
               accessibilityLabel={t('chat.placeholder')}
-              className="max-h-32 min-h-12 flex-1 rounded-button border-[3px] border-border bg-bg px-3 py-2.5 font-sans text-[16px] text-text-primary"
+              className="max-h-32 min-h-12 flex-1 rounded-button border-2 border-border bg-bg px-3 py-2.5 font-sans text-[16px] text-text-primary"
               testID="chat-input"
             />
             <Pressable

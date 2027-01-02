@@ -10,7 +10,20 @@ import { keys, pop, smooth } from './keys';
 
 /** Above the scene, for the second line of its title. */
 export const TITLE_ROOM = 16;
-export const STAGE_HEIGHT = 420 + TITLE_ROOM;
+/** The scenes are drawn this tall, and shown smaller, so there's room for the page under them. */
+const DRAWN = 420 + TITLE_ROOM;
+const SCALE = 0.8;
+export const STAGE_HEIGHT = Math.round(DRAWN * SCALE);
+/** Around the scenes: drawn wider by as much, so they still fill the width. */
+export const STAGE_FRAME = {
+  position: 'absolute',
+  top: 0,
+  height: DRAWN,
+  width: `${100 / SCALE}%`,
+  start: `${(100 - 100 / SCALE) / 2}%`,
+  transformOrigin: 'top',
+  transform: [{ scale: SCALE }],
+} as const;
 
 /** Seconds since the scene began. Everything in it is drawn from this, so it can stop and go on anywhere. */
 export type Clock = SharedValue<number>;

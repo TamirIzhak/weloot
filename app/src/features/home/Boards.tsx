@@ -139,7 +139,7 @@ function Bar({
           style,
         ]}
       >
-        <Text className="font-display text-[28px] leading-[30px] text-on-primary">
+        <Text className="font-display text-[23px] leading-[25px] text-on-primary">
           {formatNumber(count, currentLanguage())}
         </Text>
         {first && height > 90 ? (

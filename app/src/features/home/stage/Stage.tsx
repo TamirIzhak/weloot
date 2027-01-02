@@ -19,7 +19,7 @@ import { isRTLLanguage, currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
 import { NEAR_MIN } from './near';
-import { STAGE_HEIGHT, TITLE_ROOM, type NearGame } from './parts';
+import { STAGE_FRAME, STAGE_HEIGHT, TITLE_ROOM, type NearGame } from './parts';
 import { SCENES, type Scene } from './scenes';
 
 /**
@@ -78,28 +78,30 @@ export function Stage({
           accessibilityLabel={title}
           testID="home-stage"
         >
-          {shown.map(({ id, key }, i) => {
-            const scene = SCENES.find((s) => s.key === key);
-            const last = i === shown.length - 1;
-            return scene ? (
-              <Animated.View
-                key={id}
-                // Not the first one: the page opens with it.
-                {...(id > 0 && !calm ? { entering: FadeIn.duration(450) } : {})}
-                style={{ position: 'absolute', inset: 0, backgroundColor: colors[scene.ground] }}
-                pointerEvents="none"
-              >
-                <Playing
-                  scene={scene}
-                  playing={playing && last}
-                  calm={calm}
-                  near={near}
-                  listed={listed}
-                  onEnd={() => go(turn + 1)}
-                />
-              </Animated.View>
-            ) : null;
-          })}
+          <View style={STAGE_FRAME}>
+            {shown.map(({ id, key }, i) => {
+              const scene = SCENES.find((s) => s.key === key);
+              const last = i === shown.length - 1;
+              return scene ? (
+                <Animated.View
+                  key={id}
+                  // Not the first one: the page opens with it.
+                  {...(id > 0 && !calm ? { entering: FadeIn.duration(450) } : {})}
+                  style={{ position: 'absolute', inset: 0, backgroundColor: colors[scene.ground] }}
+                  pointerEvents="none"
+                >
+                  <Playing
+                    scene={scene}
+                    playing={playing && last}
+                    calm={calm}
+                    near={near}
+                    listed={listed}
+                    onEnd={() => go(turn + 1)}
+                  />
+                </Animated.View>
+              ) : null;
+            })}
+          </View>
         </View>
       </GestureDetector>
       <View className="flex-row justify-center">
@@ -167,11 +169,11 @@ function Playing({
         tintColor={colors[scene.ground]}
         accessible={false}
       />
-      <View className="absolute inset-x-3 top-3">
+      <View className="absolute inset-x-[76px] top-3">
         <Text
           variant="title"
           className={cn(
-            'text-center text-[40px] leading-[44px]',
+            'text-center text-[36px] leading-[42px]',
             scene.light ? 'text-header-deep' : 'text-text-primary',
           )}
           allowFontScaling={false}
@@ -182,7 +184,7 @@ function Playing({
         </Text>
         <Text
           className={cn(
-            'text-center font-bold text-[17px] leading-[22px]',
+            'text-center font-bold text-[19px] leading-[24px]',
             scene.light ? 'text-header-deep' : 'text-notice',
           )}
           allowFontScaling={false}

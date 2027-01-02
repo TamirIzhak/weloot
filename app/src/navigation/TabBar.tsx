@@ -81,7 +81,7 @@ function Tabs({ open, onTab }: { open: TabName | undefined; onTab: (name: TabNam
                 variant="subheading"
                 numberOfLines={1}
                 className={cn(
-                  '-mt-2.5 text-[17px] leading-[19px]',
+                  '-mt-2.5 text-[15px] leading-[17px]',
                   focused ? 'text-accent' : 'text-text-secondary',
                 )}
               >
@@ -106,7 +106,7 @@ function Tabs({ open, onTab }: { open: TabName | undefined; onTab: (name: TabNam
             onPress={onPress}
             testID={`tab-${tab.name}`}
             className={cn(
-              'h-[54px] flex-1 items-center justify-center rounded-button border-[3px]',
+              'h-[54px] flex-1 items-center justify-center rounded-button border-2',
               focused ? 'border-primary' : 'border-transparent',
             )}
           >
@@ -141,7 +141,7 @@ function Tabs({ open, onTab }: { open: TabName | undefined; onTab: (name: TabNam
               variant="subheading"
               numberOfLines={1}
               className={cn(
-                'text-[17px] leading-[19px]',
+                'text-[15px] leading-[17px]',
                 focused ? 'text-accent' : 'text-text-secondary',
               )}
             >

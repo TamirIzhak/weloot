@@ -135,7 +135,8 @@ export function OfferCard({
   return (
     <View
       className={cn(
-        'gap-3 rounded-card border-[3px] p-3',
+        'w-[310px] max-w-full gap-2.5 rounded-card border-2 p-2.5',
+        mine ? 'self-end' : 'self-start',
         FRAME[stage],
         marked ? 'bg-surface-raised' : 'bg-surface',
       )}
@@ -145,14 +146,14 @@ export function OfferCard({
         <Text className="shrink font-medium" numberOfLines={1}>
           {t(mine ? 'chat.offer.fromMe' : 'chat.offer.fromThem', { name: isolate(name) })}
         </Text>
-        <Text className="font-display text-[18px]" tone={STAGE_TONE(stage)}>
+        <Text className="font-display text-[16px]" tone={STAGE_TONE(stage)}>
           {t(`chat.stage.${stage}`)}
         </Text>
       </View>
       <View className="flex-row items-start justify-center gap-2">
         <Side title={t('chat.offer.youGive')} games={give} cash={giveCash} open={pages} />
-        <View className="mt-[70px]">
-          {sale ? <View className="w-2" /> : <Sign name="swap" size={40} />}
+        <View className="mt-[56px]">
+          {sale ? <View className="w-2" /> : <Sign name="swap" size={30} />}
         </View>
         <Side title={t('chat.offer.youGet')} games={get} cash={getCash} open={pages} />
       </View>
@@ -235,10 +236,10 @@ function Side({
 }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const width = games.length > 1 ? 62 : 84;
+  const width = games.length > 1 ? 56 : 68;
   return (
     <View className="flex-1 items-center gap-1">
-      <Text className="font-display text-[19px]" tone="secondary">
+      <Text className="font-display text-[16px]" tone="secondary">
         {title}
       </Text>
       {games.length === 0 && cash === 0 ? (
@@ -247,7 +248,7 @@ function Side({
         </Text>
       ) : null}
       {games.length === 0 ? null : (
-        <View className="flex-row flex-wrap justify-center gap-1.5">
+        <View className="flex-row flex-wrap justify-center gap-1">
           {games.map((game) => (
             <Pressable
               key={game.key}
@@ -267,7 +268,7 @@ function Side({
         <View className={games.length > 0 ? 'mt-1' : 'mt-8'}>
           <PriceTag
             price={isolate(`${games.length > 0 ? '+' : ''}${formatPrice(cash, currentLanguage())}`)}
-            width={games.length > 0 ? 104 : 124}
+            width={games.length > 0 ? 84 : 100}
             testID="offer-cash"
           />
         </View>

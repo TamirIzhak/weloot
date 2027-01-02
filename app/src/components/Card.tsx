@@ -14,10 +14,7 @@ export type CardProps = {
 
 /** Framed surface for feed items and grouped content (PRD §3.3). */
 export function Card({ children, onPress, accessibilityLabel, testID, className }: CardProps) {
-  const classes = cn(
-    'bg-surface rounded-card overflow-hidden border-[3px] border-border',
-    className,
-  );
+  const classes = cn('bg-surface rounded-card overflow-hidden border-2 border-border', className);
   if (!onPress) {
     return (
       <View testID={testID} className={classes}>

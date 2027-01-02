@@ -103,7 +103,7 @@ export function WantlistScreen({
         return (
           <Card key={item.id} className="gap-2 p-3" testID={`want-item-${item.id}`}>
             <View className="flex-row items-center gap-3">
-              <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
+              <View className="h-[80px] w-[52px] overflow-hidden rounded-[10px] bg-surface-raised">
                 {item.platform ? <CaseStrip platform={item.platform} /> : null}
                 {cover ? (
                   <Image

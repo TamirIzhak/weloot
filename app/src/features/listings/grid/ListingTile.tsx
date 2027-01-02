@@ -47,7 +47,7 @@ export type ListingTileData = {
   isNew?: boolean;
 };
 
-const BORDER = 3;
+const BORDER = 2;
 const ROW_COVER_WIDTH = 105;
 /** Under the picture at 3 per row: the price and the distance. */
 const SMALL_INFO_HEIGHT = 50;
@@ -98,9 +98,9 @@ export function ListingTile({
       ])}
     </Text>
   );
-  const price = <Terms item={item} textClassName="text-[22px]" />;
+  const price = <Terms item={item} textClassName="text-[19px]" />;
   // An item slot, as in a game's inventory: one frame around the cover and what it costs.
-  const slot = 'overflow-hidden rounded-card border-[3px] border-border bg-surface';
+  const slot = 'overflow-hidden rounded-card border-2 border-border bg-surface';
 
   /** Fixed, so what's at the picture's foot is always as far from it. */
   const infoHeight = density === 2 ? TILE_INFO_HEIGHT - BORDER * 2 : SMALL_INFO_HEIGHT;
@@ -175,7 +175,7 @@ export function ListingTile({
         // At the picture's foot, as its top is where games put their name. In a row, in the row's corner.
         <View
           // The frame's line and SIGN_INSET.
-          className="absolute end-[9px]"
+          className="absolute end-[8px]"
           style={
             density === 1
               ? { top: BORDER + SIGN_INSET }

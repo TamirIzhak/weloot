@@ -121,7 +121,7 @@ export default function MySection() {
         accessibilityRole="button"
         accessibilityLabel={t('tabs.add')}
         onPress={() => router.push({ pathname: '/add', params: { to: list, from: 'stash' } })}
-        className="absolute end-4 h-[60px] w-[60px] items-center justify-center rounded-[20px] bg-primary active:bg-primary-pressed"
+        className="absolute end-4 h-[52px] w-[52px] items-center justify-center rounded-[17px] bg-primary active:bg-primary-pressed"
         style={{ bottom: inset - 16, elevation: 6 }}
         testID="stash-add"
       >

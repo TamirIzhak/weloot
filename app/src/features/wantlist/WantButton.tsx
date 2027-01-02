@@ -91,7 +91,7 @@ export function WantButton({
         <WantedIcon filled={wanted} size={size} />
       )}
       {labelled ? (
-        <Text variant="subheading" tone="accent" className="text-[19px] leading-[20px]">
+        <Text variant="subheading" tone="accent" className="text-[16px] leading-[18px]">
           {t(wanted ? 'wantlist.wanted' : 'wantlist.want')}
         </Text>
       ) : null}

@@ -18,13 +18,13 @@ export function CaseStrip({ platform }: { platform: PlatformKey }) {
   const { family, label } = PLATFORMS[platform];
   return (
     <View
-      className={cn('h-[22px] items-center justify-center px-0.5', FAMILY_BG[family])}
+      className={cn('h-[16px] items-center justify-center px-0.5', FAMILY_BG[family])}
       testID={`case-strip-${family}`}
     >
       <Text
         numberOfLines={1}
         adjustsFontSizeToFit
-        className="font-display text-[17px] leading-[20px] text-on-console"
+        className="font-display text-[13px] leading-[15px] text-on-console"
       >
         {label.replace(/^Xbox (?=Series)/, '')}
       </Text>

@@ -50,13 +50,13 @@ export function OfferStrip({
             accessibilityRole="button"
             onPress={() => onOpen(offer.id)}
             className={cn(
-              'min-w-[102px] items-center gap-1 rounded-card border-[3px] bg-bg px-2 pb-1 pt-2 active:opacity-80',
+              'min-w-[102px] items-center gap-1 rounded-card border-2 bg-bg px-2 pb-1 pt-2 active:opacity-80',
               FRAME[offer.stage],
             )}
             testID={`strip-${offer.id}`}
           >
             <SwapPair offer={offer} me={me} />
-            <Text className="font-display text-[17px]" tone={STAGE_TONE(offer.stage)}>
+            <Text className="font-display text-[15px]" tone={STAGE_TONE(offer.stage)}>
               {t(`chat.stage.${offer.stage}`)}
             </Text>
           </Pressable>
@@ -66,11 +66,11 @@ export function OfferStrip({
         <Pressable
           accessibilityRole="button"
           onPress={onNew}
-          className="m-2.5 min-h-12 items-center justify-center rounded-card border-[3px] border-dashed border-border px-2 active:opacity-80"
+          className="m-2.5 min-h-12 items-center justify-center rounded-card border-2 border-dashed border-border px-2 active:opacity-80"
           testID="chat-offer"
         >
           <Ionicons name="add" size={24} color={colors.accent} />
-          <Text className="text-center font-display text-[17px]" tone="accent">
+          <Text className="text-center font-display text-[15px]" tone="accent">
             {t('chat.newOffer')}
           </Text>
         </Pressable>
