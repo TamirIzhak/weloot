@@ -141,9 +141,9 @@ Needs the new dev build (camera, image picker) and the Storage emulator/bucket.
 - [ ] The stash → My library: each listed game has its switch on, with "Listed: Trade or ₪…"; one in a deal says Reserved and has no switch. "Listing" opens its page; that page's "Manage this listing" comes back with it open.
 - [ ] The pencil opens the listing's own answers (not the game, console or address) and its photos; Save goes back with "Changes saved" and Undo. Not offered while it's in a deal.
 - [ ] The dots: Share (while listed), Swapped (trade listings), Sold (sale listings), Take it down.
-- [ ] Switch off → "Only you see it" at once, and the listing is hidden from others (Emulator UI status); on brings it back as it was. Offline: it goes back and says so.
+- [ ] Switch off → "Not listed" at once, and the listing is hidden from others (Emulator UI status); on brings it back as it was. Offline: it goes back and says so.
 - [ ] Swapped → "Who with?" → "Someone outside WeLoot" → it moves to "Closed listings" at the end, and the game leaves the library.
-- [ ] Take it down asks first; then the game is in the library as "Only you see it".
+- [ ] Take it down asks first; then the game is in the library as "Not listed".
 
 ## Adaptive listing grid (#57)
 
@@ -200,7 +200,7 @@ Needs Algolia set up (docs/OWNER-TODO.md 5) and a few published listings (ideall
 
 - [ ] Search results: a sheriff's badge in the corner of each tile; tap → it's stamped gold and stays a badge; at the bottom the gold chest opens on "Added to Wanted", the cover drops in and it shuts with sparks. Tap again → asks before removing.
 - [ ] As a guest, the badge opens the sign-in sheet ("Sign in to save your wanted games", no phone step); after signing in the game is added.
-- [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Only you see it"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
+- [ ] Both sides confirm a swap → each chat says which game entered the library, and it's there as "Not listed"; the game each gave is gone from theirs. If it was in Wanted, the library asks once about taking it off.
 - [ ] Home's chest → The stash, on Wanted; My library is the tab next to it, and Back leaves the page at once from either.
 - [ ] Wanted → Add a game: one console or "Any console"; one that's there says so.
 - [ ] Wanted: games newest first with their console (or "Any console"), "N of 500 games"; no switches; "3 copies near you, from ₪80" → those copies (PS4 ones too when PS5 is wanted), "1 copy near you" → its page; without any: "None near you now. We'll tell you when there is." Empty → adding games.

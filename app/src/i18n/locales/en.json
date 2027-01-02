@@ -1075,7 +1075,7 @@
     "indie": "Indie"
   },
   "library": {
-    "private": "Only you see it",
+    "private": "Not listed",
     "offer": "List it",
     "list": "List {{title}}",
     "remove": "Remove",
