@@ -1,13 +1,8 @@
+import { RATING_DAYS, type OpenOffer } from '@weloot/shared';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import {
-  groupConversations,
-  groupOf,
-  RATING_DAYS,
-  totalUnread,
-  waitingFor,
-} from '@/features/inbox/groups';
+import { groupConversations, groupOf, totalUnread, waitingFor } from '@/features/inbox/groups';
 import { InboxScreen } from '@/features/inbox/InboxScreen';
 import type { Conversation } from '@/features/offers/offersApi';
 import { TabBarVisibilityProvider } from '@/navigation/TabBarVisibility';
@@ -30,25 +25,40 @@ jest.mock('@/features/profile/usePublicProfile', () => ({
 }));
 
 const at = (ms: number) => ({ toMillis: () => ms });
-const deal = (status: string, confirmedBy: string[] = []) => ({
-  status,
-  itemsOwner: ['l1'],
-  itemsOther: [],
-  cashAgorot: 0,
-  confirmedBy,
-  fulfillmentMethod: 'in_person' as const,
-  agreedAt: at(1),
+const DAY = 24 * 60 * 60 * 1000;
+/** An open offer between me and `them`: who it waits for, and how long ago it got there. */
+const open = (
+  them: string,
+  state: OpenOffer['state'],
+  waitsFor: string[],
+  extra: Partial<OpenOffer> = {},
+) =>
+  ({
+    fromUid: them,
+    toUid: 'me',
+    state,
+    waitsFor,
+    itemsFrom: ['theirs'],
+    itemsTo: ['mine'],
+    items: {
+      theirs: { ownerId: them, igdbGameId: 1, gameTitle: `Game of ${them}`, platform: 'ps5' },
+      mine: { ownerId: 'me', igdbGameId: 2, gameTitle: 'My Game', platform: 'ps5' },
+    },
+    cashAgorot: 0,
+    at: at(Date.now() - DAY),
+    ...extra,
+  }) as OpenOffer;
+const offers = (...list: OpenOffer[]) => ({
+  open: Object.fromEntries(list.map((o, n) => [`o${n}`, o])),
 });
 function conversation(id: string, overrides: Partial<Conversation> = {}): Conversation {
   return {
     id,
-    listingId: 'l1',
-    ownerId: 'me',
-    otherId: id,
     participants: ['me', id],
     openedWith: 'question',
     unread: { me: 0 },
-    listingTitle: `Game with ${id}`,
+    about: [],
+    open: {},
     createdAt: at(1),
     updatedAt: at(1),
     ...overrides,
@@ -56,13 +66,26 @@ function conversation(id: string, overrides: Partial<Conversation> = {}): Conver
 }
 
 const ALL = [
-  conversation('offerer', { pendingOfferTo: 'me', unread: { me: 2 } }),
-  conversation('waiting', { pendingOfferTo: 'waiting' }),
-  conversation('asker', { deal: deal('awaiting_confirmation', ['asker']) as never }),
-  conversation('dealer', { deal: deal('agreed') as never, lastMessagePreview: 'See you at 6' }),
-  conversation('confirmed', { deal: deal('awaiting_confirmation', ['me']) as never }),
-  conversation('done', { deal: deal('completed', ['me', 'done']) as never, unread: { me: 1 } }),
-  conversation('cancelled', { deal: deal('cancelled') as never }),
+  conversation('offerer', {
+    unread: { me: 2 },
+    ...offers(
+      open('offerer', 'pending', ['me']),
+      open('offerer', 'pending', ['me']),
+      open('offerer', 'agreed', []),
+      open('offerer', 'agreed', []),
+    ),
+  }),
+  conversation('waiting', offers(open('waiting', 'pending', ['waiting']))),
+  conversation('asker', offers(open('asker', 'awaiting_confirmation', ['me']))),
+  conversation('dealer', {
+    ...offers(open('dealer', 'agreed', [])),
+    lastMessagePreview: 'See you at 6',
+  }),
+  conversation('confirmed', offers(open('confirmed', 'awaiting_confirmation', ['confirmed']))),
+  conversation('talker', {
+    unread: { me: 1 },
+    game: { listingId: 'x', igdbGameId: 9, gameTitle: 'Talked About', platform: 'ps5' },
+  }),
 ];
 
 beforeEach(() => {
@@ -72,56 +95,35 @@ beforeEach(() => {
 });
 
 describe('inbox groups', () => {
-  it('puts offers to answer and swaps to confirm first, then deals, chats and finished ones', () => {
+  it('puts offers to answer and swaps to confirm first, then deals, then chats', () => {
     expect(Object.fromEntries(ALL.map((c) => [c.id, groupOf(c, 'me')]))).toEqual({
       offerer: 'needsAction',
       waiting: 'chats',
       asker: 'needsAction',
       dealer: 'activeDeals',
       confirmed: 'activeDeals',
-      done: 'completed',
-      cancelled: 'chats',
+      talker: 'chats',
     });
     expect(groupConversations(ALL, 'me').map((g) => g.group)).toEqual([
       'needsAction',
       'activeDeals',
       'chats',
-      'completed',
-    ]);
-    expect(groupConversations([ALL[1] as Conversation], 'me').map((g) => g.group)).toEqual([
-      'chats',
     ]);
   });
 
   it('asks for a rating of a finished swap, after what is more urgent, for two weeks', () => {
-    const finished = (id: string, ratedBy: string[] | undefined, daysAgo = 1) =>
-      conversation(id, {
-        deal: {
-          ...deal('completed', ['me', id]),
-          completedAt: at(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
-          ...(ratedBy ? { ratedBy } : {}),
-        } as never,
-      });
+    const finished = (id: string, waitsFor: string[], daysAgo = 1) =>
+      conversation(
+        id,
+        offers(open(id, 'completed', waitsFor, { at: at(Date.now() - daysAgo * DAY) as never })),
+      );
     const all = [
-      finished('fresh', []),
-      finished('theyRated', ['theyRated']),
-      finished('iRated', ['me']),
-      finished('long-ago', [], RATING_DAYS + 1),
-      // From before ratings were tracked: it may be rated already.
-      finished('older', undefined),
+      finished('fresh', ['me', 'fresh']),
+      finished('iRated', ['iRated']),
+      finished('long-ago', ['me'], RATING_DAYS + 1),
       ...ALL,
     ];
-    expect(waitingFor(all, 'me').map((c) => c.id)).toEqual([
-      'offerer',
-      'asker',
-      'fresh',
-      'theyRated',
-    ]);
-    expect(
-      groupConversations(all, 'me')
-        .at(-1)
-        ?.data.map((c) => c.id),
-    ).toEqual(['iRated', 'long-ago', 'older', 'done']);
+    expect(waitingFor(all, 'me').map((c) => c.id)).toEqual(['offerer', 'asker', 'fresh']);
   });
 
   it('adds up my unread messages', () => {
@@ -156,9 +158,11 @@ describe('InboxScreen', () => {
     expect(screen.getByText('Needs action')).toBeTruthy();
     expect(screen.getByText('Active deals')).toBeTruthy();
     expect(screen.getByText('user_offerer')).toBeTruthy();
-    expect(screen.getByText('Game with offerer')).toBeTruthy();
-    expect(screen.getByText('An offer is waiting for your answer')).toBeTruthy();
-    expect(screen.getByText('Confirm the swap')).toBeTruthy();
+    expect(screen.getByText('2 offers are waiting for you')).toBeTruthy();
+    // Three covers, and how many more.
+    expect(screen.getByText(/\+1/)).toBeTruthy();
+    expect(screen.getByText('Did it happen? Confirm')).toBeTruthy();
+    expect(screen.getByText(/Waiting for .*user_confirmed.* to confirm/)).toBeTruthy();
     expect(screen.getByText('See you at 6')).toBeTruthy();
     expect(screen.getByTestId('inbox-unread-offerer')).toBeTruthy();
     expect(screen.queryByTestId('inbox-unread-dealer')).toBeNull();
@@ -167,6 +171,12 @@ describe('InboxScreen', () => {
       pathname: '/conversations/[id]',
       params: { id: 'dealer' },
     });
+  });
+
+  it('shows the game they talked about when no offer is open', async () => {
+    mockConversations = ALL.filter((c) => c.id === 'talker');
+    await renderInbox();
+    expect(screen.getByText(/Talked About/)).toBeTruthy();
   });
 
   it('invites to find games when there are no conversations', async () => {

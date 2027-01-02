@@ -20,7 +20,7 @@ import { useListingSearch } from '@/features/search/useListingSearch';
 import { useViewer } from '@/features/search/useViewer';
 import { currentLanguage } from '@/i18n';
 
-import { swapIsOpen, useSwapChoices } from './openSwaps';
+import { swapIsOpen } from './openSwaps';
 import { arrangeTrades, type Trade } from './trades';
 
 // What one opening may read, however big the collections are: these many people, and these many games of each side.
@@ -70,7 +70,6 @@ export function useTrades(
   | { status: 'ready'; trades: Trade[]; firsts: string[] } {
   const viewer = useViewer();
   const browsing = useBrowsingLocation((s) => s.location);
-  const offered = useSwapChoices((s) => s.offered);
   const chats = useMyConversations(uid);
   const found = useSwapMatches(uid);
   const matches =
@@ -127,7 +126,7 @@ export function useTrades(
       })),
     ],
     radiusKm: viewer.radiusKm,
-    isOpen: swapIsOpen(chats, offered),
+    isOpen: swapIsOpen(chats),
   });
   const firsts = perfect.map((match) => `${match.theirListingIds[0]}:${match.myListingIds[0]}`);
   return { status: 'ready', trades, firsts };

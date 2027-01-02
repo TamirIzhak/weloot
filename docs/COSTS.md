@@ -27,3 +27,25 @@ Search opens on what's listed nearby (2027-01-01): one search when the tab is fi
 Pulling a list down (#208) asks Algolia again at most once a minute per list, whatever the number of pulls: two searches on Home, one or two in search, one in a "See all" list. Other pulls shuffle what the phone already has.
 
 Matching reads one document per person instead of every want and listing of both (#315, 2027-01-01): each game someone adds reads about 7 documents for every person who wants it, however big the two collections are. Before, a dealer adding 1,000 games that five people each want read a few million.
+
+## About how much one user costs (estimate, 2027-01-01)
+
+Assumes 12 visits a month with about five searches, 300 Firestore reads and 10 MB of photos each. Real use will differ: check against the first month's bill.
+
+| | Price | One active user a month |
+| --- | --- | --- |
+| Algolia, above 10,000 searches | $0.50 per 1,000 | $0.03 |
+| Photos downloaded | about $0.12 per GB | $0.015 |
+| Expo updates, above 1,000 users | $19 a month with 3,000 users, then $0.005 each | $0.005 |
+| Firestore and functions | $0.03–0.06 per 100,000 reads | under $0.005 |
+| **Together** | | **about $0.05** |
+
+Joining costs once: about $0.19 for the text message, after the first 10 a day.
+
+| Active users | A month, without joining |
+| --- | --- |
+| 100 | about $0–5 |
+| 1,000 | about $45 |
+| 10,000 | about $500 |
+
+Firestore's and the message's prices were read on Google's pages; Algolia's and Expo's come from search results of their pages, and the photo price from memory.

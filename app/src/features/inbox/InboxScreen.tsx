@@ -1,20 +1,20 @@
-import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Pressable, SectionList, View } from 'react-native';
 
 import { Dot, EmptyState, Text, LoadingRows } from '@/components';
-import { coverUrl } from '@/features/catalog/igdbImages';
+import { GameCover, type CoverGame } from '@/features/catalog/GameCovers';
 import { useMyConversations, type Conversation } from '@/features/offers/offersApi';
+import { openOffers, sidesFor } from '@/features/offers/stage';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
-import { currentLanguage, formatNumber } from '@/i18n';
+import { currentLanguage, formatNumber, isolate } from '@/i18n';
 import { useTabBarInset } from '@/navigation/TabBarVisibility';
 
-import { actionFor, groupConversations, groupOf } from './groups';
+import { actionFor, groupConversations } from './groups';
 import { PerfectRow } from './PerfectRow';
 
-/** Inbox (PRD §9-B4, #26): conversations grouped Needs action / Active deals / Chats / Completed, with unread counts. */
+/** Inbox (PRD §9-B4, #26): a row per person, grouped Needs action / Active deals / Chats, with unread counts. */
 export function InboxScreen({ me }: { me: string }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -67,6 +67,9 @@ export function InboxScreen({ me }: { me: string }) {
   );
 }
 
+/** Covers of open offers a row has room for. */
+const PILE = 3;
+
 function Row({
   conversation,
   me,
@@ -82,16 +85,36 @@ function Row({
   const profile = usePublicProfile(other);
   const name = profile.status === 'ready' ? profile.profile.username : t('chat.someone');
   const unread = conversation.unread[me] ?? 0;
-  const group = groupOf(conversation, me);
   const action = actionFor(conversation, me);
+  const offers = openOffers(conversation, me).filter((o) => o.stage !== 'rate');
+  const games = offers.flatMap((o) => {
+    const { give, get } = sidesFor(o, me);
+    const game = get[0] ?? give[0];
+    return game ? [{ ...game, key: o.id }] : [];
+  });
+  const shown: CoverGame[] =
+    games.length > 0 || !conversation.game
+      ? games.slice(0, PILE)
+      : [{ key: conversation.game.listingId, ...conversation.game }];
+  const more = games.length - PILE;
   const label = t('inbox.rowLabel', {
     name,
-    game: conversation.listingTitle ?? t('inbox.aGame'),
+    games: shown.map((g) => g.gameTitle).join(', '),
     unread: formatNumber(unread, language),
   });
   const line = action
-    ? t(`inbox.line.${action}`)
-    : conversation.lastMessagePreview || t(`inbox.line.${group}`);
+    ? t(
+        action.count > 1 && action.stage === 'answer'
+          ? 'inbox.line.answers'
+          : `inbox.line.${action.stage}`,
+        {
+          count: action.count,
+        },
+      )
+    : offers[0]?.stage === 'waiting'
+      ? t('chat.stage.waitingFor', { name: isolate(name) })
+      : conversation.lastMessagePreview ||
+        t(offers[0] ? `chat.stage.${offers[0].stage}` : 'inbox.line.chat');
 
   return (
     <Pressable
@@ -101,30 +124,30 @@ function Row({
       className="flex-row items-center gap-3 px-4 py-3 active:bg-surface"
       testID={`inbox-row-${conversation.id}`}
     >
-      <View className="h-14 w-10 overflow-hidden rounded-button bg-surface-raised">
-        {conversation.listingCoverImageId ? (
-          <Image
-            source={coverUrl(conversation.listingCoverImageId, 'cover_small')}
-            style={{ width: '100%', height: '100%' }}
-            contentFit="cover"
-          />
-        ) : null}
-      </View>
       <Avatar
         uid={other}
         profile={profile.status === 'ready' ? profile.profile : undefined}
-        size={44}
+        size={50}
       />
       <View className="flex-1 gap-0.5">
         <Text className={unread > 0 ? 'font-semibold' : 'font-medium'} numberOfLines={1}>
           {name}
         </Text>
-        <Text variant="caption" tone="secondary" numberOfLines={1}>
-          {conversation.listingTitle ?? t('inbox.aGame')}
-        </Text>
         <Text variant="caption" tone={action ? 'accent' : 'muted'} numberOfLines={1}>
           {line}
         </Text>
+      </View>
+      <View className="flex-row items-center">
+        {shown.map((game, i) => (
+          <View key={game.key} style={i > 0 ? { marginStart: -20 } : undefined}>
+            <GameCover game={game} width={38} />
+          </View>
+        ))}
+        {more > 0 ? (
+          <Text tone="accent" className="ms-1.5 font-display text-[19px]">
+            {isolate(`+${more}`)}
+          </Text>
+        ) : null}
       </View>
       {unread > 0 ? (
         <View

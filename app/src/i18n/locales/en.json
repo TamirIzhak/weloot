@@ -841,7 +841,7 @@
       "youGet": "You get",
       "noGames": "You have no games listed yet. Add one here, or offer cash for a game that’s for sale.",
       "quickAdd": "List a game",
-      "cash": "Cash top-up (optional)",
+      "cash": "Money (optional)",
       "cashMode": {
         "none": "No cash",
         "me": "I add cash",
@@ -867,11 +867,11 @@
       "failed": "Couldn’t send. Check your connection and try again.",
       "listingUnavailable": "One of these games isn’t available anymore.",
       "notForSale": "Cash alone works only for games that are for sale. Add a game in return.",
-      "dealExists": "You already have a deal here. Finish or cancel it first.",
       "blocked": "You can’t message this person.",
       "ownListing": "This is your own listing.",
       "newChatsLimit": "You’ve reached today’s limit for new chats. Try again tomorrow; chats you already have still work.",
-      "rateLimited": "You’re doing that a lot. Take a short break and try again."
+      "rateLimited": "You’re doing that a lot. Take a short break and try again.",
+      "tooManyOffers": "Many offers are already waiting for an answer here. Withdraw one first."
     }
   },
   "chat": {
@@ -893,11 +893,9 @@
       "zoomOut": "Make it smaller"
     },
     "title": "Chat",
-    "you": "you",
     "someone": "the other trader",
     "placeholder": "Message",
     "send": "Send",
-    "makeOffer": "Offer",
     "notFound": "This chat isn’t available",
     "notFoundBody": "It may have been removed, or you’re not part of it.",
     "offer": {
@@ -906,35 +904,26 @@
       "youGive": "You give",
       "youGet": "You get",
       "noGames": "No games",
-      "cash": "+ {{amount}} paid by {{payer}}",
       "accept": "Accept",
       "counter": "Counter",
       "decline": "Decline",
-      "withdraw": "Withdraw offer",
-      "status": {
-        "pending": "Waiting",
-        "accepted": "Accepted",
-        "declined": "Declined",
-        "superseded": "Replaced",
-        "withdrawn": "Withdrawn",
-        "expired": "Expired"
-      }
+      "withdraw": "Withdraw offer"
     },
     "system": {
       "offer_countered": "A counter-offer replaced the previous offer.",
-      "offer_accepted": "Offer accepted. It’s a deal! The games are reserved for you two.",
+      "offer_accepted": "Offer accepted. It’s a deal!",
       "offer_declined": "The offer was declined.",
       "offer_withdrawn": "The offer was withdrawn.",
       "offer_expired": "The offer expired after 72 hours without an answer.",
-      "offer_invalidated": "The offer was declined automatically: a game in it is no longer available.",
+      "offer_invalidated": "A game in it is no longer available, so the offer closed.",
       "unknown": "Something changed in this chat.",
-      "deal_confirmed": "One of you confirmed the swap. Waiting for the other.",
-      "deal_completed": "Swap completed! It counts for both of you.",
+      "deal_confirmed": "One of you confirmed it happened. Waiting for the other.",
+      "deal_completed": "You both confirmed. The deal is done!",
       "deal_cancelled": "The deal was cancelled. The games are available again.",
-      "deal_disputed": "The swap was reported as not happening. Support will look into it.",
-      "deal_unconfirmed": "The swap wasn’t confirmed within 7 days, so it doesn’t count.",
-      "deal_swap_reminder": "Did the swap happen? Tap Swapped once it did, or cancel the deal.",
-      "deal_confirm_reminder": "Reminder: confirm the swap so it counts for both of you."
+      "deal_disputed": "The deal was reported as not happening. Support will look into it.",
+      "deal_unconfirmed": "The deal wasn’t confirmed within 7 days, so it doesn’t count.",
+      "deal_swap_reminder": "Did it happen? Confirm, or cancel the deal.",
+      "deal_confirm_reminder": "Reminder: the deal counts only once you both confirm."
     },
     "safety": {
       "title": "Before you meet",
@@ -945,36 +934,36 @@
       "report": "• Anything feels off? Report it in the app."
     },
     "deal": {
-      "status": {
-        "agreed": "Deal agreed: meet and swap",
-        "awaiting_confirmation": "Waiting for the swap to be confirmed",
-        "completed": "Swap completed",
-        "cancelled": "Deal cancelled",
-        "unconfirmed": "Swap not confirmed",
-        "disputed": "Under review by support"
-      },
-      "theGames": "the games",
-      "swapped": "Swapped",
       "cancel": "Cancel deal",
       "cancelReason": "Why are you cancelling?",
       "cancelConfirm": "Cancel the deal",
       "keep": "Keep the deal",
-      "didYouSwap": "Did you swap {{games}} with {{name}}?",
-      "yes": "Yes, we swapped",
-      "no": "No, it didn’t happen",
-      "waitingFor": "Waiting for {{name}} to confirm. Trades count once you both confirm.",
       "errors": {
         "changed": "The deal changed meanwhile. Check the chat."
       },
-      "inLibrary": "Now in your library: {{games}}. Only you see it.",
-      "toLibrary": "My library"
+      "toLibrary": "My library",
+      "you": "You",
+      "confirmed": "{{name}}: confirmed",
+      "notYet": "{{name}}: not confirmed yet",
+      "swap": {
+        "done": "Swapped",
+        "did": "Did you swap?",
+        "yes": "Yes, we swapped",
+        "no": "No, we didn’t"
+      },
+      "sale": {
+        "done": "Paid and handed over",
+        "did": "Was it paid and handed over?",
+        "yes": "Yes, it was",
+        "no": "No, it wasn’t"
+      }
     },
     "errors": {
       "offerExpired": "This offer expired. Send a new one instead.",
       "offerNotPending": "This offer was already answered or replaced."
     },
     "rate": {
-      "title": "How was the swap with {{name}}?",
+      "title": "How was it with {{name}}?",
       "stars": "{{count}} stars",
       "comment": "A few words (optional)",
       "send": "Send",
@@ -987,28 +976,49 @@
       "available": "Is it still available?",
       "where": "Where can we meet?",
       "when": "When works for you?"
-    }
+    },
+    "stage": {
+      "answer": "Your turn",
+      "confirm": "Your turn",
+      "rate": "Rate",
+      "waiting": "Unconfirmed",
+      "deal": "Deal",
+      "sent": "Sent",
+      "waitingFor": "Waiting for {{name}} to confirm"
+    },
+    "end": {
+      "completed": "Swapped",
+      "declined": "Declined",
+      "withdrawn": "Withdrawn",
+      "superseded": "Replaced by a new offer",
+      "expired": "Expired",
+      "gone": "The game is in another deal",
+      "accepted": "Accepted",
+      "cancelled": "Deal cancelled",
+      "unconfirmed": "Not confirmed",
+      "disputed": "Under review",
+      "agreed": "Deal",
+      "awaiting_confirmation": "Waiting to be confirmed",
+      "sold": "Sold"
+    },
+    "newOffer": "New offer"
   },
   "inbox": {
     "emptyTitle": "No conversations yet",
     "emptyBody": "Make an offer or ask a question on a game page, and your chats show up here.",
     "findGames": "Find games",
-    "aGame": "A game",
-    "rowLabel": "{{name}}, {{game}}, {{unread}} unread",
+    "rowLabel": "{{name}}, {{games}}, {{unread}} unread",
     "groups": {
       "needsAction": "Needs action",
       "activeDeals": "Active deals",
-      "chats": "Chats",
-      "completed": "Completed"
+      "chats": "Chats"
     },
     "line": {
-      "answerOffer": "An offer is waiting for your answer",
-      "confirmSwap": "Confirm the swap",
-      "activeDeals": "Deal agreed: meet and swap",
-      "chats": "Chat",
-      "completed": "Done",
-      "needsAction": "Needs your answer",
-      "rateSwap": "Rate the swap"
+      "answer": "An offer is waiting for you",
+      "answers": "{{count}} offers are waiting for you",
+      "confirm": "Did it happen? Confirm",
+      "rate": "Rate the deal",
+      "chat": "Chat"
     }
   },
   "share": {
@@ -1097,8 +1107,6 @@
     "perfectMany": "Perfect matches",
     "getFor": "You can get it for {{title}}",
     "offer": "Offer",
-    "sending": "Sending your offer in a moment",
-    "sent": "Offer sent",
     "none": "No matches right now",
     "loadFailed": "We couldn’t load your matches"
   }

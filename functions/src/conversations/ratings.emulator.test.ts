@@ -10,10 +10,20 @@ const db = getFirestore(getApps()[0] ?? initializeApp());
 const user = (uid: string) =>
   ({ uid, token: {}, rawToken: 'raw' }) as unknown as CallableRequest['auth'];
 const rate = (uid: string, data: Record<string, unknown>) =>
-  handleRateUser(user(uid), { conversationId: 'c1', ...data }, { db });
+  handleRateUser(user(uid), { conversationId: 'c1', offerId: 'o1', ...data }, { db });
 
 async function conversation(status: string) {
-  await db.doc('conversations/c1').set({ participants: ['owner', 'buyer'], deal: { status } });
+  await db.doc('conversations/c1').set({ participants: ['owner', 'buyer'], open: {} });
+  await db.doc('conversations/c1/offers/o1').set({
+    fromUid: 'buyer',
+    toUid: 'owner',
+    itemsFrom: [],
+    itemsTo: [],
+    items: {},
+    cashAgorot: 0,
+    status: 'accepted',
+    deal: { status, ...(status === 'completed' ? { ratedBy: [] } : {}) },
+  });
 }
 
 async function clear() {
@@ -31,9 +41,9 @@ describe('rateUser', () => {
   it('rates the other trader once after a completed deal and updates their average', async () => {
     await conversation('completed');
     await expect(rate('buyer', { stars: 5, comment: '  Smooth swap ' })).resolves.toEqual({
-      ratingId: 'c1_buyer',
+      ratingId: 'o1_buyer',
     });
-    expect((await db.doc('ratings/c1_buyer').get()).data()).toMatchObject({
+    expect((await db.doc('ratings/o1_buyer').get()).data()).toMatchObject({
       raterId: 'buyer',
       rateeId: 'owner',
       stars: 5,
@@ -48,11 +58,15 @@ describe('rateUser', () => {
     });
     expect((await db.doc('users/owner').get()).data()).toMatchObject({ ratingCount: 2 });
 
-    const ratedBy = async () => (await db.doc('conversations/c1').get()).get('deal.ratedBy');
+    const ratedBy = async () =>
+      (await db.doc('conversations/c1/offers/o1').get()).get('deal.ratedBy');
     expect(await ratedBy()).toEqual(['buyer']);
+    const open = async () => (await db.doc('conversations/c1').get()).get('open');
+    expect(await open()).toMatchObject({ o1: { waitsFor: ['owner'] } });
 
     await rate('owner', { stars: 4 });
     expect(await ratedBy()).toEqual(['buyer', 'owner']);
+    expect(await open()).toEqual({});
     expect((await db.doc('users/buyer').get()).data()).toMatchObject({
       ratingAvg: 4,
       ratingCount: 1,
@@ -75,13 +89,13 @@ describe('rateUser', () => {
       details: { reason: 'notParticipant' },
     });
     await expect(
-      handleRateUser(user('buyer'), { conversationId: 'nope', stars: 5 }, { db }),
+      handleRateUser(user('buyer'), { conversationId: 'nope', offerId: 'o1', stars: 5 }, { db }),
     ).rejects.toMatchObject({ details: { reason: 'notFound' } });
     await expect(rate('buyer', { stars: 6 })).rejects.toMatchObject({
       details: { reason: 'invalidInput' },
     });
     await expect(
-      handleRateUser(undefined, { conversationId: 'c1', stars: 5 }, { db }),
+      handleRateUser(undefined, { conversationId: 'c1', offerId: 'o1', stars: 5 }, { db }),
     ).rejects.toMatchObject({
       details: { reason: 'signInRequired' },
     });

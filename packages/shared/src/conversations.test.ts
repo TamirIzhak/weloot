@@ -9,8 +9,9 @@ import {
 } from './conversations';
 
 describe('conversation inputs', () => {
-  it('derives one conversation per listing and interested user', () => {
-    expect(conversationIdFor('l1', 'u2')).toBe('l1_u2');
+  it('derives one conversation per two people, whoever starts it', () => {
+    expect(conversationIdFor('u2', 'u1')).toBe('p_u1_u2');
+    expect(conversationIdFor('u1', 'u2')).toBe('p_u1_u2');
   });
 
   it('opens with a question (text) or an offer (games and/or cash)', () => {
@@ -80,14 +81,24 @@ describe('ratings', () => {
 
   it('takes 1–5 whole stars and an optional comment', () => {
     expect(
-      rateUserInputSchema.safeParse({ conversationId: 'c', stars: 5, comment: ' Great ' }).data,
+      rateUserInputSchema.safeParse({
+        conversationId: 'c',
+        offerId: 'o',
+        stars: 5,
+        comment: ' Great ',
+      }).data,
     ).toEqual({
       conversationId: 'c',
+      offerId: 'o',
       stars: 5,
       comment: 'Great',
     });
-    expect(rateUserInputSchema.safeParse({ conversationId: 'c', stars: 0 }).success).toBe(false);
-    expect(rateUserInputSchema.safeParse({ conversationId: 'c', stars: 4.5 }).success).toBe(false);
-    expect(ratingIdFor('c1', 'u1')).toBe('c1_u1');
+    expect(
+      rateUserInputSchema.safeParse({ conversationId: 'c', offerId: 'o', stars: 0 }).success,
+    ).toBe(false);
+    expect(
+      rateUserInputSchema.safeParse({ conversationId: 'c', offerId: 'o', stars: 4.5 }).success,
+    ).toBe(false);
+    expect(ratingIdFor('o1', 'u1')).toBe('o1_u1');
   });
 });

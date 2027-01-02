@@ -6,7 +6,6 @@ import { ToastProvider } from '@/components';
 import { gameAt, landsOn, placeOf } from '@/features/matches/Wheel';
 import { OFFER_WAITS_MS } from '@/features/matches/laterOffer';
 import { MatchesScreen } from '@/features/matches/MatchesScreen';
-import { useSwapChoices } from '@/features/matches/openSwaps';
 import { useTradePair } from '@/features/matches/tradePair';
 import { useNews } from '@/features/news/news';
 import { useRatingNews } from '@/features/news/useRatingNews';
@@ -146,12 +145,6 @@ const chosen = () =>
     .getAllByRole('button', { selected: true })
     .map((card) => String(card.props.accessibilityLabel));
 let leave: (state: string) => void = () => undefined;
-const OFFER = {
-  listingId: 'a',
-  opener: 'offer',
-  offer: { itemsFrom: ['mine1'], itemsTo: ['a'], cashAgorot: 0 },
-};
-
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
@@ -165,7 +158,6 @@ beforeEach(() => {
   mockMatches = [match('dan', ['mine1'], ['a']), match('noa', ['mine2'])];
   mockHits = [hit('b', 'noa', 'Zelda'), hit('c', 'dan', 'Mario Kart')];
   mockChats = [];
-  useSwapChoices.setState({ offered: [] });
   useTradePair.setState({ give: null, get: null });
   useNews.setState({ ready: true, noticed: {} });
 });
@@ -212,44 +204,33 @@ describe('the trade window', () => {
     expect(chosen()).toEqual(['Returnal', 'Mario Kart']);
   });
 
-  it('sends the offer after a moment, and goes on to the next swap', async () => {
+  it('opens the ready offer to approve, and sends nothing by itself', async () => {
     await open();
     await offer();
-    expect(chosen()).not.toContain('Elden Ring');
-    await wait(OFFER_WAITS_MS - 1200);
-    expect(mockStart).not.toHaveBeenCalled();
-    await wait(1300);
-    expect(mockStart).toHaveBeenCalledWith(OFFER);
-    expect(screen.getByText('Offer sent')).toBeTruthy();
-    await tap('toast-action');
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/conversations/[id]',
-      params: { id: 'c1' },
+      pathname: '/swap/[listingId]',
+      params: { listingId: 'a', mine: 'mine1' },
     });
-  });
-
-  it('does not send an offer that was taken back, and shows it again', async () => {
-    await open();
-    await offer();
-    await tap('toast-action');
-    expect(chosen()).toEqual(['Returnal', 'Elden Ring']);
     await wait(OFFER_WAITS_MS * 2);
     expect(mockStart).not.toHaveBeenCalled();
+    expect(chosen()).toEqual(['Returnal', 'Elden Ring']);
   });
 
-  it('brings the swap back when the offer failed, and can try again', async () => {
-    mockStart.mockRejectedValueOnce(new Error('offline'));
+  it('leaves out someone while an offer with them is open, and has them back once it is over', async () => {
+    const chat = { about: ['a'], participants: ['me', 'dan'] };
+    mockChats = [{ ...chat, open: { o1: { state: 'pending' } } }];
     await open();
-    await offer();
-    await wait(OFFER_WAITS_MS);
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(mockStart).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('give-mine1')).toBeNull();
+    await screen.unmount();
+    mockChats = [{ ...chat, open: { o1: { state: 'completed' } } }];
+    await open();
+    expect(screen.getByTestId('give-mine1')).toBeTruthy();
   });
 
   it('leaves out swaps that are already talked about, from either side', async () => {
     mockChats = [
-      { listingId: 'a', participants: ['me', 'dan'] },
-      { listingId: 'mine2', participants: ['me', 'noa'] },
+      { about: ['a'], open: {}, participants: ['me', 'dan'] },
+      { about: ['mine2'], open: {}, participants: ['me', 'noa'] },
     ];
     await open();
     expect(chosen()).toEqual(['Returnal', 'Mario Kart']);

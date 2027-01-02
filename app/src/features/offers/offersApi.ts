@@ -18,7 +18,6 @@ import {
   conversationSchema,
   FIREBASE_REGION,
   listingSchema,
-  ratingIdFor,
   offerSchema,
   type ConversationDoc,
   type ConversationError,
@@ -29,6 +28,7 @@ import {
   type RateUserInput,
   type RespondToOfferInput,
   type SendMessageInput,
+  type SendOfferInput,
   type StartConversationInput,
   type StartConversationResult,
 } from '@weloot/shared';
@@ -85,12 +85,14 @@ export async function startConversation(
   return result;
 }
 
-/** An offer in an existing conversation; `counter` when it answers the other side's pending offer. */
-export async function sendOffer(conversationId: string, offer: OfferInput, counter: boolean) {
-  const result = await call<{ conversationId: string; offer: OfferInput }, { offerId: string }>(
-    'sendOffer',
-  )({ conversationId, offer });
-  track(counter ? 'offer_countered' : 'offer_sent', offerParams(offer));
+/** An offer in an existing conversation; `counterOf` is the other side's pending offer that it answers. */
+export async function sendOffer(conversationId: string, offer: OfferInput, counterOf?: string) {
+  const result = await call<SendOfferInput, { offerId: string }>('sendOffer')({
+    conversationId,
+    offer,
+    ...(counterOf ? { counterOf } : {}),
+  });
+  track(counterOf ? 'offer_countered' : 'offer_sent', offerParams(offer));
   return result;
 }
 
@@ -105,29 +107,46 @@ export const markConversationRead = call<{ conversationId: string }, { ok: true 
   'markConversationRead',
 );
 
+export type ChatAbout =
+  | { status: 'loading' }
+  /** They never talked about it: `id` is null, also when they talk about other games. */
+  | { status: 'none'; id: null }
+  /** `offered`: an offer with this listing is open between them. */
+  | { status: 'talked' | 'offered'; id: string };
+
 /**
- * Whether the viewer already has a conversation about this listing (then the game page shows "Open chat"). A
- * conversation that doesn't exist can't be read under the rules, so a permission error means "none yet".
+ * What the viewer and a listing's owner already have about it. Two people have one conversation (#326); one that
+ * doesn't exist can't be read under the rules, so a permission error means "none yet".
  */
-export function useConversationFor(
+export function useChatAbout(
   listingId: string,
+  ownerId: string | undefined,
   uid: string | undefined,
-): 'loading' | 'none' | string {
-  const id = uid ? conversationIdFor(listingId, uid) : '';
-  const [state, setState] = useState<{ id: string; exists: boolean } | null>(null);
+): ChatAbout {
+  const id = uid && ownerId && uid !== ownerId ? conversationIdFor(uid, ownerId) : '';
+  const [state, setState] = useState<{ id: string; chat: Conversation | null } | null>(null);
 
   useEffect(() => {
     if (!id) return;
     return onSnapshot(
       doc(getFirestore(), 'conversations', id),
-      (snapshot) => setState({ id, exists: snapshot.exists() }),
-      () => setState({ id, exists: false }),
+      (snapshot) => {
+        const parsed = conversationSchema.safeParse(
+          snapshot.data({ serverTimestamps: 'estimate' }),
+        );
+        setState({ id, chat: parsed.success ? { ...parsed.data, id } : null });
+      },
+      () => setState({ id, chat: null }),
     );
   }, [id]);
 
-  if (!id) return 'none';
-  if (state?.id !== id) return 'loading';
-  return state.exists ? id : 'none';
+  if (!id) return { status: 'none', id: null };
+  if (state?.id !== id) return { status: 'loading' };
+  const { chat } = state;
+  if (!chat) return { status: 'none', id: null };
+  if (Object.values(chat.open).some((o) => o.state !== 'completed' && o.items[listingId]))
+    return { status: 'offered', id };
+  return chat.about.includes(listingId) ? { status: 'talked', id } : { status: 'none', id: null };
 }
 
 /** Someone's active listings, newest first (public): the games an offer can include. */
@@ -260,20 +279,3 @@ export function useMyConversations(uid: string | undefined): Conversation[] | nu
 
 /** Rate the other trader after a completed deal (PRD W9, #36). */
 export const rateUser = call<RateUserInput, { ratingId: string }>('rateUser');
-
-/** Whether I already rated this deal (my rating doc exists; rules let the rater read it). */
-export function useMyRating(conversationId: string, me: string): 'loading' | boolean {
-  const id = ratingIdFor(conversationId, me);
-  const [state, setState] = useState<{ id: string; rated: boolean } | null>(null);
-
-  useEffect(() => {
-    return onSnapshot(
-      doc(getFirestore(), 'ratings', id),
-      (snapshot) => setState({ id, rated: snapshot.exists() }),
-      // A rating that doesn't exist can't be read under the rules: not rated yet.
-      () => setState({ id, rated: false }),
-    );
-  }, [id]);
-
-  return state?.id === id ? state.rated : 'loading';
-}

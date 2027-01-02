@@ -19,6 +19,46 @@ export function Sign({ name, size = 24 }: { name: SignName; size?: number }) {
   return <Image source={SIGNS[name]} style={{ width: size, height: size }} accessible={false} />;
 }
 
+/** A price, written on the price sign. */
+export function PriceTag({
+  price,
+  width = 124,
+  testID,
+}: {
+  price: string;
+  width?: number;
+  testID?: string;
+}) {
+  return (
+    <View
+      className="justify-center"
+      style={{
+        width,
+        height: (width * 20) / 48,
+        // After the hole and the W, which are on the left in every language.
+        paddingLeft: width * 0.37,
+        paddingRight: width * 0.06,
+        transform: [{ rotate: '-6deg' }],
+      }}
+      testID={testID}
+    >
+      <Image
+        source={require('../../assets/images/price-tag.png') as number}
+        style={{ position: 'absolute', left: 0, top: 0, width, height: (width * 20) / 48 }}
+        accessible={false}
+      />
+      <Text
+        className="text-center font-display text-on-primary"
+        style={{ fontSize: width * 0.22, lineHeight: width * 0.28 }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
+        {price}
+      </Text>
+    </View>
+  );
+}
+
 /** A title with its part's sign before it (owner, 2027-01-01). */
 export function SignHeading({
   sign,

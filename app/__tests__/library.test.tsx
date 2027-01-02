@@ -185,20 +185,21 @@ describe('a listed game', () => {
     mockConversations = [
       {
         id: 'l1_chatter',
-        listingId: 'l1',
+        about: ['l1'],
+        open: {},
         participants: ['u1', 'chatter'],
         updatedAt: at(Date.now()),
       },
       {
         id: 'l9_dealer',
-        listingId: 'l9',
+        about: ['l9'],
         participants: ['dealer', 'u1'],
         updatedAt: at(Date.now() - 60 * 24 * 3600 * 1000),
-        deal: { status: 'agreed', itemsOwner: ['l9'], itemsOther: ['l1'] },
+        open: { o1: { state: 'agreed', items: { l9: {}, l1: {} } } },
       },
       // Too old, and about something else.
-      { id: 'l1_old', listingId: 'l1', participants: ['u1', 'old'], updatedAt: at(0) },
-      { id: 'l7_x', listingId: 'l7', participants: ['u1', 'x'], updatedAt: at(Date.now()) },
+      { id: 'l1_old', about: ['l1'], open: {}, participants: ['u1', 'old'], updatedAt: at(0) },
+      { id: 'l7_x', about: ['l7'], open: {}, participants: ['u1', 'x'], updatedAt: at(Date.now()) },
     ];
     await open();
     await fireEvent.press(screen.getByTestId('action-swapped'));

@@ -28,11 +28,12 @@ async function clear() {
     await db.recursiveDelete(db.collection(name));
 }
 const swap = (completedAt: Date, status = 'completed') =>
-  db.doc('conversations/c1').set({
-    participants: ['dana', 'bob'],
+  db.doc('conversations/c1/offers/o1').set({
+    fromUid: 'dana',
+    toUid: 'bob',
     deal: { status, completedAt: Timestamp.fromDate(completedAt) },
   });
-const got = (uid: string, igdbGameId: number, gameTitle: string, fromDeal = 'c1') =>
+const got = (uid: string, igdbGameId: number, gameTitle: string, fromDeal = 'o1') =>
   db
     .doc(`library/${uid}/games/${igdbGameId}_ps5`)
     .set({ igdbGameId, platform: 'ps5', gameTitle, fromDeal, createdAt: Timestamp.now() });

@@ -11,7 +11,13 @@ import {
 } from '@weloot/shared';
 
 import { requireTrader } from '../auth/requireTrader';
-import { readDeal, writeConfirmation } from '../conversations/deals';
+import { itemOf } from '../conversations/conversations';
+import {
+  isOpenDeal,
+  readDealAbout,
+  startOwnerDeal,
+  writeConfirmation,
+} from '../conversations/deals';
 
 // Owner actions on a listing (PRD W6, #17): pause, resume, remove, and close as Swapped/Sold. Every change goes
 // through the listing state machine; closing happens at once, on the owner's word alone.
@@ -39,21 +45,16 @@ export async function handleManageListing(
   const ref = deps.db.collection('listings').doc(listingId);
   return deps.db.runTransaction(async (tx) => {
     const snapshot = await tx.get(ref);
-    const dealRead = withDeal ? await readDeal(tx, deps.db, withDeal.conversationId, uid) : null;
-    if (dealRead && withDeal) {
-      const { conversation } = dealRead;
-      const inDeal =
-        conversation.listingId === listingId ||
-        (conversation.deal?.itemsOwner ?? []).includes(listingId) ||
-        (conversation.deal?.itemsOther ?? []).includes(listingId);
-      if (
-        !conversation.participants.includes(withDeal.userId) ||
-        withDeal.userId === uid ||
-        !inDeal
-      ) {
-        fail('failed-precondition', 'notInDeal');
-      }
-    }
+    const about = withDeal
+      ? await readDealAbout(tx, deps.db, withDeal.conversationId, listingId, uid)
+      : null;
+    if (
+      about &&
+      (!about.conversation.participants.includes(withDeal?.userId ?? '') ||
+        withDeal?.userId === uid ||
+        !about.known)
+    )
+      fail('failed-precondition', 'notInDeal');
     if (!snapshot.exists) fail('not-found', 'notFound');
     if (snapshot.get('userId') !== uid) fail('permission-denied', 'notOwner');
     const current = snapshot.get('status') as unknown;
@@ -78,12 +79,15 @@ export async function handleManageListing(
       updatedAt: FieldValue.serverTimestamp(),
       ...(closedWith ? { closedWith, closedAt: FieldValue.serverTimestamp() } : {}),
     });
-    if (dealRead) {
-      writeConfirmation(tx, dealRead, uid, Timestamp.fromDate(deps.now?.() ?? new Date()), {
-        listingId,
-        alreadyClosed: listingId,
-        ignoreRepeat: true,
-      });
+    if (about) {
+      const now = Timestamp.fromDate(deps.now?.() ?? new Date());
+      const { conversation, deal } = about;
+      if (!deal) {
+        const item = itemOf(snapshot.data() as Parameters<typeof itemOf>[0]);
+        startOwnerDeal(tx, conversation, uid, { listingId, item }, now);
+      } else if (isOpenDeal(deal.offer.deal)) {
+        writeConfirmation(tx, deal, uid, now, { alreadyClosed: listingId, ignoreRepeat: true });
+      }
     }
     return { status: next };
   });

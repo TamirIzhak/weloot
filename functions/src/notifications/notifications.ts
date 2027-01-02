@@ -8,6 +8,7 @@ import {
   pushTokenInputSchema,
   wantsNotification,
   type NotificationKind,
+  type OfferDoc,
   type SystemEvent,
 } from '@weloot/shared';
 
@@ -49,24 +50,27 @@ const TEXT: Record<string, Record<Language, string>> = {
     en: 'Your offer for {game} was declined: a game in it is no longer available.',
     he: 'ההצעה שלך על {game} נדחתה: אחד המשחקים בה כבר לא זמין.',
   },
-  deal_confirmed: { en: 'Did you swap {game} with {name}?', he: 'החלפת את {game} עם {name}?' },
+  deal_confirmed: {
+    en: '{name} confirmed the deal for {game}. Did it happen?',
+    he: '{name} אישר/ה את העסקה על {game}. היא קרתה?',
+  },
   deal_completed: {
-    en: 'Swap completed with {name}. Tap to rate them.',
-    he: 'ההחלפה עם {name} הושלמה. הקישו כדי לדרג.',
+    en: 'Deal completed with {name}. Tap to rate them.',
+    he: 'העסקה עם {name} הושלמה. הקישו כדי לדרג.',
   },
   deal_cancelled: { en: 'The deal for {game} was cancelled.', he: 'העסקה על {game} בוטלה.' },
   deal_disputed: {
-    en: 'The swap for {game} was reported as not happening. Support will look into it.',
-    he: 'דווח שההחלפה על {game} לא קרתה. התמיכה תבדוק.',
+    en: 'The deal for {game} was reported as not happening. Support will look into it.',
+    he: 'דווח שהעסקה על {game} לא קרתה. התמיכה תבדוק.',
   },
   deal_unconfirmed: {
-    en: 'The swap for {game} wasn’t confirmed in 7 days, so it doesn’t count.',
-    he: 'ההחלפה על {game} לא אושרה תוך 7 ימים, ולכן לא נספרת.',
+    en: 'The deal for {game} wasn’t confirmed in 7 days, so it doesn’t count.',
+    he: 'העסקה על {game} לא אושרה תוך 7 ימים, ולכן לא נספרת.',
   },
-  deal_swap_reminder: { en: 'Did the swap of {game} happen?', he: 'ההחלפה של {game} קרתה?' },
+  deal_swap_reminder: { en: 'Did the deal for {game} happen?', he: 'העסקה על {game} קרתה?' },
   deal_confirm_reminder: {
-    en: 'Confirm your swap of {game} with {name}, so it counts for you both.',
-    he: 'אשרו את ההחלפה של {game} עם {name}, כדי שתיספר לשניכם.',
+    en: 'Confirm your deal for {game} with {name}, so it counts for you both.',
+    he: 'אשרו את העסקה על {game} עם {name}, כדי שתיספר לשניכם.',
   },
   swapOnTitle: { en: 'Finished {game}?', he: 'סיימתם את {game}?' },
   swapOnBody: { en: 'Swap it on', he: 'תחליפו הלאה' },
@@ -193,6 +197,13 @@ const DEAL_EVENT_TO: Partial<Record<SystemEvent, 'both' | 'pending'>> = {
   deal_swap_reminder: 'both',
 };
 
+/** The game an offer is known by: the one it asks for. */
+function gameOf(offer: Record<string, unknown> | undefined): string | undefined {
+  const { itemsTo = [], itemsFrom = [], items = {} } = (offer ?? {}) as Partial<OfferDoc>;
+  const id = itemsTo[0] ?? itemsFrom[0];
+  return id ? items[id]?.gameTitle : undefined;
+}
+
 /**
  * A chat message was written (by a callable or a scheduler): push it to whoever it concerns (PRD §10). Texts and
  * offers go to the other participant; offer and deal events to the people they're about.
@@ -206,7 +217,10 @@ export async function notifyForMessage(
   const conversation = await db.collection('conversations').doc(conversationId).get();
   if (!conversation.exists) return 0;
   const participants = (conversation.get('participants') as string[] | undefined) ?? [];
-  const game = (conversation.get('listingTitle') as string | undefined) ?? 'WeLoot';
+  const offer = message.offerId
+    ? await conversation.ref.collection('offers').doc(message.offerId).get()
+    : null;
+  const game = gameOf(offer?.data()) ?? 'WeLoot';
   const usernames = new Map<string, string>();
   const nameOf = async (uid: string) => {
     if (!usernames.has(uid)) {
@@ -242,10 +256,11 @@ export async function notifyForMessage(
   }
 
   if (message.type === 'offer' && message.offerId) {
-    const offer = await conversation.ref.collection('offers').doc(message.offerId).get();
-    const to = offer.get('toUid') as string | undefined;
+    // One that starts as a deal ("Swapped" with someone from the chat) has its own message after it.
+    if (offer?.get('status') === 'accepted') return sent;
+    const to = offer?.get('toUid') as string | undefined;
     const name = await nameOf(message.senderId);
-    const counter = Boolean(offer.get('supersedesOfferId'));
+    const counter = Boolean(offer?.get('supersedesOfferId'));
     if (to) {
       await push(to, 'offers', (lang) => ({
         title: text(counter ? 'counterTitle' : 'newOfferTitle', lang, { name }),
@@ -259,8 +274,7 @@ export async function notifyForMessage(
   const event = message.event;
   const offerSide = OFFER_EVENT_TO[event];
   if (offerSide && message.offerId) {
-    const offer = await conversation.ref.collection('offers').doc(message.offerId).get();
-    const to = offer.get(offerSide) as string | undefined;
+    const to = offer?.get(offerSide) as string | undefined;
     if (to) {
       const name = await nameOf(otherOf(to));
       await push(to, 'offers', (lang) => ({
@@ -272,7 +286,7 @@ export async function notifyForMessage(
   }
   const dealSide = DEAL_EVENT_TO[event];
   if (dealSide) {
-    const confirmedBy = (conversation.get('deal.confirmedBy') as string[] | undefined) ?? [];
+    const confirmedBy = (offer?.get('deal.confirmedBy') as string[] | undefined) ?? [];
     const recipients =
       dealSide === 'both' ? participants : participants.filter((p) => !confirmedBy.includes(p));
     for (const to of recipients) {

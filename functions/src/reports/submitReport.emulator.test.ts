@@ -95,9 +95,8 @@ describe('submitReport', () => {
   });
 
   it('reports a message or a deal only from inside that conversation, never your own message', async () => {
-    await db
-      .doc('conversations/c1')
-      .set({ participants: ['reporter', 'owner'], deal: { status: 'agreed' } });
+    await db.doc('conversations/c1').set({ participants: ['reporter', 'owner'] });
+    await db.doc('conversations/c1/offers/o1').set({ deal: { status: 'agreed' } });
     await db
       .doc('conversations/c1/messages/m1')
       .set({ senderId: 'owner', type: 'text', text: 'rude' });
@@ -113,7 +112,7 @@ describe('submitReport', () => {
       details: { reason: 'ownTarget' },
     });
     await expect(
-      report({ targetType: 'deal', targetId: 'c1', reason: 'no_show' }),
+      report({ targetType: 'deal', targetId: 'c1~o1', reason: 'no_show' }),
     ).resolves.toBeDefined();
     await expect(
       report({ targetType: 'message', targetId: 'c1~m1' }, 'outsider'),

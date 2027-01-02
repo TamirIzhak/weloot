@@ -8,7 +8,6 @@ import { EmptyState, ErrorState, LoadingSwap } from '@/components';
 import { useNews } from '@/features/news/news';
 import { TAB_BAR_HEIGHT } from '@/navigation/TabBarVisibility';
 
-import { useSendSwap } from './sendSwap';
 import { useTradePair } from './tradePair';
 import { TradeWindow } from './TradeWindow';
 import { useTrades } from './useTrades';
@@ -18,7 +17,7 @@ const CHEST = 20;
 
 /**
  * The Matches tab (owner, 2027-01-01): a trade window. A game of mine above, what it can get below, and one button that
- * offers the swap.
+ * opens the ready offer. Nothing is sent before it's approved there.
  */
 export function MatchesScreen({ uid }: { uid: string }) {
   const { t } = useTranslation();
@@ -27,7 +26,6 @@ export function MatchesScreen({ uid }: { uid: string }) {
   const focused = useIsFocused();
   const state = useTrades(uid);
   const pair = useTradePair();
-  const sendSwap = useSendSwap();
 
   // Home's dot on this tab is about these.
   const ready = useNews((s) => s.ready);
@@ -62,7 +60,10 @@ export function MatchesScreen({ uid }: { uid: string }) {
         get={pair.get}
         onPair={pair.set}
         onOffer={(mine, get) =>
-          sendSwap({ id: get.id, gameTitle: get.gameTitle, mine }, () => pair.set(mine.id, get.id))
+          router.push({
+            pathname: '/swap/[listingId]',
+            params: { listingId: get.id, mine: mine.id },
+          })
         }
       />
     );

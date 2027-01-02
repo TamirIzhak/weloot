@@ -42,17 +42,18 @@ async function checkTarget(db: Firestore, uid: string, type: ReportTarget, targe
     if (!(await db.collection('users').doc(targetId).get()).exists) fail('not-found', 'notFound');
     return;
   }
-  const { conversationId, messageId } =
-    type === 'message'
-      ? parseMessageTargetId(targetId)
-      : { conversationId: targetId, messageId: null };
+  // A deal is the offer it came from: the same kind of ID.
+  const { conversationId, messageId } = parseMessageTargetId(targetId);
   if (!conversationId) fail('invalid-argument', 'invalidInput');
   const conversation = await db.collection('conversations').doc(conversationId).get();
   if (!conversation.exists) fail('not-found', 'notFound');
   const participants = (conversation.get('participants') as string[] | undefined) ?? [];
   if (!participants.includes(uid)) fail('not-found', 'notFound');
   if (type === 'deal') {
-    if (!conversation.get('deal')) fail('not-found', 'notFound');
+    const offer = messageId
+      ? await conversation.ref.collection('offers').doc(messageId).get()
+      : null;
+    if (!offer?.get('deal')) fail('not-found', 'notFound');
     return;
   }
   if (!messageId) fail('invalid-argument', 'invalidInput');

@@ -194,24 +194,20 @@ describe('offerInputSchema (PRD W5)', () => {
 describe('dealSchema', () => {
   const deal = {
     status: 'agreed',
-    itemsOwner: ['l1'],
-    itemsOther: ['l2'],
-    cashAgorot: 0,
     confirmedBy: [],
     fulfillmentMethod: 'in_person',
     agreedAt: ts,
   };
 
-  it('accepts a deal with no offer (owner swap)', () => {
+  it('accepts a deal that starts with one confirmation (owner swap)', () => {
     expect(
       dealSchema.safeParse({ ...deal, status: 'awaiting_confirmation', confirmedBy: ['u1'] })
         .success,
     ).toBe(true);
   });
 
-  it('rejects duplicate confirmations and payer-less cash', () => {
+  it('rejects duplicate confirmations', () => {
     expect(dealSchema.safeParse({ ...deal, confirmedBy: ['u1', 'u1'] }).success).toBe(false);
-    expect(dealSchema.safeParse({ ...deal, cashAgorot: 5_000 }).success).toBe(false);
   });
 
   it('only allows in-person fulfillment in the MVP', () => {
@@ -221,9 +217,6 @@ describe('dealSchema', () => {
 
 describe('conversationSchema', () => {
   const conversation = {
-    listingId: 'l1',
-    ownerId: 'u1',
-    otherId: 'u2',
     participants: ['u1', 'u2'],
     openedWith: 'question',
     unread: { u1: 0, u2: 1 },
@@ -232,16 +225,12 @@ describe('conversationSchema', () => {
   };
 
   it('accepts a valid conversation', () => {
-    expect(conversationSchema.safeParse(conversation).success).toBe(true);
+    expect(conversationSchema.safeParse(conversation).data).toMatchObject({ about: [], open: {} });
   });
 
-  it('rejects talking to yourself and mismatched participants', () => {
+  it('rejects talking to yourself', () => {
     expect(
-      conversationSchema.safeParse({ ...conversation, otherId: 'u1', participants: ['u1', 'u1'] })
-        .success,
-    ).toBe(false);
-    expect(
-      conversationSchema.safeParse({ ...conversation, participants: ['u1', 'u3'] }).success,
+      conversationSchema.safeParse({ ...conversation, participants: ['u1', 'u1'] }).success,
     ).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ const { mkdirSync, readFileSync } = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const { FULL, WANTED_LINE } = require('./signs');
+const { FULL, PRICE_TAG, WANTED_LINE } = require('./signs');
 
 const OUT = path.join(__dirname, '../app/assets/images/icons');
 const DISC = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z';
@@ -66,6 +66,11 @@ async function main() {
     );
     await page.screenshot({ path: path.join(OUT, `../${file}.png`), omitBackground: true });
   }
+  await page.setViewportSize({ width: 480, height: 200 });
+  await page.setContent(
+    `<body style="margin:0"><svg width="480" height="200" viewBox="0 0 48 20">${PRICE_TAG}</svg>`,
+  );
+  await page.screenshot({ path: path.join(OUT, '../price-tag.png'), omitBackground: true });
   // The chest beside a notification (app/plugins/withNotificationIcon.js), in Android's sizes for 24 points.
   mkdirSync(NOTIFICATION, { recursive: true });
   const chest = readFileSync(path.join(OUT, '../chest-outline.png'), 'base64');

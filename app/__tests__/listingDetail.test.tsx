@@ -42,9 +42,9 @@ jest.mock('@/features/wantlist/useWantToggle', () => ({
     toggleOffer: (...args: unknown[]) => mockToggleWant(...args),
   }),
 }));
-let mockConversation: string = 'none';
+let mockConversation: object = { status: 'none', id: null };
 jest.mock('@/features/offers/offersApi', () => ({
-  useConversationFor: () => mockConversation,
+  useChatAbout: () => mockConversation,
   useActiveListingsOf: (uid?: string) => (uid ? mockMine : []),
 }));
 let mockMine: unknown[] = [];
@@ -137,7 +137,7 @@ beforeEach(() => {
   mockWanted = new Set();
   mockMarked = new Set();
   mockTheyWant = null;
-  mockConversation = 'none';
+  mockConversation = { status: 'none', id: null };
   mockAuthState = { status: 'signedOut' };
   mockProfile = PROFILE;
   mockPhotos = [];
@@ -329,7 +329,14 @@ describe('ListingDetailScreen', () => {
     await fireEvent.press(screen.getByTestId('listing-ask'));
     expect(mockRequireAuth).toHaveBeenLastCalledWith('question', expect.any(Function));
 
-    mockConversation = 'l1_me';
+    // A question was asked: the chat instead of another question, and an offer still fits.
+    mockConversation = { status: 'talked', id: 'l1_me' };
+    const talked = await renderScreen(<ListingDetailScreen listingId="l1" />);
+    expect(screen.getByTestId('listing-make-offer')).toBeTruthy();
+    expect(screen.getByTestId('listing-ask').props.accessibilityLabel).toBe('Open chat');
+    await talked.unmount();
+
+    mockConversation = { status: 'offered', id: 'l1_me' };
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.queryByTestId('listing-make-offer')).toBeNull();
     await fireEvent.press(screen.getByTestId('listing-open-chat'));

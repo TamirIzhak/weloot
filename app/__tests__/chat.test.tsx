@@ -4,6 +4,7 @@ import { Linking, Platform } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastProvider, useKeyboardSpace } from '@/components';
+import { useClosingOffers } from '@/features/chat/closingOffers';
 import { ConversationScreen } from '@/features/chat/ConversationScreen';
 
 const mockPush = jest.fn();
@@ -12,7 +13,6 @@ const mockMarkRead = jest.fn();
 const mockRespond = jest.fn();
 const mockDealAction = jest.fn();
 const mockRate = jest.fn();
-let mockRated: boolean | 'loading' = false;
 let mockConversation: unknown = 'loading';
 let mockMessages: unknown[] | null = [];
 let mockOffers = new Map<string, unknown>();
@@ -27,13 +27,6 @@ jest.mock('expo-router/stack', () => ({
     Screen: ({ options }: { options: { headerRight?: () => ReactElement } }) =>
       options.headerRight?.() ?? null,
   },
-}));
-let mockListingStatus = 'active';
-jest.mock('@/features/listings/useListing', () => ({
-  useListing: () => ({
-    status: 'ready',
-    listing: { platform: 'ps5', status: mockListingStatus },
-  }),
 }));
 const mockSetBlocked = jest.fn();
 let mockBlocked: string[] = [];
@@ -87,20 +80,17 @@ jest.mock('@/features/offers/offersApi', () => {
     respondToOffer: (...args: unknown[]) => mockRespond(...args),
     dealAction: (...args: unknown[]) => mockDealAction(...args),
     rateUser: (...args: unknown[]) => mockRate(...args),
-    useMyRating: () => mockRated,
   };
 });
 
 const at = (ms: number) => ({ toMillis: () => ms });
 const CONVERSATION = {
   id: 'l1_me',
-  listingId: 'l1',
-  ownerId: 'dana',
-  otherId: 'me',
+  about: ['l1'],
+  open: {},
   participants: ['dana', 'me'],
   openedWith: 'offer',
   unread: { me: 2, dana: 0 },
-  currentOfferId: 'o2',
   createdAt: at(1),
   updatedAt: at(1),
 };
@@ -109,6 +99,13 @@ const item = (title: string, ownerId: string) => ({
   igdbGameId: 1,
   gameTitle: title,
   platform: 'ps5',
+});
+/** As the conversation keeps an open offer, for the strip. */
+const opened = (from: Record<string, unknown>, state: string, waitsFor: string[]) => ({
+  ...from,
+  state,
+  waitsFor,
+  at: at(Date.now()),
 });
 const offer = (id: string, fromUid: string, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -126,10 +123,23 @@ const offer = (id: string, fromUid: string, overrides: Record<string, unknown> =
   updatedAt: at(1),
   ...overrides,
 });
+const DEAL = {
+  status: 'agreed',
+  confirmedBy: [] as string[],
+  fulfillmentMethod: 'in_person',
+  agreedAt: at(5),
+};
 // Newest first, as the inverted list wants them.
 const MESSAGES = [
   { id: 'm4', senderId: 'dana', type: 'offer', offerId: 'o2', createdAt: at(4) },
-  { id: 'm3', senderId: 'system', type: 'system', event: 'offer_declined', createdAt: at(3) },
+  {
+    id: 'm3',
+    senderId: 'system',
+    type: 'system',
+    event: 'offer_declined',
+    offerId: 'o1',
+    createdAt: at(3),
+  },
   { id: 'm2', senderId: 'me', type: 'offer', offerId: 'o1', createdAt: at(2) },
   { id: 'm1', senderId: 'dana', type: 'text', text: 'Hi! Still interested?', createdAt: at(1) },
 ];
@@ -147,6 +157,7 @@ const renderChat = (ui: ReactElement = <ConversationScreen conversationId="l1_me
 
 beforeEach(() => {
   jest.clearAllMocks();
+  useClosingOffers.setState({ closing: {} });
   mockBlocked = [];
   mockSetBlocked.mockResolvedValue(undefined);
   mockConversation = CONVERSATION;
@@ -276,14 +287,14 @@ describe('ConversationScreen', () => {
   it('shows texts, offer cards and system messages in the reader’s language, and clears unread', async () => {
     await renderChat();
     expect(screen.getByText('Hi! Still interested?')).toBeTruthy();
-    expect(screen.getByText('Your offer')).toBeTruthy();
-    expect(screen.getByText('Offer from dana_games')).toBeTruthy();
-    expect(screen.getByText('The offer was declined.')).toBeTruthy();
-    expect(screen.getByText(/paid by you/)).toBeTruthy();
+    expect(screen.getByText(/Offer from .*dana_games/)).toBeTruthy();
+    // Mine is over: a line, which says it once.
+    expect(screen.getByTestId('offer-o1')).toHaveTextContent(/Declined$/);
+    expect(screen.queryByTestId('event-offer_declined')).toBeNull();
     expect(mockMarkRead).toHaveBeenCalledWith({ conversationId: 'l1_me' });
   });
 
-  it('lets the recipient of the latest pending offer accept, counter or decline it', async () => {
+  it('lets the recipient of an offer accept or counter it', async () => {
     await renderChat();
     // My old, declined offer has no actions; their pending one does.
     expect(screen.queryByTestId('offer-withdraw-o1')).toBeNull();
@@ -296,27 +307,125 @@ describe('ConversationScreen', () => {
     expect(mockFeel.mock.calls).toEqual([['success']]);
     await fireEvent.press(screen.getByTestId('offer-counter-o2'));
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/offer/[listingId]',
-      params: { listingId: 'l1', conversationId: 'l1_me', counter: 'o2' },
-    });
-    await fireEvent.press(screen.getByTestId('offer-decline-o2'));
-    expect(mockRespond).toHaveBeenLastCalledWith({
-      conversationId: 'l1_me',
-      offerId: 'o2',
-      action: 'decline',
+      pathname: '/offer/in/[conversationId]',
+      params: { conversationId: 'l1_me', counter: 'o2' },
     });
   });
 
-  it('lets the sender withdraw their pending offer', async () => {
-    mockConversation = { ...CONVERSATION, currentOfferId: 'o1' };
+  it('declines or withdraws in a moment, and until then it can be taken back', async () => {
+    jest.useFakeTimers();
+    mockRespond.mockResolvedValue({ status: 'declined' });
     mockOffers.set('o1', offer('o1', 'me'));
     await renderChat();
     expect(screen.queryByTestId('offer-accept-o1')).toBeNull();
+    await fireEvent.press(screen.getByTestId('offer-decline-o2'));
+    expect(screen.getByTestId('offer-o2')).toHaveTextContent(/Declined$/);
+    await fireEvent.press(screen.getByTestId('toast-action'));
+    expect(screen.getByTestId('offer-accept-o2')).toBeTruthy();
+    await act(() => jest.advanceTimersByTime(8000));
+    expect(mockRespond).not.toHaveBeenCalled();
+
     await fireEvent.press(screen.getByTestId('offer-withdraw-o1'));
-    expect(mockRespond).toHaveBeenCalledWith({
-      conversationId: 'l1_me',
-      offerId: 'o1',
-      action: 'withdraw',
+    await act(() => jest.advanceTimersByTime(8000));
+    expect(mockRespond.mock.calls).toEqual([
+      [{ conversationId: 'l1_me', offerId: 'o1', action: 'withdraw' }],
+    ]);
+    expect(screen.getByTestId('offer-o1')).toHaveTextContent(/Withdrawn$/);
+    jest.useRealTimers();
+  });
+
+  it('keeps every offer in one chat: each its own card, the open ones in a strip on top', async () => {
+    const third = offer('o3', 'dana', { createdAt: at(3) });
+    mockOffers.set('o1', offer('o1', 'me', { status: 'accepted', deal: { ...DEAL } }));
+    mockOffers.set('o3', third);
+    mockConversation = {
+      ...CONVERSATION,
+      open: {
+        o1: opened(offer('o1', 'me'), 'agreed', []),
+        o2: opened(offer('o2', 'dana'), 'pending', ['me']),
+        o3: opened(third, 'pending', ['me']),
+      },
+    };
+    await renderChat();
+    const strip = screen.getByTestId('offer-strip');
+    expect(strip).toHaveTextContent(/Your turn.*Your turn.*Deal/);
+    // Both wait for me, and one is older than the loaded messages: it's here too.
+    expect(screen.getByTestId('offer-accept-o2')).toBeTruthy();
+    expect(screen.getByTestId('offer-accept-o3')).toBeTruthy();
+    expect(screen.getByTestId('deal-swapped')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('strip-o3'));
+  });
+
+  it('says what happened to an offer further up, and leads to it', async () => {
+    mockMessages = [
+      {
+        id: 'm9',
+        senderId: 'system',
+        type: 'system',
+        event: 'offer_accepted',
+        offerId: 'o1',
+        createdAt: at(9),
+      },
+      ...MESSAGES,
+    ];
+    await renderChat();
+    expect(screen.getByTestId('event-offer_accepted')).toHaveTextContent(/It’s a deal!/);
+  });
+
+  it('says when an offer ended because its game went to someone else', async () => {
+    mockMessages = [
+      {
+        id: 'm3',
+        senderId: 'system',
+        type: 'system',
+        event: 'offer_invalidated',
+        offerId: 'o1',
+        createdAt: at(3),
+      },
+      { id: 'm2', senderId: 'me', type: 'offer', offerId: 'o1', createdAt: at(2) },
+    ];
+    await renderChat();
+    expect(screen.getByTestId('offer-o1')).toHaveTextContent(/The game is in another deal$/);
+  });
+
+  it('shows a question’s game by its cover, which opens its page', async () => {
+    mockMessages = [
+      {
+        id: 'q1',
+        senderId: 'me',
+        type: 'text',
+        text: 'Any scratches?',
+        game: { listingId: 'l5', igdbGameId: 5, gameTitle: 'Returnal', platform: 'ps5' },
+        createdAt: at(1),
+      },
+    ];
+    await renderChat();
+    await fireEvent.press(screen.getByTestId('asked-l5'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l5' } });
+  });
+
+  describe('money', () => {
+    it('shows a top-up on the side that pays it', async () => {
+      mockOffers.set('o2', offer('o2', 'dana', { cashAgorot: 4000, cashPayerId: 'dana' }));
+      await renderChat();
+      expect(screen.getByTestId('offer-o2')).toHaveTextContent(/You give.*You get.*\+.*40/);
+    });
+
+    it('shows a sale as money for a game, in words of a sale', async () => {
+      mockOffers.set(
+        'o2',
+        offer('o2', 'dana', {
+          itemsTo: [],
+          cashAgorot: 12000,
+          cashPayerId: 'me',
+          status: 'accepted',
+          deal: { ...DEAL, status: 'awaiting_confirmation', confirmedBy: ['dana'] },
+        }),
+      );
+      await renderChat();
+      expect(screen.getByTestId('offer-o2')).toHaveTextContent(/You give.*120.*You get/);
+      expect(screen.getByText('Was it paid and handed over?')).toBeTruthy();
+      expect(screen.queryByText('Did you swap?')).toBeNull();
     });
   });
 
@@ -341,81 +450,42 @@ describe('ConversationScreen', () => {
     expect(screen.getByTestId('chat-input').props.value).toBe('');
     await fireEvent.press(screen.getByTestId('chat-offer'));
     expect(mockPush).toHaveBeenCalledWith({
-      pathname: '/offer/[listingId]',
-      params: { listingId: 'l1', conversationId: 'l1_me' },
+      pathname: '/offer/in/[conversationId]',
+      params: { conversationId: 'l1_me' },
     });
   });
 
-  it('takes no offers for a game that is gone', async () => {
-    mockListingStatus = 'closed';
-    await renderChat();
-    expect(screen.queryByTestId('chat-offer')).toBeNull();
-    mockListingStatus = 'active';
-  });
-
-  it('shows the deal header and the safety tips once a deal is agreed, and no new offers', async () => {
-    mockConversation = {
-      ...CONVERSATION,
-      unread: { me: 0 },
-      deal: {
-        status: 'agreed',
-        offerId: 'o2',
-        itemsOwner: ['l1'],
-        itemsOther: ['mine'],
-        cashAgorot: 0,
-        confirmedBy: [],
-        fulfillmentMethod: 'in_person',
-        agreedAt: at(5),
-      },
-    };
-    mockOffers.set(
-      'o2',
-      offer('o2', 'dana', { status: 'accepted', cashAgorot: 0, cashPayerId: undefined }),
-    );
+  it('shows the safety tips', async () => {
     mockMessages = [
       { id: 'm6', senderId: 'system', type: 'safety_tips', createdAt: at(6) },
       ...MESSAGES,
     ];
     await renderChat();
-    expect(screen.getByText('Deal agreed: meet and swap')).toBeTruthy();
-    expect(screen.getByTestId('deal-games')).toHaveTextContent(
-      /You give.*My Game.*You get.*Elden Ring/,
-    );
     expect(screen.getByTestId('safety-tips')).toBeTruthy();
-    expect(screen.queryByTestId('chat-offer')).toBeNull();
-    expect(screen.queryByTestId('offer-accept-o2')).toBeNull();
-    expect(mockMarkRead).not.toHaveBeenCalled();
   });
 
   describe('deal actions (#47)', () => {
-    const withDeal = (deal: Record<string, unknown>) => {
-      mockConversation = {
-        ...CONVERSATION,
-        unread: { me: 0 },
-        deal: {
-          status: 'agreed',
-          offerId: 'o2',
-          itemsOwner: ['l1'],
-          itemsOther: ['mine'],
-          cashAgorot: 0,
-          confirmedBy: [],
-          fulfillmentMethod: 'in_person',
-          agreedAt: at(5),
-          ...deal,
-        },
-      };
+    const withDeal = (deal: Record<string, unknown>) =>
       mockOffers.set(
         'o2',
-        offer('o2', 'dana', { status: 'accepted', cashAgorot: 0, cashPayerId: undefined }),
+        offer('o2', 'dana', {
+          status: 'accepted',
+          cashAgorot: 0,
+          cashPayerId: undefined,
+          deal: { ...DEAL, ...deal },
+        }),
       );
-    };
     beforeEach(() => mockDealAction.mockResolvedValue({ status: 'awaiting_confirmation' }));
 
     it('agreed: Swapped confirms; Cancel asks for a reason first', async () => {
       withDeal({});
       await renderChat();
       await fireEvent.press(screen.getByTestId('deal-swapped'));
-      expect(mockDealAction).toHaveBeenCalledWith({ conversationId: 'l1_me', action: 'confirm' });
+      expect(mockDealAction).toHaveBeenCalledWith({
+        conversationId: 'l1_me',
+        offerId: 'o2',
+        action: 'confirm',
+      });
       await fireEvent.press(screen.getByTestId('deal-cancel'));
       expect(screen.getByTestId('deal-cancel-confirm').props.accessibilityState).toMatchObject({
         disabled: true,
@@ -424,6 +494,7 @@ describe('ConversationScreen', () => {
       await fireEvent.press(screen.getByTestId('deal-cancel-confirm'));
       expect(mockDealAction).toHaveBeenLastCalledWith({
         conversationId: 'l1_me',
+        offerId: 'o2',
         action: 'cancel',
         reason: 'Found another copy',
       });
@@ -439,26 +510,37 @@ describe('ConversationScreen', () => {
       expect(mockFeel.mock.calls).toEqual([['success']]);
     });
 
-    it('awaiting my confirmation: "Did you swap…?" Yes / No', async () => {
+    it('they confirmed: says so, and asks me', async () => {
       withDeal({ status: 'awaiting_confirmation', confirmedBy: ['dana'] });
       await renderChat();
-      expect(screen.getByText('Did you swap My Game, Elden Ring with dana_games?')).toBeTruthy();
+      expect(screen.getByText('Did you swap?')).toBeTruthy();
+      expect(screen.getByTestId('confirmed-them').props.accessibilityLabel).toMatch(/: confirmed/);
+      expect(screen.getByTestId('confirmed-me').props.accessibilityLabel).toMatch(/not confirmed/);
       expect(screen.queryByTestId('deal-swapped')).toBeNull();
       await fireEvent.press(screen.getByTestId('deal-no'));
-      expect(mockDealAction).toHaveBeenCalledWith({ conversationId: 'l1_me', action: 'dispute' });
+      expect(mockDealAction).toHaveBeenCalledWith({
+        conversationId: 'l1_me',
+        offerId: 'o2',
+        action: 'dispute',
+      });
       await fireEvent.press(screen.getByTestId('deal-yes'));
       expect(mockDealAction).toHaveBeenLastCalledWith({
         conversationId: 'l1_me',
+        offerId: 'o2',
         action: 'confirm',
       });
     });
 
     it('completed: asks to rate the other trader once (#36)', async () => {
-      mockRated = false;
       mockRate.mockResolvedValue({ ratingId: 'l1_me_me' });
-      withDeal({ status: 'completed', confirmedBy: ['dana', 'me'] });
-      await renderChat();
-      expect(screen.getByText('How was the swap with dana_games?')).toBeTruthy();
+      const done = {
+        status: 'completed',
+        confirmedBy: ['dana', 'me'],
+        completedAt: at(Date.now()),
+      };
+      withDeal({ ...done, ratedBy: [] });
+      const view = await renderChat();
+      expect(screen.getByText(/How was it with .*dana_games/)).toBeTruthy();
       expect(screen.getByTestId('rate-send').props.accessibilityState).toMatchObject({
         disabled: true,
       });
@@ -467,6 +549,7 @@ describe('ConversationScreen', () => {
       await fireEvent.press(screen.getByTestId('rate-send'));
       expect(mockRate).toHaveBeenCalledWith({
         conversationId: 'l1_me',
+        offerId: 'o2',
         stars: 4,
         comment: 'On time',
       });
@@ -474,16 +557,21 @@ describe('ConversationScreen', () => {
       expect(screen.queryByTestId('rate-card')).toBeNull();
       expect(screen.getByTestId('rate-done')).toBeTruthy();
 
-      mockRated = true;
+      await view.unmount();
+      withDeal({ ...done, ratedBy: ['me'] });
       await renderChat();
-      expect(screen.queryByTestId('rate-card')).toBeNull();
-      expect(screen.getByTestId('rate-done')).toBeTruthy();
+      expect(screen.getByTestId('offer-o2')).toHaveTextContent(/Swapped$/);
     });
 
-    it('completed: says what entered my library, and leads there', async () => {
-      withDeal({ status: 'completed', confirmedBy: ['dana', 'me'], inLibrary: true });
+    it('completed: leads to my library, where the game is now', async () => {
+      withDeal({
+        status: 'completed',
+        confirmedBy: ['dana', 'me'],
+        completedAt: at(Date.now()),
+        ratedBy: [],
+        inLibrary: true,
+      });
       await renderChat();
-      expect(screen.getByText(/Now in your library: .*Elden Ring/)).toBeTruthy();
       await fireEvent.press(screen.getByTestId('deal-to-library'));
       expect(mockPush).toHaveBeenCalledWith({
         pathname: '/me/[section]',
@@ -491,16 +579,11 @@ describe('ConversationScreen', () => {
       });
     });
 
-    it('says nothing about the library for a deal from before', async () => {
-      withDeal({ status: 'completed', confirmedBy: ['dana', 'me'] });
-      await renderChat();
-      expect(screen.queryByTestId('deal-in-library')).toBeNull();
-    });
-
     it('after my confirmation: waits for the other side, no buttons', async () => {
       withDeal({ status: 'awaiting_confirmation', confirmedBy: ['me'] });
       await renderChat();
-      expect(screen.getByTestId('deal-waiting')).toBeTruthy();
+      expect(screen.getByTestId('deal-waiting')).toHaveTextContent(/Waiting for .*dana_games/);
+      expect(screen.getByTestId('confirmed-me').props.accessibilityLabel).toMatch(/: confirmed/);
       expect(screen.queryByTestId('deal-yes')).toBeNull();
     });
   });
@@ -540,12 +623,6 @@ describe('ConversationScreen', () => {
       expect(screen.getByTestId('chat-input').props.value).toBe('Where can we meet?');
       expect(mockSendMessage).not.toHaveBeenCalled();
       expect(screen.queryByTestId('chat-questions')).toBeNull();
-    });
-
-    it('shows the game, which opens its page', async () => {
-      await renderChat();
-      await fireEvent.press(screen.getByTestId('chat-game'));
-      expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });
     });
   });
 

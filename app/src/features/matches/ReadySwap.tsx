@@ -10,8 +10,8 @@ import { listingToTile } from '@/features/listings/tileData';
 import { useListing, type Listing } from '@/features/listings/useListing';
 import { useBrowsingLocation } from '@/features/location/browsingLocation';
 import { registerForPush } from '@/features/notifications/push';
-import { offerErrorKey } from '@/features/offers/offerErrors';
-import { startConversation, useConversationFor } from '@/features/offers/offersApi';
+import { canRetryOffer, offerErrorKey } from '@/features/offers/offerErrors';
+import { startConversation, useChatAbout } from '@/features/offers/offersApi';
 import { Avatar } from '@/features/profile/Avatar';
 import { usePublicProfile } from '@/features/profile/usePublicProfile';
 import { currentLanguage, isolate } from '@/i18n';
@@ -22,7 +22,7 @@ import { useSwapMatchState } from './useSwapMatch';
 const COVER = 132;
 
 /**
- * The last step of a perfect match (owner, 2027-01-01): who it's with and both games, each a press away from its own
+ * The last step of a swap from Matches, Home or the inbox (owner, 2027-01-01): who it's with and both games, each a press away from its own
  * page. Nothing is sent until the button is pressed; then the chat opens.
  */
 export function ReadySwap({
@@ -39,13 +39,13 @@ export function ReadySwap({
   const owner = theirs.status === 'ready' ? theirs.listing.userId : undefined;
   const given = useListing(mineId);
   const match = useSwapMatchState(mineId ? undefined : me, owner, listingId);
-  const chat = useConversationFor(listingId, me);
+  const chat = useChatAbout(listingId, owner, me);
   const mine = given.status === 'ready' ? given.listing : match.mine;
 
-  if (chat !== 'none' && chat !== 'loading')
-    return <Redirect href={{ pathname: '/conversations/[id]', params: { id: chat } }} />;
+  if (chat.status === 'offered')
+    return <Redirect href={{ pathname: '/conversations/[id]', params: { id: chat.id } }} />;
   if (
-    chat === 'loading' ||
+    chat.status === 'loading' ||
     theirs.status === 'loading' ||
     (mineId ? given.status === 'loading' : match.loading)
   )
@@ -82,7 +82,12 @@ function Ready({ theirs, mine }: { theirs: Listing; mine: Listing }) {
       void registerForPush(true);
       router.replace({ pathname: '/conversations/[id]', params: { id: conversationId } });
     } catch (error) {
-      toast.show(t(offerErrorKey(error, true)), 'error');
+      const reason = offerErrorKey(error, true);
+      toast.show(
+        t(reason),
+        'error',
+        canRetryOffer(reason) ? { retry: () => void send() } : undefined,
+      );
       setSending(false);
     }
   };

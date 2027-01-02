@@ -114,6 +114,7 @@ function RootNavigator() {
         <Stack.Screen name="listings/[id]/report" options={withHeader} />
         <Stack.Screen name="listings/[id]/ask" options={withHeader} />
         <Stack.Screen name="offer/[listingId]" options={withHeader} />
+        <Stack.Screen name="offer/in/[conversationId]" options={withHeader} />
         <Stack.Screen name="swap/[listingId]" options={withHeader} />
         <Stack.Screen name="add/quick" options={withHeader} />
         <Stack.Screen name="conversations/[id]" options={withHeader} />

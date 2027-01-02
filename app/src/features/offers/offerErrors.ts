@@ -3,7 +3,7 @@ import { OfferError } from './offersApi';
 const ERROR_KEY: Partial<Record<OfferError['reason'], string>> = {
   listingUnavailable: 'offers.errors.listingUnavailable',
   notForSale: 'offers.errors.notForSale',
-  dealExists: 'offers.errors.dealExists',
+  tooManyOffers: 'offers.errors.tooManyOffers',
   blocked: 'offers.errors.blocked',
   ownListing: 'offers.errors.ownListing',
   rateLimited: 'offers.errors.rateLimited',
