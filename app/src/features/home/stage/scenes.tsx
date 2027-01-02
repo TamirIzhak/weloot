@@ -1,29 +1,28 @@
-import { Image } from 'expo-image';
 import type { ReactElement } from 'react';
 import { Text as RNText, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useDerivedValue } from 'react-native-reanimated';
 
-import { PriceTag, Sign, Text } from '@/components';
+import { PriceTag, Sign } from '@/components';
 import { coverHeight, GameCover, type CoverGame } from '@/features/catalog/GameCovers';
 import { GoldChest } from '@/features/wantlist/GoldChest';
 import { currentLanguage, formatPrice } from '@/i18n';
-import { colors, type ColorToken } from '@/theme/tokens';
+import type { ColorToken } from '@/theme/tokens';
 
 import { fall, keys, out, pop } from './keys';
-import { Confetti, Layer, Phone, Rays, Tap, type Clock } from './parts';
+import { Near } from './near';
+import { Confetti, Layer, Phone, Rays, Tap, type Clock, type SceneProps } from './parts';
 
 /** The app's own screens, as they are (scripts of the preview; taken again when they change much). */
 const SHOTS = {
   he: {
     offer: require('../../../../assets/images/home/offer-he.webp') as number,
     game: require('../../../../assets/images/home/game-he.webp') as number,
-    near: require('../../../../assets/images/home/near-he.webp') as number,
     stash: require('../../../../assets/images/home/stash-he.webp') as number,
   },
   en: {
     offer: require('../../../../assets/images/home/offer-en.webp') as number,
     game: require('../../../../assets/images/home/game-en.webp') as number,
-    near: require('../../../../assets/images/home/near-en.webp') as number,
     stash: require('../../../../assets/images/home/stash-en.webp') as number,
   },
 };
@@ -51,14 +50,6 @@ const WELL_KNOWN: readonly CoverGame[] = [
   { key: 'k3', gameTitle: 'Halo Infinite', platform: 'xbox_series', coverImageId: 'co2dto' },
 ];
 
-/** A listed game near the viewer, and how far. */
-export type NearGame = CoverGame & { distance: string };
-
-export type SceneProps = {
-  clock: Clock;
-  near: readonly NearGame[];
-  listed: readonly CoverGame[];
-};
 export type Scene = {
   key: 'deal' | 'price' | 'near' | 'stash';
   ground: ColorToken;
@@ -66,6 +57,8 @@ export type Scene = {
   light?: boolean;
   /** The second to show when nothing may move. */
   still: number;
+  /** How many seconds it plays. */
+  lasts: number;
   Play: (props: SceneProps) => ReactElement;
 };
 
@@ -115,14 +108,6 @@ function Deal({ clock }: SceneProps) {
         <Sign name="swap" size={92} />
       </Layer>
       <Confetti clock={clock} top={204} at={4.15} />
-      {/* The title stays readable over the phone as it comes near. */}
-      <Image
-        source={require('../../../../assets/images/home/fade.png') as number}
-        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 96 }}
-        contentFit="fill"
-        tintColor={colors.header}
-        accessible={false}
-      />
     </>
   );
 }
@@ -230,72 +215,6 @@ function Coin({ clock, i }: { clock: Clock; i: number }) {
 }
 const SHEKEL = '₪';
 
-const PINS = [
-  { x: -117, y: 90 },
-  { x: 125, y: 74 },
-  { x: -137, y: 232 },
-  { x: 137, y: 216 },
-] as const;
-export const PINNED = PINS.length;
-const PIN = 62;
-
-/** Games listed around the viewer: real ones, so this plays only where there are. */
-function Near({ clock, near }: SceneProps) {
-  return (
-    <>
-      <Image
-        source={require('../../../../assets/images/home/roads.png') as number}
-        style={{ position: 'absolute', inset: 0 }}
-        contentFit="cover"
-        tintColor={colors['stage-road']}
-        accessible={false}
-      />
-      <Layer
-        clock={clock}
-        top={74}
-        pose={() => {
-          'worklet';
-          return {};
-        }}
-      >
-        <Phone clock={clock} shot={shots().near} yaw={-10} scroll={274} />
-      </Layer>
-      {PINS.map(({ x, y }, i) => {
-        const game = near[i];
-        const at = 0.9 + i * 0.35;
-        return game ? (
-          <Layer
-            key={game.key}
-            clock={clock}
-            top={y}
-            pose={(t) => {
-              'worklet';
-              const in_ = keys(t, [at, at + 0.5], [0, 1], pop);
-              return {
-                x,
-                y: 50 * (1 - in_) + Math.sin((t - at) * 1.6) * 4,
-                scale: in_,
-                opacity: keys(t, [at, at + 0.15], [0, 1]),
-              };
-            }}
-          >
-            <GameCover game={game} width={PIN} />
-            <View className="-mx-1 -mt-3 rounded-[10px] bg-on-notice">
-              <Text
-                className="text-center font-display text-[19px] leading-[24px] text-notice"
-                numberOfLines={1}
-                allowFontScaling={false}
-              >
-                {game.distance}
-              </Text>
-            </View>
-          </Layer>
-        ) : null;
-      })}
-    </>
-  );
-}
-
 const CHEST = 230;
 const DROP = 84;
 const DROPS = [
@@ -309,9 +228,20 @@ export const DROPPED = DROPS.length;
 const DROP_EVERY = 0.42;
 const DROP_S = 1.05;
 
-/** Games fall into the chest, and it shuts. */
+/** When the lid hits the chest. */
+const SHUT = 4;
+
+/** Games fall into the chest, it slams shut, and bits of paper and a line fly out of it. */
 function Stash({ clock, listed }: SceneProps) {
-  const open = useDerivedValue(() => keys(clock.get(), [0.15, 0.7, 3.75, 4.1], [0, 1, 1, 0]));
+  const { t } = useTranslation();
+  const open = useDerivedValue(() =>
+    keys(
+      clock.get(),
+      [0.15, 0.7, SHUT - 0.3, SHUT, SHUT + 0.1, SHUT + 0.2],
+      [0, 1, 1, 0, 0.12, 0],
+      fall,
+    ),
+  );
   const games = listed.length < DROPS.length ? WELL_KNOWN : listed;
   return (
     <>
@@ -336,7 +266,8 @@ function Stash({ clock, listed }: SceneProps) {
           const since = (t - 0.7 - DROP_S + 0.12) / DROP_EVERY;
           const p = since > 0 && since < DROPS.length ? since % 1 : 1;
           const bump = Math.sin(Math.PI * Math.min(1, p * 1.6)) * 0.06;
-          return { scaleX: 1 + bump, scaleY: 1 - bump };
+          const slam = keys(t, [SHUT - 0.03, SHUT + 0.05, SHUT + 0.35], [0, 1, 0]);
+          return { scaleX: 1 + bump + slam * 0.1, scaleY: 1 - bump - slam * 0.16 };
         }}
       >
         <View style={{ width: CHEST, height: CHEST }}>
@@ -374,6 +305,32 @@ function Stash({ clock, listed }: SceneProps) {
           </GoldChest>
         </View>
       </Layer>
+      <Confetti clock={clock} top={STAGE_FLOOR - CHEST * 0.55} at={SHUT} count={26} up />
+      <Layer
+        clock={clock}
+        top={196}
+        pose={(t) => {
+          'worklet';
+          const at = [SHUT + 0.05, SHUT + 0.5];
+          return {
+            y: keys(t, at, [140, 0], out),
+            scale: keys(t, at, [0.3, 1], pop),
+            rotate: keys(t, at, [8, -4], out),
+            opacity: keys(t, [SHUT + 0.05, SHUT + 0.15], [0, 1]),
+          };
+        }}
+      >
+        <View className="rounded-[14px] border-[3px] border-header-deep bg-primary px-5 py-1.5">
+          <RNText
+            className="font-display text-header-deep"
+            style={{ fontSize: 36, lineHeight: 42 }}
+            allowFontScaling={false}
+            numberOfLines={1}
+          >
+            {t('home.stage.stash.out')}
+          </RNText>
+        </View>
+      </Layer>
     </>
   );
 }
@@ -381,8 +338,8 @@ function Stash({ clock, listed }: SceneProps) {
 const STAGE_FLOOR = 454;
 
 export const SCENES: readonly Scene[] = [
-  { key: 'deal', ground: 'header', still: 5.3, Play: Deal },
-  { key: 'price', ground: 'stage-money', still: 4, Play: Price },
-  { key: 'near', ground: 'stage-map', light: true, still: 3, Play: Near },
-  { key: 'stash', ground: 'on-notice', still: 1.5, Play: Stash },
+  { key: 'deal', ground: 'header', still: 5.3, lasts: 5.4, Play: Deal },
+  { key: 'price', ground: 'stage-money', still: 4, lasts: 5.4, Play: Price },
+  { key: 'near', ground: 'stage-map', light: true, still: 5.5, lasts: 6.6, Play: Near },
+  { key: 'stash', ground: 'on-notice', still: 5, lasts: 6, Play: Stash },
 ];

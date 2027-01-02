@@ -3,16 +3,26 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
 
+import type { CoverGame } from '@/features/catalog/GameCovers';
 import { colors, type ColorToken } from '@/theme/tokens';
 
 import { keys, pop, smooth } from './keys';
 
-export const STAGE_HEIGHT = 420;
-/** How long a scene plays. */
-export const SCENE_S = 5.4;
+/** Above the scene, for the second line of its title. */
+export const TITLE_ROOM = 16;
+export const STAGE_HEIGHT = 420 + TITLE_ROOM;
 
 /** Seconds since the scene began. Everything in it is drawn from this, so it can stop and go on anywhere. */
 export type Clock = SharedValue<number>;
+
+/** A listed game near the viewer, and how far. */
+export type NearGame = CoverGame & { distance: string };
+
+export type SceneProps = {
+  clock: Clock;
+  near: readonly NearGame[];
+  listed: readonly CoverGame[];
+};
 
 export type Pose = {
   x?: number;
@@ -74,14 +84,13 @@ export function Layer({
 
 const PHONE_WIDTH = 214;
 const BEZEL = 7;
-const SCREEN = { width: PHONE_WIDTH - BEZEL * 2, height: 446 };
+export const SCREEN = { width: PHONE_WIDTH - BEZEL * 2, height: 446 };
 
 /** A phone with one of the app's screens: it comes up from below and turns slowly. */
 export function Phone({
   clock,
   shot,
   yaw,
-  scroll = 0,
   dim,
   children,
 }: {
@@ -89,8 +98,6 @@ export function Phone({
   shot: number;
   /** Degrees it's turned at first; it ends turned the other way. */
   yaw: number;
-  /** How much longer than the phone the picture is: it scrolls to its end. */
-  scroll?: number;
   /** A worklet: how dark the screen is. */
   dim?: (t: number) => number;
   /** On its screen. */
@@ -107,9 +114,6 @@ export function Phone({
       ],
     };
   });
-  const picture = useAnimatedStyle(() => ({
-    transform: [{ translateY: keys(clock.get(), [1.1, 4.7], [0, -scroll]) }],
-  }));
   const glare = useAnimatedStyle(() => ({
     transform: [{ translateX: keys(clock.get(), [0.5, 2.7], [-SCREEN.width * 1.4, SCREEN.width]) }],
   }));
@@ -129,15 +133,13 @@ export function Phone({
       ]}
     >
       <View style={{ ...SCREEN, borderRadius: 23, overflow: 'hidden', backgroundColor: colors.bg }}>
-        <Animated.View style={picture}>
-          <Image
-            source={shot}
-            style={{ width: SCREEN.width, height: SCREEN.height + scroll }}
-            contentFit="cover"
-            contentPosition="top"
-            accessible={false}
-          />
-        </Animated.View>
+        <Image
+          source={shot}
+          style={{ width: SCREEN.width, height: SCREEN.height }}
+          contentFit="cover"
+          contentPosition="top"
+          accessible={false}
+        />
         {children}
         <Animated.View style={[{ position: 'absolute', top: 0, left: 0 }, glare]}>
           <Image
@@ -211,16 +213,29 @@ export function Rays({ clock }: { clock: Clock }) {
 
 const PAPER = ['primary', 'notice', 'console-ps', 'console-nintendo'] as const;
 
-/** Bits of paper flying out from the middle at `at`. */
-export function Confetti({ clock, top, at }: { clock: Clock; top: number; at: number }) {
-  return Array.from({ length: 18 }, (_, i) => (
+/** Bits of paper flying out at `at`: all around, or with `up` in a fan from below that falls again. */
+export function Confetti({
+  clock,
+  top,
+  at,
+  count = 18,
+  up = false,
+}: {
+  clock: Clock;
+  top: number;
+  at: number;
+  count?: number;
+  up?: boolean;
+}) {
+  return Array.from({ length: count }, (_, i) => (
     <Bit
       key={i}
       clock={clock}
       top={top}
       at={at}
-      angle={(i * 20 * Math.PI) / 180}
-      far={120 + ((i * 37) % 90)}
+      angle={up ? ((i + 0.5) / count - 0.5) * Math.PI * 0.9 : (i * 2 * Math.PI) / count}
+      far={(up ? 150 : 120) + ((i * 37) % 90)}
+      falls={up ? 130 : 0}
       color={PAPER[i % PAPER.length] ?? 'primary'}
     />
   ));
@@ -232,6 +247,7 @@ function Bit({
   at,
   angle,
   far,
+  falls,
   color,
 }: {
   clock: Clock;
@@ -239,6 +255,8 @@ function Bit({
   at: number;
   angle: number;
   far: number;
+  /** How far down it has sunk at the end. */
+  falls: number;
   color: ColorToken;
 }) {
   return (
@@ -247,15 +265,17 @@ function Bit({
       top={top}
       pose={(t) => {
         'worklet';
-        const way = keys(t, [at, at + 0.95], [0, far], (p) => {
+        const lasts = falls > 0 ? 1.5 : 0.95;
+        const p = Math.min(1, Math.max(0, (t - at) / lasts));
+        const way = keys(t, [at, at + lasts], [0, far], (p) => {
           'worklet';
           return 1 - (1 - p) ** 3;
         });
         return {
           x: Math.sin(angle) * way,
-          y: -Math.cos(angle) * way,
+          y: -Math.cos(angle) * way + falls * p * p,
           rotate: way * 2,
-          opacity: keys(t, [at, at + 0.06, at + 0.65, at + 0.95], [0, 1, 1, 0], smooth),
+          opacity: keys(t, [at, at + 0.06, at + lasts * 0.68, at + lasts], [0, 1, 1, 0], smooth),
         };
       }}
     >

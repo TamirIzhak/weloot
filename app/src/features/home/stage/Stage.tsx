@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -17,8 +18,9 @@ import type { CoverGame } from '@/features/catalog/GameCovers';
 import { isRTLLanguage, currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
-import { SCENE_S, STAGE_HEIGHT } from './parts';
-import { PINNED, SCENES, type NearGame, type Scene } from './scenes';
+import { NEAR_MIN } from './near';
+import { STAGE_HEIGHT, TITLE_ROOM, type NearGame } from './parts';
+import { SCENES, type Scene } from './scenes';
 
 /**
  * Home's stage for who isn't in yet (owner, 2027-01-01, from a mock-up): what WeLoot is for, in four scenes with the
@@ -37,7 +39,7 @@ export function Stage({
   const { t } = useTranslation();
   const calm = useReducedMotion();
   // "Right by you" only where it's true.
-  const scenes = SCENES.filter(({ key }) => key !== 'near' || near.length >= PINNED);
+  const scenes = SCENES.filter(({ key }) => key !== 'near' || near.length >= NEAR_MIN);
   /** The one that plays, over the one before it. `id` starts a scene again when it comes back. */
   const [shown, setShown] = useState<{ id: number; key: Scene['key'] }[]>([
     { id: 0, key: SCENES[0]?.key ?? 'deal' },
@@ -62,7 +64,8 @@ export function Stage({
     .onEnd(({ translationX }) => {
       if (Math.abs(translationX) > 30) scheduleOnRN(go, turn + Math.sign(translationX) * ahead);
     });
-  const title = t(`home.stage.${scenes[turn]?.key ?? 'deal'}`);
+  const key = scenes[turn]?.key ?? 'deal';
+  const title = `${t(`home.stage.${key}.title`)}. ${t(`home.stage.${key}.body`)}`;
 
   return (
     <View>
@@ -105,7 +108,7 @@ export function Stage({
             key={key}
             accessibilityRole="button"
             accessibilityState={{ selected: i === turn }}
-            accessibilityLabel={t(`home.stage.${key}`)}
+            accessibilityLabel={t(`home.stage.${key}.body`)}
             onPress={() => go(i)}
             className="h-9 w-11 items-center justify-center"
             testID={`home-stage-${key}`}
@@ -136,36 +139,59 @@ function Playing({
   onEnd: () => void;
 }) {
   const { t } = useTranslation();
+  const { Play, lasts } = scene;
   const clock = useSharedValue(calm ? scene.still : 0);
   const ended = useEffectEvent(onEnd);
   useEffect(() => {
     if (!playing || calm) return;
     const done = () => ended();
     // From where it stopped.
-    const left = Math.max(0, SCENE_S - clock.get()) * 1000;
+    const left = Math.max(0, lasts - clock.get()) * 1000;
     clock.set(
-      withTiming(SCENE_S, { duration: left, easing: Easing.linear }, (finished) => {
+      withTiming(lasts, { duration: left, easing: Easing.linear }, (finished) => {
         if (finished) scheduleOnRN(done);
       }),
     );
     return () => cancelAnimation(clock);
-  }, [playing, calm, clock]);
-  const { Play } = scene;
+  }, [playing, calm, clock, lasts]);
   return (
     <>
-      <Play clock={clock} near={near} listed={listed} />
-      <Text
-        variant="title"
-        className={cn(
-          'absolute inset-x-3 top-4 text-center text-[40px] leading-[44px]',
-          scene.light ? 'text-header-deep' : 'text-text-primary',
-        )}
-        allowFontScaling={false}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-      >
-        {t(`home.stage.${scene.key}`)}
-      </Text>
+      <View style={{ position: 'absolute', top: TITLE_ROOM, left: 0, right: 0, bottom: 0 }}>
+        <Play clock={clock} near={near} listed={listed} />
+      </View>
+      {/* The title stays readable over the phone as it comes near. */}
+      <Image
+        source={require('../../../../assets/images/home/fade.png') as number}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, height: 116 }}
+        contentFit="fill"
+        tintColor={colors[scene.ground]}
+        accessible={false}
+      />
+      <View className="absolute inset-x-3 top-3">
+        <Text
+          variant="title"
+          className={cn(
+            'text-center text-[40px] leading-[44px]',
+            scene.light ? 'text-header-deep' : 'text-text-primary',
+          )}
+          allowFontScaling={false}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {t(`home.stage.${scene.key}.title`)}
+        </Text>
+        <Text
+          className={cn(
+            'text-center font-bold text-[17px] leading-[22px]',
+            scene.light ? 'text-header-deep' : 'text-notice',
+          )}
+          allowFontScaling={false}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {t(`home.stage.${scene.key}.body`)}
+        </Text>
+      </View>
     </>
   );
 }

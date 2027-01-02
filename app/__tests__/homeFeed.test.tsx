@@ -241,6 +241,28 @@ describe('Home feed', () => {
       .map((tile) => String(tile.props.testID).replace('listing-tile-', ''));
 
   const sale = (agorot: number) => ({ isForSale: true, askingPriceAgorot: agorot });
+
+  it("closes the stage's map in on the nearest listing, whatever was listed last", async () => {
+    useBrowsingLocation.setState({
+      location: { source: 'city', lat: 32.79, lng: 34.99, cityId: '4000' },
+    });
+    answer(
+      [0.15, 0.1, 0.03, 0.06].map((away, i) =>
+        hit(`n${i}`, {
+          igdbGameId: 200 + i,
+          coverImageId: `co${i}`,
+          createdAtMs: 100 - i,
+          _geoloc: { lat: 32.79 + away, lng: 34.99 },
+        }),
+      ),
+    );
+    await renderHome();
+    await settle();
+    await fireEvent.press(screen.getByTestId('home-stage-near'));
+    // Only the one that's pressed on the map says how far it is: 0.03 of a degree.
+    const stage = within(screen.getByTestId('home-stage'));
+    expect(stage.getAllByText(/km/).map((text) => text.props.children)).toEqual(['~3 km']);
+  });
   const named = (ids: string, extra: (i: number) => Record<string, unknown> = () => ({})) =>
     ids.split('').map((id, i) => hit(id, { createdAtMs: 1000 - i, ...extra(i) }));
 

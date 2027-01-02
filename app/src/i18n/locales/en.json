@@ -65,13 +65,27 @@
       "bargains": "Bargains up to ₪100"
     },
     "swap": {
-      "addTitle": "What have you finished?"
+      "addTitle": "What have you finished?",
+      "free": "Free, and joining takes a few seconds"
     },
     "stage": {
-      "deal": "Swap or sell",
-      "price": "Name your price",
-      "near": "Right by you",
-      "stash": "All in your stash"
+      "deal": {
+        "title": "Why pay for new?",
+        "body": "Swap a game you’ve finished for the next one"
+      },
+      "price": {
+        "title": "Your shelf is cash",
+        "body": "Sell at the price you set"
+      },
+      "near": {
+        "title": "Next game? Next door.",
+        "body": "Every listing is one copy. Who’s first?"
+      },
+      "stash": {
+        "title": "No more gathering dust",
+        "body": "All your games in one stash",
+        "out": "Swap it on!"
+      }
     },
     "hero": {
       "hello": "Hi {{name}}",

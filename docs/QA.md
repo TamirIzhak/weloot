@@ -470,3 +470,12 @@ Checked by tests (`swapOn.emulator.test.ts`): once, 21 to 24 days after, 18:00 t
 ## Listings, not games (2027-01-02)
 
 - [ ] Hebrew and English: Home ends with "More listings" and "All listings"; Search counts listings, and so does the button in its filters; a person's page without any says "No listings right now". "Game" is left where it's the game itself: what you finished, want, add or search for.
+
+## The stage: map, chest and hooks (2027-01-02)
+
+As a guest, in Hebrew and English:
+
+- [ ] Every scene has a hook and a line under it, whole also on a narrow phone, and readable while the phone behind comes near. Under the button: free, and joining takes a few seconds.
+- [ ] "Next door" (with four listings or more within 25 km): the map's button is pressed, the map comes and closes in, dots become covers, and the closest one is pressed and says how far it is. It stays smooth on an old phone.
+- [ ] The stash: the chest slams shut, paper flies out of it and falls, and "Swap it on!" comes out with it.
+- [ ] Phone's "Remove animations" on: each scene is one still picture, the map with its games and the chest with its line.
