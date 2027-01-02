@@ -7,6 +7,9 @@ search text, names, phone numbers, emails or locations. Crash reports and analyt
 | Event | Parameters | Logged in |
 |---|---|---|
 | `sign_in_prompted` | `reason` (offer, question, message, wantlist, alert, add, inbox, profile, report, phone) | `features/auth/authGate.ts` |
+| `guest_home_seen` | none (a guest's Home, once each time the app runs) | `features/home/homeEvents.ts` |
+| `guest_start_pressed` | `from` (top, end) | `features/home/Hero.tsx` |
+| `guest_game_picked` | `from` (top, end) | `features/home/Hero.tsx` |
 | `user_registered` | `method` (google, facebook, discord, phone) | `features/auth/socialSignIn.ts`, `phoneVerification.ts` |
 | `game_listed` | `platform`, `has_photos` (always false at publish; photos come after) | `features/listings/listingsApi.ts` |
 | `photo_added` | `slot` | `features/listings/photos.ts` |
@@ -33,6 +36,8 @@ search text, names, phone numbers, emails or locations. Crash reports and analyt
 | `phone_verified` (extra) | `mode` (signIn, link) | `features/auth/phoneVerification.ts` |
 
 Funnels from PRD §1.3 that these cover:
+- guest → member (`guest_home_seen` → `guest_start_pressed` → `guest_game_picked` → `sign_in_prompted` with `add` →
+  `user_registered`)
 - registration → first listing (`user_registered` → `game_listed`)
 - zero-result searches and how many become alerts (`search_no_results` → `alert_created`)
 - conversations per active user (`conversation_started`)
