@@ -88,6 +88,19 @@ describe('TabBar', () => {
     }
   });
 
+  it('asks a guest to sign in for what the tab is for', async () => {
+    mockAuthState = { status: 'signedOut' };
+    await renderTabBar();
+    for (const [name, reason] of [
+      ['The stash', 'stash'],
+      ['Matches', 'matches'],
+      ['Inbox', 'inbox'],
+    ] as const) {
+      await fireEvent.press(screen.getByRole('tab', { name }));
+      expect(useAuthGate.getState().reason).toBe(reason);
+    }
+  });
+
   it('shows the unread count on Inbox, and reads it out', async () => {
     mockUnread = 3;
     await renderTabBar();

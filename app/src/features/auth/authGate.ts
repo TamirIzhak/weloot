@@ -12,6 +12,7 @@ export const SIGN_IN_REASONS = [
   'message',
   'wantlist',
   'stash',
+  'matches',
   'alert',
   'add',
   'inbox',

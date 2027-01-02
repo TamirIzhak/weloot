@@ -6,7 +6,7 @@ search text, names, phone numbers, emails or locations. Crash reports and analyt
 
 | Event | Parameters | Logged in |
 |---|---|---|
-| `sign_in_prompted` | `reason` (offer, question, message, wantlist, alert, add, inbox, profile, report, phone) | `features/auth/authGate.ts` |
+| `sign_in_prompted` | `reason` (offer, question, message, wantlist, stash, matches, alert, add, inbox, profile, report, phone) | `features/auth/authGate.ts` |
 | `guest_home_seen` | none (a guest's Home, once each time the app runs) | `features/home/homeEvents.ts` |
 | `guest_start_pressed` | `from` (top, end) | `features/home/Hero.tsx` |
 | `guest_game_picked` | `from` (top, end) | `features/home/Hero.tsx` |

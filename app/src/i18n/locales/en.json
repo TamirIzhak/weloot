@@ -258,7 +258,8 @@
       "profile": "Join WeLoot",
       "message": "Sign in to send messages",
       "report": "Sign in to report it",
-      "stash": "Sign in to keep your games in your stash"
+      "stash": "Sign in to keep your games in your stash",
+      "matches": "Sign in to see who you can swap with"
     },
     "methods": {
       "title": "Welcome to WeLoot",

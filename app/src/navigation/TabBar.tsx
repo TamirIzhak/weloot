@@ -200,7 +200,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
     const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
     if (name === open || event.defaultPrevented) return;
     if (name === 'inbox') requireAuth('inbox', () => navigateToTab(route.key));
-    else if (name === 'matches') requireAuth('stash', () => navigateToTab(route.key));
+    else if (name === 'matches') requireAuth('matches', () => navigateToTab(route.key));
     else navigateToTab(route.key);
   };
 
