@@ -230,7 +230,7 @@ function ToastCard({
         >
           <Text
             variant="subheading"
-            className={cn('text-[20px]', failed ? 'text-on-primary' : 'text-text-primary')}
+            className={cn('text-[17px]', failed ? 'text-on-primary' : 'text-text-primary')}
           >
             {label}
           </Text>
@@ -257,7 +257,7 @@ function AskCard({
           {text}
         </Text>
       </View>
-      <Text variant="subheading" className="text-[23px] text-on-notice">
+      <Text variant="subheading" className="text-[20px] text-on-notice">
         {question}
       </Text>
       <View className="flex-row gap-2">
@@ -274,7 +274,7 @@ function AskCard({
           >
             <Text
               variant="subheading"
-              className={cn('text-[20px]', answer === yes ? 'text-text-primary' : 'text-header')}
+              className={cn('text-[17px]', answer === yes ? 'text-text-primary' : 'text-header')}
             >
               {answer.label}
             </Text>

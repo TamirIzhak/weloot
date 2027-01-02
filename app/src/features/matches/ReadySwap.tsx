@@ -109,7 +109,7 @@ function Ready({ theirs, mine }: { theirs: Listing; mine: Listing }) {
     >
       <PersonLink
         uid={theirs.userId}
-        className="flex-row items-center gap-3 rounded-card border-[3px] border-border bg-surface p-3"
+        className="flex-row items-center gap-3 rounded-card border-2 border-border bg-surface p-3"
         testID="ready-person"
       >
         <Avatar uid={theirs.userId} profile={profile} size={48} />
@@ -148,7 +148,7 @@ function Side({ title, listing, testID }: { title: string; listing: Listing; tes
       style={{ width: COVER }}
       testID={testID}
     >
-      <Text className="font-display text-[21px]" tone="secondary">
+      <Text className="font-display text-[18px]" tone="secondary">
         {title}
       </Text>
       <GameCover game={coverOf(listing)} width={COVER} />

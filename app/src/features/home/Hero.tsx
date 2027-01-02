@@ -27,7 +27,7 @@ import { STAGE_HEIGHT } from './stage/parts';
 import { NEAR_MAX } from './stage/near';
 import { DROPPED } from './stage/scenes';
 
-const COVER = 128;
+const COVER = 104;
 
 /** Two things facing each other, with what can be done about them. */
 function Facing({
@@ -48,13 +48,13 @@ function Facing({
 }) {
   return (
     <View
-      className={cn('mx-3 gap-4 rounded-3xl bg-header px-4 pb-4 pt-5', clear ? 'mt-16' : 'mt-2')}
+      className={cn('mx-4 gap-3.5 rounded-3xl bg-header px-4 py-4', clear ? 'mt-16' : 'mt-2')}
       testID={testID}
     >
       {top}
       <View className="flex-row items-center justify-center gap-2.5">
         {give}
-        <Sign name="swap" size={50} />
+        <Sign name="swap" size={40} />
         {get}
       </View>
       {children}
@@ -172,14 +172,14 @@ function Side({ games, cash }: { games: readonly CoverGame[]; cash: number }) {
       <GameCover game={first} width={COVER} />
       {more.length > 0 ? (
         <View className="absolute -end-2 -top-2 rounded-chip bg-primary px-2 py-0.5">
-          <Text className="font-display text-[20px] leading-[24px] text-on-primary">
+          <Text className="font-display text-[17px] leading-[20px] text-on-primary">
             {isolate(`+${more.length}`)}
           </Text>
         </View>
       ) : null}
       {price ? (
         <View className="absolute -start-1 bottom-2.5">
-          <PriceTag price={price} width={104} />
+          <PriceTag price={price} width={84} />
         </View>
       ) : null}
     </View>
@@ -259,8 +259,8 @@ export function StartHero({
       {game ? (
         <GameCover game={{ ...game, key: which }} width={COVER} />
       ) : (
-        <View className="h-44 w-32 items-center justify-center rounded-[12px] border-[3px] border-dashed border-notice/50">
-          <Sign name="wanted" size={52} />
+        <View className="h-[155px] w-[104px] items-center justify-center rounded-[12px] border-2 border-dashed border-notice/50">
+          <Sign name="wanted" size={42} />
         </View>
       )}
     </Pressable>

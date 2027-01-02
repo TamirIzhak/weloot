@@ -46,7 +46,7 @@ export function PictureScreen({ uid, profile }: { uid: string; profile: UserProf
   return (
     <View className="gap-5" testID="picture-screen">
       <View className="items-center">
-        <View className="rounded-full border-[3px] border-primary">
+        <View className="rounded-full border-2 border-primary">
           <Avatar uid={uid} profile={profile} size={120} />
           {busy ? (
             <View className="absolute inset-0 items-center justify-center">
@@ -88,7 +88,7 @@ export function PictureScreen({ uid, profile }: { uid: string; profile: UserProf
             disabled={busy}
             onPress={() => choose(key)}
             className={cn(
-              'h-[78px] w-[78px] overflow-hidden rounded-full border-[3px] active:opacity-80',
+              'h-[78px] w-[78px] overflow-hidden rounded-full border-2 active:opacity-80',
               key === current ? 'border-primary' : 'border-border',
             )}
             testID={`character-${key}`}

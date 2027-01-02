@@ -42,7 +42,7 @@ export function IconButton({
       disabled={disabled}
       onPress={onPress}
       className={cn(
-        'h-12 min-w-[48px] items-center justify-center rounded-button border-[3px] border-border bg-surface active:bg-surface-raised',
+        'h-12 min-w-[48px] items-center justify-center rounded-button border-2 border-border bg-surface active:bg-surface-raised',
         disabled && 'opacity-50',
         className,
       )}

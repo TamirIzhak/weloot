@@ -61,7 +61,7 @@ function Step({ trader, i }: { trader: Trader; i: (typeof PODIUM)[number] }) {
       className="flex-1 items-center gap-1.5"
       testID={`home-trader-${i + 1}`}
     >
-      <View className={cn('rounded-full border-[3px]', first ? 'border-primary' : 'border-border')}>
+      <View className={cn('rounded-full border-2', first ? 'border-primary' : 'border-border')}>
         <Avatar uid={trader.userId} profile={profile} size={size} />
       </View>
       <Text variant="subheading" numberOfLines={1} adjustsFontSizeToFit className="text-center">
@@ -77,7 +77,7 @@ function Step({ trader, i }: { trader: Trader; i: (typeof PODIUM)[number] }) {
         <Text
           className={cn(
             'font-display',
-            first ? 'text-[64px] leading-[66px] text-on-primary' : 'text-[38px] leading-[40px]',
+            first ? 'text-[54px] leading-[56px] text-on-primary' : 'text-[32px] leading-[34px]',
           )}
         >
           {formatNumber(i + 1, currentLanguage())}
@@ -87,7 +87,7 @@ function Step({ trader, i }: { trader: Trader; i: (typeof PODIUM)[number] }) {
             <Sign name="swap" size={24} />
           </View>
           <Text
-            className={cn('font-display text-[22px] leading-[26px]', first && 'text-on-primary')}
+            className={cn('font-display text-[19px] leading-[22px]', first && 'text-on-primary')}
           >
             {n}
           </Text>
@@ -109,7 +109,7 @@ function Row({ trader, place }: { trader: Trader; place: number }) {
       )}
       testID={`home-trader-${place}`}
     >
-      <Text tone="accent" className="w-7 text-center font-display text-[26px] leading-[30px]">
+      <Text tone="accent" className="w-7 text-center font-display text-[22px] leading-[25px]">
         {formatNumber(place, currentLanguage())}
       </Text>
       <Avatar uid={trader.userId} profile={profile} size={38} />
@@ -117,7 +117,7 @@ function Row({ trader, place }: { trader: Trader; place: number }) {
         {name}
       </Text>
       <Sign name="swap" size={24} />
-      <Text className="font-display text-[22px] leading-[26px]">{n}</Text>
+      <Text className="font-display text-[19px] leading-[22px]">{n}</Text>
     </PersonLink>
   );
 }

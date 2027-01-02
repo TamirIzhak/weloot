@@ -157,7 +157,7 @@ function Filters({
                   accessibilityState={{ selected }}
                   onPress={() => set({ genres: toggled(value.genres, key) })}
                   className={cn(
-                    'min-h-[104px] w-[31.5%] items-center justify-center gap-2 rounded-card border-[3px] px-1 py-2',
+                    'min-h-[104px] w-[31.5%] items-center justify-center gap-2 rounded-card border-2 px-1 py-2',
                     selected ? 'border-primary bg-primary' : 'border-border bg-surface',
                   )}
                   testID={`filter-genre-${key}`}
@@ -171,7 +171,7 @@ function Filters({
                     variant="subheading"
                     numberOfLines={2}
                     className={cn(
-                      'text-center text-[20px] leading-[21px]',
+                      'text-center text-[17px] leading-[19px]',
                       selected && 'text-on-primary',
                     )}
                   >
@@ -346,7 +346,7 @@ function Filters({
           <Pressable
             accessibilityRole="button"
             onPress={() => onGenres(true)}
-            className="min-h-[52px] flex-row items-center gap-2.5 rounded-card border-[3px] border-border bg-surface px-3 active:bg-surface-raised"
+            className="min-h-[52px] flex-row items-center gap-2.5 rounded-card border-2 border-border bg-surface px-3 active:bg-surface-raised"
             testID="filter-genres-open"
           >
             <GameIcon name={value.genres[0] ?? 'rpg'} size={22} />

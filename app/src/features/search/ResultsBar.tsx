@@ -97,11 +97,11 @@ export function ActiveFilters({
             accessibilityRole="button"
             accessibilityLabel={t('search.filters.remove', { filter: label })}
             onPress={() => onChange(cleared)}
-            className="min-h-11 max-w-[260px] flex-row items-center gap-1.5 rounded-button border-[3px] border-border bg-surface px-2.5 active:bg-surface-raised"
+            className="min-h-11 max-w-[260px] flex-row items-center gap-1.5 rounded-button border-2 border-border bg-surface px-2.5 active:bg-surface-raised"
             testID={`active-filter-${key}`}
           >
             <GameIcon name={icon} size={17} />
-            <Text variant="subheading" numberOfLines={1} className="shrink text-[20px]">
+            <Text variant="subheading" numberOfLines={1} className="shrink text-[17px]">
               {label}
             </Text>
             <Ionicons name="close" size={16} color={colors['text-secondary']} />
@@ -151,7 +151,7 @@ export function ResultsBar({
             testID="search-list-toggle"
           >
             <Ionicons name="list" size={20} color={colors.primary} />
-            <Text variant="subheading" tone="accent" className="text-[21px]">
+            <Text variant="subheading" tone="accent" className="text-[18px]">
               {t('search.map.list')}
             </Text>
           </Pressable>
@@ -166,7 +166,7 @@ export function ResultsBar({
               testID="search-sort"
             >
               <GameIcon name="sort" size={20} />
-              <Text variant="subheading" tone="accent" className="text-[21px]">
+              <Text variant="subheading" tone="accent" className="text-[18px]">
                 {name(sort)}
               </Text>
             </Pressable>

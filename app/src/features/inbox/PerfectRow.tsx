@@ -47,7 +47,7 @@ export function PerfectRow({ me }: { me: string }) {
           : `${t('matches.perfectMany')}: ${count}`
       }
       onPress={open}
-      className="mx-4 mb-1 mt-3 h-[88px] flex-row items-center gap-3 rounded-card border-[3px] border-primary bg-surface px-3 active:opacity-80"
+      className="mx-4 mb-1 mt-3 h-[72px] flex-row items-center gap-3 rounded-card border-2 border-primary bg-surface px-3 active:opacity-80"
       testID="inbox-perfect"
     >
       {only ? (

@@ -44,7 +44,7 @@ export function PageTabs<Key extends string>({
             <Text
               variant="subheading"
               numberOfLines={1}
-              className={cn('shrink text-[23px]', selected ? 'text-accent' : 'text-text-primary')}
+              className={cn('shrink text-[20px]', selected ? 'text-accent' : 'text-text-primary')}
             >
               {label}
             </Text>

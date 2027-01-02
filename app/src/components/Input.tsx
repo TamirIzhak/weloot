@@ -56,7 +56,7 @@ export function Input({
         }}
         className={cn(
           props.multiline ? 'min-h-24 py-3' : 'h-12',
-          'rounded-button bg-surface px-4 font-sans text-[16px] text-text-primary border-[3px]',
+          'rounded-button bg-surface px-4 font-sans text-[16px] text-text-primary border-2',
           error ? 'border-danger' : focused ? 'border-primary' : 'border-border',
         )}
         {...props}

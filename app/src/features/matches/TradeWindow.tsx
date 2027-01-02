@@ -13,7 +13,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Button, cn, Sign, Text } from '@/components';
-import { type CoverGame } from '@/features/catalog/GameCovers';
+import { type CoverGame, STRIP } from '@/features/catalog/GameCovers';
 import { useListingLabels } from '@/features/listings/grid/listingLabels';
 import type { Listing } from '@/features/listings/useListing';
 import { Avatar } from '@/features/profile/Avatar';
@@ -42,7 +42,7 @@ type Side = 'give' | 'get';
 export function wheelSize(width: number, height: number): { wheel: number; cover: number } {
   const wheel = Math.max(160, height - LABEL - WHO - BUTTON);
   const beside = width / 2 - SIGN + 4;
-  const inside = ((tallest(wheel) - 22) * 3) / 4;
+  const inside = ((tallest(wheel) - STRIP) * 3) / 4;
   return { wheel, cover: Math.round(Math.max(60, Math.min(180, beside, inside))) };
 }
 
@@ -166,7 +166,7 @@ export function TradeWindow({
               <Animated.View key={key} {...(chosen.perfect ? { entering: ZoomIn } : {})}>
                 <View
                   className={cn(
-                    'rounded-chip border-[3px] bg-bg p-1',
+                    'rounded-chip border-2 bg-bg p-1',
                     chosen.perfect ? 'border-primary' : 'border-border',
                   )}
                 >
@@ -228,7 +228,7 @@ function Label({ title, onPress, testID }: { title: string; onPress: () => void;
       style={{ height: LABEL }}
       testID={testID}
     >
-      <Text className="font-display text-[21px]" tone="secondary">
+      <Text className="font-display text-[18px]" tone="secondary">
         {title}
       </Text>
       <Ionicons name="grid" size={16} color={colors.primary} />

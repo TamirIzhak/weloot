@@ -27,8 +27,8 @@ const nameOf = ({ gameTitle, platform }: CoverGame) =>
   platform ? `${gameTitle}, ${PLATFORMS[platform].label}` : gameTitle;
 
 /** Narrower than this, a console's name can't be read. */
-const READABLE = 60;
-const STRIP = 22;
+const READABLE = 56;
+export const STRIP = 16;
 
 /** The same with and without a console, so covers side by side line up. */
 export const coverHeight = (width: number) =>
@@ -53,7 +53,7 @@ export function GameCover({
   return (
     <View
       className={cn(
-        'overflow-hidden rounded-[12px] border-[3px] bg-surface-raised',
+        'overflow-hidden rounded-[12px] border-2 bg-surface-raised',
         selected || framed ? 'border-primary' : 'border-border',
       )}
       style={{ width, height: coverHeight(width) }}
@@ -158,7 +158,7 @@ export function AddGameCard({
       accessibilityRole="button"
       onPress={onPress}
       style={{ width: CARD, height: coverHeight(CARD) }}
-      className="items-center justify-center gap-1 rounded-[12px] border-[3px] border-dashed border-border active:opacity-80"
+      className="items-center justify-center gap-1 rounded-[12px] border-2 border-dashed border-border active:opacity-80"
       testID={testID}
     >
       <Ionicons name="add" size={28} color={colors.accent} />

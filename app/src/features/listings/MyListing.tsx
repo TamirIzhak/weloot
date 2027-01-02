@@ -84,7 +84,7 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
   return (
     <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>
       <View className="flex-row items-center gap-3 p-3">
-        <View className="h-[104px] w-16 overflow-hidden rounded-[10px] bg-surface-raised">
+        <View className="h-[80px] w-[52px] overflow-hidden rounded-[10px] bg-surface-raised">
           <CaseStrip platform={listing.platform} />
           {photo || listing.coverImageId ? (
             <Image

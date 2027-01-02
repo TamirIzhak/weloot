@@ -159,7 +159,7 @@ function ProfileHeader({ profile, uid }: { profile: UserProfile; uid: string }) 
         testID="profile-picture"
       >
         <Avatar uid={uid} profile={profile} size={96} />
-        <View className="absolute -end-1 bottom-0 h-9 w-9 items-center justify-center rounded-full border-[3px] border-surface bg-primary">
+        <View className="absolute -end-1 bottom-0 h-9 w-9 items-center justify-center rounded-full border-2 border-surface bg-primary">
           <Ionicons name="pencil" size={16} color={colors['on-primary']} />
         </View>
       </Pressable>

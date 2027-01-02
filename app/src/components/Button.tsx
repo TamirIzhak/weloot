@@ -12,7 +12,7 @@ export type ButtonSize = 'md' | 'lg' | 'third';
 
 const CONTAINER: Record<ButtonVariant, string> = {
   primary: 'bg-primary active:bg-primary-pressed',
-  secondary: 'bg-surface border-[3px] border-border active:bg-surface-raised',
+  secondary: 'bg-surface border-2 border-border active:bg-surface-raised',
   ghost: 'bg-transparent active:bg-surface',
   danger: 'bg-danger active:opacity-80',
 };
@@ -32,9 +32,9 @@ const LOADER: Record<ButtonVariant, string> = {
 };
 
 const SIZE: Record<ButtonSize, string> = {
-  md: 'h-12 px-4',
-  lg: 'h-14 px-6',
-  third: 'h-14 px-1',
+  md: 'h-11 px-4',
+  lg: 'h-12 px-5',
+  third: 'h-12 px-1',
 };
 
 export type ButtonProps = {
@@ -97,7 +97,7 @@ export function Button({
               ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.7 }
               : {})}
             variant="subheading"
-            className={cn(LABEL[variant], size === 'lg' ? 'text-[28px]' : 'text-[22px]')}
+            className={cn(LABEL[variant], size === 'lg' ? 'text-[23px]' : 'text-[19px]')}
           >
             {label}
           </Text>

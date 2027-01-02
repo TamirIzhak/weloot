@@ -13,7 +13,7 @@ import type { ListingTileData } from './ListingTile';
  */
 export function Terms({
   item,
-  textClassName = 'text-[21px]',
+  textClassName = 'text-[18px]',
 }: {
   item: ListingTileData;
   textClassName?: string;
