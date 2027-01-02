@@ -69,7 +69,11 @@ export default function Home() {
             testID="home-scroll"
           >
             <Top />
-            <HomeScreen ref={home} scrollY={pull.scrollY} />
+            <HomeScreen
+              ref={home}
+              scrollY={pull.scrollY}
+              onTop={() => list.current?.scrollTo({ y: 0, animated: false })}
+            />
             {__DEV__ && (
               <View className="gap-4 px-4 pt-6">
                 <FirebaseStatus emulatorHost={initFirebase()} />

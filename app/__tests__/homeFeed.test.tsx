@@ -1,3 +1,4 @@
+import { logEvent } from '@react-native-firebase/analytics';
 import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import { createRef, type ComponentProps, type ReactElement } from 'react';
 import { useSharedValue } from 'react-native-reanimated';
@@ -160,7 +161,7 @@ const SAFE_AREA = {
   insets: { top: 0, left: 0, right: 0, bottom: 0 },
 };
 /** At the top of the page. */
-function HomeScreen(props: Pick<ComponentProps<typeof Screen>, 'ref'>) {
+function HomeScreen(props: Pick<ComponentProps<typeof Screen>, 'ref' | 'onTop'>) {
   return <Screen {...props} scrollY={useSharedValue(0)} />;
 }
 const renderHome = (ui: ReactElement = <HomeScreen />) =>
@@ -433,11 +434,34 @@ describe('Home feed', () => {
     expect(mockAddWant).toHaveBeenCalledWith('me', expect.objectContaining({ igdbGameId: 13 }));
   });
 
+  it('asks a guest again at the end of the page, and counts what they do', async () => {
+    const did = () =>
+      jest
+        .mocked(logEvent)
+        .mock.calls.map(([, name, params]) => [name, params] as unknown)
+        .filter((event) => String((event as unknown[])[0]).startsWith('guest_'));
+    answer([hit('a', { igdbGameId: 11, coverImageId: 'co1' })]);
+    const onTop = jest.fn();
+    await renderHome(<HomeScreen onTop={onTop} />);
+    await settle();
+    jest.mocked(logEvent).mockClear();
+    await fireEvent.press(screen.getByTestId('home-start-end'));
+    expect(onTop).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('pick-11_switch'));
+    expect(onTop).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('home-hero-mine')).toBeTruthy();
+    expect(did()).toEqual([
+      ['guest_start_pressed', { from: 'end' }],
+      ['guest_game_picked', { from: 'end' }],
+    ]);
+  });
+
   it('asks a member without a listed game, and not one with', async () => {
     mockViewer = { ...mockViewer, uid: 'me' };
     const view = await renderHome();
     await settle();
     expect(screen.getByTestId('home-start')).toBeTruthy();
+    expect(screen.queryByTestId('home-start-end')).toBeNull();
     expect(screen.queryByTestId('home-stage')).toBeNull();
     await view.unmount();
     mockMine = [{ status: 'active' }];

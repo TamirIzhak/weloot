@@ -1,5 +1,5 @@
 import { useIsFocused, useRouter } from 'expo-router';
-import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useWindowDimensions, View } from 'react-native';
 import { useAnimatedReaction, useSharedValue, type SharedValue } from 'react-native-reanimated';
@@ -27,7 +27,7 @@ import { currentLanguage } from '@/i18n';
 import { Bars, Fan } from './Boards';
 import { useHomeBoards } from './useHomeBoards';
 import { FRESH_SHOWN, SHELF_SIZE, useHomeListings, useMatchFeed, type MatchTile } from './feeds';
-import { MemberHero, StartHero, waitingHero } from './Hero';
+import { MemberHero, StartHero, waitingHero, type StartHandle } from './Hero';
 import { useListingsByIds } from './homeData';
 import { useHeld, useStill } from './still';
 import { Mosaic, Part, Wall } from './tiles';
@@ -45,8 +45,11 @@ export type HomeHandle = { load: () => Promise<unknown>; deal: () => void };
 export function HomeScreen({
   ref,
   scrollY,
+  onTop,
 }: {
   ref?: Ref<HomeHandle>;
+  /** Goes back to the page's top. */
+  onTop?: () => void;
   /** Where the page is. */
   scrollY: SharedValue<number>;
 }) {
@@ -63,6 +66,7 @@ export function HomeScreen({
   useSwapNews(uid, livePerfect);
   const swaps = useOpenSwaps(uid, perfect);
   const mine = useListed(uid);
+  const hero = useRef<StartHandle>(null);
   const waiting = uid ? waitingHero(uid, conversations, swaps) : null;
   const { deal, next } = useDeal();
   const boards = useHomeBoards(pulls);
@@ -138,6 +142,8 @@ export function HomeScreen({
         />
       ) : uid === undefined || mine === false ? (
         <StartHero
+          ref={hero}
+          onTop={onTop}
           stage={uid === undefined}
           near={around?.near ?? []}
           pictured={around?.pictured ?? []}
@@ -197,6 +203,21 @@ export function HomeScreen({
       />
       {around && around.more.length > 0 ? (
         <More items={around.more} scrollY={scrollY} onPress={open} />
+      ) : null}
+      {uid === undefined && fresh.length > 0 ? (
+        // Who got this far liked what's here. Their game and what it could bring show up top.
+        <View className="px-4 pt-7">
+          <Button
+            size="lg"
+            fullWidth
+            label={t('home.swap.addTitle')}
+            onPress={() => hero.current?.start()}
+            testID="home-start-end"
+          />
+          <Text tone="secondary" className="pt-2 text-center">
+            {t('home.swap.free')}
+          </Text>
+        </View>
       ) : null}
     </View>
   );

@@ -1,6 +1,6 @@
 import { getAuth } from '@react-native-firebase/auth';
 import { useIsFocused, useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useImperativeHandle, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import { useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
@@ -22,6 +22,7 @@ import { addWant } from '@/features/wantlist/wantlistApi';
 import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
 
 import { GamePickSheet, type PickedGame } from './GamePickSheet';
+import { track, trackSeen, type StartFrom } from './homeEvents';
 import { Stage } from './stage/Stage';
 import { STAGE_HEIGHT } from './stage/parts';
 import { NEAR_MAX } from './stage/near';
@@ -186,6 +187,9 @@ function Side({ games, cash }: { games: readonly CoverGame[]; cash: number }) {
   );
 }
 
+/** Asks which game they've finished. */
+export type StartHandle = { start: () => void };
+
 const asCover = (tile: ListingTileData): CoverGame => ({ key: tile.id, ...asPicked(tile) });
 
 const asPicked = (tile: ListingTileData): PickedGame => ({
@@ -197,14 +201,19 @@ const asPicked = (tile: ListingTileData): PickedGame => ({
 
 /**
  * For who has nothing listed yet: the stage (`stage`, for guests), and "which game have you finished?". The answer faces
- * a game they could get, and only swapping or selling it asks to sign in.
+ * a game they could get, and only swapping or selling it asks to sign in. `start` asks it from elsewhere on the page.
  */
 export function StartHero({
+  ref,
+  onTop,
   stage,
   near,
   pictured,
   scrollY,
 }: {
+  ref?: Ref<StartHandle>;
+  /** Goes back to the page's top, where the answer is. */
+  onTop: (() => void) | undefined;
   stage: boolean;
   near: readonly ListingTileData[];
   pictured: readonly ListingTileData[];
@@ -224,6 +233,16 @@ export function StartHero({
       if (before !== null && now !== before) scheduleOnRN(setInView, now);
     },
   );
+  const [from, setFrom] = useState<StartFrom>('top');
+  const start = (where: StartFrom) => {
+    setFrom(where);
+    setPicking('give');
+    if (stage) track({ name: 'guest_start_pressed', from: where });
+  };
+  useImperativeHandle(ref, () => ({ start: () => start('end') }));
+  useEffect(() => {
+    if (stage) trackSeen();
+  }, [stage]);
   const others = pictured.filter((tile) => tile.igdbGameId !== mine?.igdbGameId);
   const suggested =
     others.find((tile) => tile.isForTrade && tile.platform === mine?.platform) ??
@@ -319,7 +338,7 @@ export function StartHero({
               size="lg"
               fullWidth
               label={t('home.swap.addTitle')}
-              onPress={() => setPicking('give')}
+              onPress={() => start('top')}
               testID="home-start"
             />
             {stage ? (
@@ -340,7 +359,9 @@ export function StartHero({
             .map(asPicked)}
           onPick={(game) => {
             if (picking === 'give') {
+              if (stage && !mine) track({ name: 'guest_game_picked', from });
               setMine(game);
+              if (from === 'end') onTop?.();
               if (wished?.igdbGameId === game.igdbGameId) setWished(null);
             } else setWished(game);
             setPicking(null);
