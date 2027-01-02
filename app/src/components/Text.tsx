@@ -6,9 +6,9 @@ export type TextVariant = 'title' | 'heading' | 'subheading' | 'body' | 'label' 
 export type TextTone = 'primary' | 'secondary' | 'muted' | 'accent' | 'danger' | 'success';
 
 const VARIANT: Record<TextVariant, string> = {
-  title: 'font-display text-[36px] leading-[40px]',
-  heading: 'font-display text-[29px] leading-[33px]',
-  subheading: 'font-display text-[24px] leading-[28px]',
+  title: 'font-display text-[30px] leading-[33px]',
+  heading: 'font-display text-[24px] leading-[27px]',
+  subheading: 'font-display text-[20px] leading-[23px]',
   body: 'font-sans text-[16px] leading-[24px]',
   label: 'font-medium text-[14px] leading-[20px]',
   caption: 'font-sans text-[13px] leading-[18px]',

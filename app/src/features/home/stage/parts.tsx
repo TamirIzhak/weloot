@@ -7,7 +7,20 @@ import { colors, type ColorToken } from '@/theme/tokens';
 
 import { keys, pop, smooth } from './keys';
 
-export const STAGE_HEIGHT = 420;
+/** The scenes are drawn this tall, and shown smaller, so there's room for the page under them. */
+const DRAWN = 420;
+const SCALE = 0.8;
+export const STAGE_HEIGHT = DRAWN * SCALE;
+/** Around the scenes: drawn wider by as much, so they still fill the width. */
+export const STAGE_FRAME = {
+  position: 'absolute',
+  top: 0,
+  height: DRAWN,
+  width: `${100 / SCALE}%`,
+  start: `${(100 - 100 / SCALE) / 2}%`,
+  transformOrigin: 'top',
+  transform: [{ scale: SCALE }],
+} as const;
 /** How long a scene plays. */
 export const SCENE_S = 5.4;
 

@@ -17,7 +17,7 @@ import type { CoverGame } from '@/features/catalog/GameCovers';
 import { isRTLLanguage, currentLanguage } from '@/i18n';
 import { colors } from '@/theme/tokens';
 
-import { SCENE_S, STAGE_HEIGHT } from './parts';
+import { SCENE_S, STAGE_FRAME, STAGE_HEIGHT } from './parts';
 import { PINNED, SCENES, type NearGame, type Scene } from './scenes';
 
 /**
@@ -75,28 +75,30 @@ export function Stage({
           accessibilityLabel={title}
           testID="home-stage"
         >
-          {shown.map(({ id, key }, i) => {
-            const scene = SCENES.find((s) => s.key === key);
-            const last = i === shown.length - 1;
-            return scene ? (
-              <Animated.View
-                key={id}
-                // Not the first one: the page opens with it.
-                {...(id > 0 && !calm ? { entering: FadeIn.duration(450) } : {})}
-                style={{ position: 'absolute', inset: 0, backgroundColor: colors[scene.ground] }}
-                pointerEvents="none"
-              >
-                <Playing
-                  scene={scene}
-                  playing={playing && last}
-                  calm={calm}
-                  near={near}
-                  listed={listed}
-                  onEnd={() => go(turn + 1)}
-                />
-              </Animated.View>
-            ) : null;
-          })}
+          <View style={STAGE_FRAME}>
+            {shown.map(({ id, key }, i) => {
+              const scene = SCENES.find((s) => s.key === key);
+              const last = i === shown.length - 1;
+              return scene ? (
+                <Animated.View
+                  key={id}
+                  // Not the first one: the page opens with it.
+                  {...(id > 0 && !calm ? { entering: FadeIn.duration(450) } : {})}
+                  style={{ position: 'absolute', inset: 0, backgroundColor: colors[scene.ground] }}
+                  pointerEvents="none"
+                >
+                  <Playing
+                    scene={scene}
+                    playing={playing && last}
+                    calm={calm}
+                    near={near}
+                    listed={listed}
+                    onEnd={() => go(turn + 1)}
+                  />
+                </Animated.View>
+              ) : null;
+            })}
+          </View>
         </View>
       </GestureDetector>
       <View className="flex-row justify-center">

@@ -19,7 +19,7 @@ export type ChipProps = {
 /** A choice among a few, e.g. a search filter: gold when chosen. Without `onPress` it only shows its label. */
 export function Chip({ label, icon, selected = false, onPress, testID, className }: ChipProps) {
   const classes = cn(
-    'self-start flex-row items-center justify-center gap-1.5 rounded-button border-[3px]',
+    'self-start flex-row items-center justify-center gap-1.5 rounded-button border-2',
     onPress ? 'min-h-11 px-3' : 'px-2.5 py-0.5',
     selected ? 'border-primary bg-primary' : 'border-border bg-surface',
     className,
@@ -29,7 +29,7 @@ export function Chip({ label, icon, selected = false, onPress, testID, className
       variant="subheading"
       textBreakStrategy="simple"
       className={cn(
-        'text-[21px] leading-[24px]',
+        'text-[18px] leading-[21px]',
         selected ? 'text-on-primary' : 'text-text-primary',
       )}
     >

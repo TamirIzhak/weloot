@@ -45,7 +45,7 @@ export function Segments<Key extends string>({
             <Text
               variant="subheading"
               numberOfLines={1}
-              className={cn('text-[21px]', selected ? 'text-on-primary' : 'text-text-primary')}
+              className={cn('text-[18px]', selected ? 'text-on-primary' : 'text-text-primary')}
             >
               {option.label}
             </Text>

@@ -20,8 +20,8 @@ import { colors } from '@/theme/tokens';
 
 /** From the edge of the screen, and between pictures. */
 export const EDGE = 16;
-const GAP = 9;
-const STRIP = 22;
+const GAP = 10;
+const STRIP = 16;
 
 /** A case: a little taller than wide, with the console's strip on top. */
 const heightOf = (width: number) => Math.round(width * 1.34) + STRIP;
@@ -46,7 +46,7 @@ function Case({
 }) {
   const { t } = useTranslation();
   const { all, amount, perfect } = useListingLabels(item);
-  const size = big ? 30 : 21;
+  const size = big ? 24 : 17;
   return (
     <Pressable
       accessible
@@ -79,7 +79,7 @@ function Case({
           <View
             className={cn(
               'absolute inset-x-0 bottom-0 flex-row items-center justify-center gap-1 bg-bg/90 px-1',
-              big ? 'h-11' : 'h-[30px]',
+              big ? 'h-9' : 'h-6',
             )}
           >
             {perfect ? (
@@ -96,7 +96,7 @@ function Case({
                 adjustsFontSizeToFit
                 className={cn(
                   'shrink font-display',
-                  big ? 'text-[30px] leading-[36px]' : 'text-[20px] leading-[26px]',
+                  big ? 'text-[25px] leading-[30px]' : 'text-[17px] leading-[22px]',
                 )}
               >
                 {amount}
@@ -107,7 +107,7 @@ function Case({
       </View>
       {tag && amount ? (
         <View className="absolute -start-1 bottom-2.5">
-          <PriceTag price={amount} width={Math.min(92, width * 0.86)} />
+          <PriceTag price={amount} width={Math.min(76, width * 0.7)} />
         </View>
       ) : null}
       {item.isNew ? (
@@ -205,7 +205,7 @@ export function Part({
   return (
     <View
       className={cn(
-        'mt-6 gap-3',
+        'mt-7 gap-3',
         band === 'cream' && 'bg-notice pb-6 pt-5',
         band === 'wine' && 'bg-header pb-6 pt-5',
       )}

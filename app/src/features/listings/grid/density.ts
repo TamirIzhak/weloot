@@ -73,7 +73,7 @@ export function gridLayout(contentWidth: number, density: Density, gap: number) 
 }
 
 /** The console's strip over the cover at 3 per row (CaseStrip). */
-export const CASE_STRIP_HEIGHT = 22;
+export const CASE_STRIP_HEIGHT = 16;
 /** Full card (1 per row): cover thumbnail beside the details. */
 export const FULL_CARD_HEIGHT = 132;
 /** From a card's edges to the Wanted sign on it: 1.5 in classes. */

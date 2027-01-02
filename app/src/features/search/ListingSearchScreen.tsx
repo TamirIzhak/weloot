@@ -181,7 +181,7 @@ export function ListingSearchScreen({ typeRequest }: { typeRequest?: string }) {
             }
             onPress={() => setFiltersOpen(true)}
             className={cn(
-              'h-12 w-12 items-center justify-center rounded-button border-[3px]',
+              'h-12 w-12 items-center justify-center rounded-button border-2',
               filterCount > 0
                 ? 'border-primary bg-primary'
                 : 'border-border bg-surface active:bg-surface-raised',
@@ -451,11 +451,11 @@ function Results({
             accessibilityRole="button"
             accessibilityLabel={t('search.map.showMap')}
             onPress={() => onMap(true)}
-            className="h-12 flex-row items-center gap-2 rounded-button border-[3px] border-border bg-surface-raised px-4 active:bg-surface"
+            className="h-12 flex-row items-center gap-2 rounded-button border-2 border-border bg-surface-raised px-4 active:bg-surface"
             testID="search-map-toggle"
           >
             <GameIcon name="distance" size={22} />
-            <Text variant="subheading" className="text-[22px]">
+            <Text variant="subheading" className="text-[19px]">
               {t('search.map.map')}
             </Text>
           </Pressable>

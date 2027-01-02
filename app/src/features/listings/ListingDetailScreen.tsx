@@ -261,7 +261,7 @@ function ListingDetail({ listing }: { listing: Listing }) {
               onPress={() =>
                 router.push({ pathname: '/listings/[id]/map', params: { id: listing.id } })
               }
-              className="min-h-16 flex-row items-center gap-3 rounded-card border-[3px] border-border bg-surface px-3 py-2.5 active:bg-surface-raised"
+              className="min-h-16 flex-row items-center gap-3 rounded-card border-2 border-border bg-surface px-3 py-2.5 active:bg-surface-raised"
               testID="listing-place"
             >
               <GameIcon name="distance" size={26} />
@@ -368,7 +368,7 @@ function Openers({ listingId, ownerId }: { listingId: string; ownerId: string })
                   : router.push({ pathname: '/listings/[id]/ask', params: { id: listingId } }),
               )
             }
-            className="h-14 w-14 items-center justify-center rounded-button border-[3px] border-border active:bg-surface-raised"
+            className="h-12 w-12 items-center justify-center rounded-button border-2 border-border active:bg-surface-raised"
             testID="listing-ask"
           >
             <Ionicons name="chatbox-outline" size={24} color={colors['text-primary']} />
@@ -396,7 +396,7 @@ function Fact({
 }) {
   return (
     <View
-      className="min-w-[46%] flex-1 flex-row items-center gap-2.5 rounded-card border-[3px] border-border bg-surface px-3 py-2.5"
+      className="min-w-[46%] flex-1 flex-row items-center gap-2.5 rounded-card border-2 border-border bg-surface px-3 py-2.5"
       accessible
       accessibilityLabel={`${label}: ${value}`}
       testID={testID}
@@ -418,7 +418,7 @@ function Fact({
 function AgeSign({ age }: { age: number }) {
   return (
     <View className="h-8 w-8 items-center justify-center rounded-lg bg-primary">
-      <Text className="font-display text-[20px] leading-[24px] text-on-primary">{age}</Text>
+      <Text className="font-display text-[17px] leading-[20px] text-on-primary">{age}</Text>
     </View>
   );
 }
@@ -430,13 +430,13 @@ function Gallery({ listing }: { listing: Listing }) {
   const photos = usePhotoUrls(listing.photoPaths, listing.updatedAt.toMillis());
   /** The picture shown over the whole screen. */
   const [open, setOpen] = useState<number | null>(null);
-  const height = Math.round(width * 0.9);
+  const height = Math.round(width * 0.72);
 
   if (photos.length === 0) {
     return (
       <View className="items-center py-4" testID="listing-cover">
         <View
-          className="overflow-hidden rounded-card border-[3px] border-border bg-surface-raised"
+          className="overflow-hidden rounded-card border-2 border-border bg-surface-raised"
           style={{ width: height * 0.6, height: height * 0.85 }}
         >
           {listing.coverImageId ? (

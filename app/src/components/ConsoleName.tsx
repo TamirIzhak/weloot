@@ -12,7 +12,7 @@ export function ConsoleName({
       variant="subheading"
       tone="secondary"
       numberOfLines={1}
-      className={cn('text-[20px] leading-[24px]', className)}
+      className={cn('text-[17px] leading-[20px]', className)}
       {...props}
     >
       {label}

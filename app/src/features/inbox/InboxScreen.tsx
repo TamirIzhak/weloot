@@ -144,7 +144,7 @@ function Row({
           </View>
         ))}
         {more > 0 ? (
-          <Text tone="accent" className="ms-1.5 font-display text-[19px]">
+          <Text tone="accent" className="ms-1.5 font-display text-[16px]">
             {isolate(`+${more}`)}
           </Text>
         ) : null}

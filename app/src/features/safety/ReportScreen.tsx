@@ -155,7 +155,7 @@ export function ReportScreen({
             accessibilityState={{ checked: reason === r }}
             onPress={() => setReason(r)}
             className={cn(
-              'min-h-12 flex-row items-center gap-3 rounded-button border-[3px] bg-surface px-3 active:bg-surface-raised',
+              'min-h-12 flex-row items-center gap-3 rounded-button border-2 bg-surface px-3 active:bg-surface-raised',
               reason === r ? 'border-primary' : 'border-border',
             )}
             testID={`report-reason-${r}`}

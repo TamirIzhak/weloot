@@ -68,7 +68,7 @@ export function CoverMarker({
         </View>
       ) : (
         <View
-          className={`overflow-hidden rounded-[9px] border-[3px] bg-surface ${
+          className={`overflow-hidden rounded-[9px] border-2 bg-surface ${
             selected ? 'border-text-primary' : 'border-primary'
           }`}
           style={COVER}

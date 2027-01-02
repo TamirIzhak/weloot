@@ -184,7 +184,7 @@ export function AddGamesScreen({
                     <Text
                       variant="subheading"
                       className={cn(
-                        'text-[20px]',
+                        'text-[17px]',
                         on && !listed ? 'text-on-primary' : 'text-accent',
                       )}
                     >
