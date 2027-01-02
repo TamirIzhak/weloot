@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 
 import { keys, pop } from '@/features/home/stage/keys';
+import { NEAR_MAX, NEAR_MIN, ROOM, SPOTS } from '@/features/home/stage/near';
 import { CHEST_OPENING_MS, lidOpen } from '@/features/wantlist/chestMotion';
 import { lidFromFront } from '@/features/wantlist/lid';
 import { StashDrop } from '@/features/wantlist/StashDrop';
@@ -76,5 +77,18 @@ describe('StashDrop', () => {
       jest.advanceTimersByTime(CHEST_OPENING_MS);
     });
     expect(mockFeel.mock.calls).toEqual([['thud']]);
+  });
+});
+
+describe("the stage's map", () => {
+  it('has room for every cover once the map is all the way in, the closest game from the start', () => {
+    expect(ROOM[0]).toBe(0);
+    expect(Math.max(...ROOM)).toBeLessThan(2.9);
+    expect(NEAR_MAX).toBeGreaterThanOrEqual(NEAR_MIN);
+  });
+
+  it('puts nearer games nearer the middle', () => {
+    const away = SPOTS.map(({ x, y }) => Math.hypot(x, y));
+    expect(away).toEqual([...away].sort((a, b) => a - b));
   });
 });

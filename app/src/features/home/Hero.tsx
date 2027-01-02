@@ -24,7 +24,8 @@ import { currentLanguage, formatNumber, formatPrice, isolate } from '@/i18n';
 import { GamePickSheet, type PickedGame } from './GamePickSheet';
 import { Stage } from './stage/Stage';
 import { STAGE_HEIGHT } from './stage/parts';
-import { DROPPED, PINNED } from './stage/scenes';
+import { NEAR_MAX } from './stage/near';
+import { DROPPED } from './stage/scenes';
 
 const COVER = 128;
 
@@ -297,7 +298,7 @@ export function StartHero({
           {stage ? (
             <Stage
               playing={focused && inView && picking === null}
-              near={near.slice(0, PINNED).map((tile) => ({
+              near={near.slice(0, NEAR_MAX).map((tile) => ({
                 ...asCover(tile),
                 distance: t('listings.tile.distance', {
                   km: formatNumber(
@@ -317,6 +318,11 @@ export function StartHero({
               onPress={() => setPicking('give')}
               testID="home-start"
             />
+            {stage ? (
+              <Text tone="secondary" className="pt-2 text-center">
+                {t('home.swap.free')}
+              </Text>
+            ) : null}
           </View>
         </View>
       )}
