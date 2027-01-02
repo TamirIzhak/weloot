@@ -16,6 +16,7 @@ import {
   Text,
   ToastProvider,
   useToast,
+  PriceTag,
 } from '@/components';
 import { thrown } from '@/components/Toast';
 import { textClasses } from '@/components/Text';
@@ -66,6 +67,14 @@ describe('Button', () => {
     expect(button.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
     await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe('PriceTag', () => {
+  it('keeps the price off the W in Hebrew too', async () => {
+    await render(<PriceTag price="150" width={100} testID="tag" />);
+    // The W is on the left: so is the room for it, whatever the app's direction.
+    expect(screen.getByTestId('tag')).toHaveStyle({ direction: 'ltr', paddingStart: 37 });
   });
 });
 

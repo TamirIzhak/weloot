@@ -209,6 +209,9 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+// Whole screens of games: on a busy machine one can take longer than the usual five seconds.
+jest.setTimeout(20_000);
+
 describe('Home feed', () => {
   it('shows a guest the stage and what was just listed, no matches', async () => {
     await renderHome();
