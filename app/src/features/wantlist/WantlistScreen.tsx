@@ -19,6 +19,7 @@ import {
   LoadingRows,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { StashGroups, type StashGroup } from '@/features/stash/StashGroups';
 import { isCalled, StashSearch } from '@/features/stash/StashSearch';
 import { shareDomain, shareWantlist } from '@/features/share/share';
 import { useMatchFeed } from '@/features/home/feeds';
@@ -40,7 +41,7 @@ import { useWantlist } from './wantlistApi';
 const SWAPS = 20;
 
 /**
- * The stash → Wanted (PRD W3, #20): the games the user is looking for, newest first. Matches (#21) and alerts
+ * The stash → Wanted (PRD W3, #20): the games the user is looking for, what can be had first, then newest. Matches (#21) and alerts
  * (#49) work from this list. Games are added here, from search results and from game pages.
  */
 export function WantlistScreen({
@@ -56,9 +57,23 @@ export function WantlistScreen({
   const state = useWantlist(uid);
   const want = useWantToggle();
   const [query, setQuery] = useState('');
-  const found =
-    state.status === 'ready' ? state.items.filter((item) => isCalled(item.gameTitle, query)) : [];
-  const shown = found.slice(0, limit);
+  const [asks, setAsks] = useState<StashGroup>('all');
+  const items = state.status === 'ready' ? state.items : [];
+  const { near, copies } = useWantedCopies(items);
+  const available = items.filter((item) => copies?.has(item.id)).length;
+  const counts = {
+    all: items.length,
+    lit: copies && available,
+    dark: copies && items.length - available,
+  };
+  // The last one of a group is gone: back to all of them.
+  const group = counts[asks] ? asks : 'all';
+  const called = items.filter((item) => isCalled(item.gameTitle, query));
+  // What can be had comes first.
+  const shown = [
+    ...(group === 'dark' ? [] : called.filter((item) => copies?.has(item.id))),
+    ...(group === 'lit' ? [] : called.filter((item) => !copies?.has(item.id))),
+  ].slice(0, limit);
   const covers = useCovers(shown.map((item) => item.igdbGameId));
   // The perfect matches by what they get me: one press from the swap itself.
   const swaps = new Map(
@@ -71,8 +86,6 @@ export function WantlistScreen({
     useTradePair.getState().set(swap.mine.id, swap.id);
     router.navigate('/matches');
   };
-  const { near, copies } = useWantedCopies(state.status === 'ready' ? state.items : []);
-
   if (state.status === 'loading') return <LoadingRows />;
   if (state.status === 'error') return <ErrorState title={t('wantlist.loadFailed')} />;
   if (state.items.length === 0) {
@@ -92,12 +105,14 @@ export function WantlistScreen({
   }
   return (
     <View className="gap-3" testID="wantlist">
-      <StashSearch
-        count={state.items.length}
-        query={query}
-        onQuery={setQuery}
-        testID="wantlist-search"
+      <StashGroups
+        counts={counts}
+        labels={{ lit: t('wantlist.groupFound'), dark: t('wantlist.groupMissing') }}
+        open={group}
+        onOpen={setAsks}
+        testID="want-group"
       />
+      <StashSearch query={query} onQuery={setQuery} testID="wantlist-search" />
       {shown.length === 0 ? <Text tone="secondary">{t('stash.notFound')}</Text> : null}
       {shown.map((item) => {
         const cover = covers[item.igdbGameId];

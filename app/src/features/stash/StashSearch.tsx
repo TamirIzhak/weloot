@@ -20,20 +20,23 @@ export function isCalled(title: string, query: string): boolean {
     .every((word) => name.includes(word));
 }
 
-/** Finds a game in one of the stash's lists. Empty, it says how many there are (owner, 2027-01-01). */
+/** Finds a game in one of the stash's lists. Empty, it says how many there are, where nothing else does. */
 export function StashSearch({
   count,
   query,
   onQuery,
   testID,
 }: {
-  count: number;
+  count?: number;
   query: string;
   onQuery: (query: string) => void;
   testID: string;
 }) {
   const { t } = useTranslation();
-  const label = t('stash.search', { n: formatNumber(count, currentLanguage()) });
+  const label =
+    count === undefined
+      ? t('stash.find')
+      : t('stash.search', { n: formatNumber(count, currentLanguage()) });
   return (
     <Input
       hideLabel

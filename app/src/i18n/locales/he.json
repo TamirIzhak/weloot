@@ -835,7 +835,9 @@
     },
     "marked": "המודעה נשמרה",
     "gameWanted": "המשחק כבר במשחקים המבוקשים שלכם.",
-    "removed": "הוסר מהמשחקים המבוקשים"
+    "removed": "הוסר מהמשחקים המבוקשים",
+    "groupFound": "זמינים",
+    "groupMissing": "לא זמינים"
   },
   "alerts": {
     "notifyMe": "עדכנו אותי כשיתפרסם",
@@ -1096,13 +1098,17 @@
     "stillWantedYes": "כן, להסיר",
     "stillWantedNo": "להשאיר",
     "stillWantedMistake": "לחצתי בטעות, לא להוסיף",
-    "more": "עוד אפשרויות"
+    "more": "עוד אפשרויות",
+    "groupListed": "פורסמו",
+    "groupUnlisted": "לא פורסמו"
   },
   "stash": {
     "title": "הסטאש",
     "count": "{{list}} ({{n}})",
     "notFound": "אין כאן משחק כזה",
-    "search": "חיפוש ({{n}})"
+    "search": "חיפוש ({{n}})",
+    "all": "הכול",
+    "find": "חיפוש"
   },
   "addGames": {
     "title": "הוספת משחקים",

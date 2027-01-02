@@ -27,7 +27,17 @@ const mockList = (name: string) => {
 };
 jest.mock('@/features/alerts/AlertsScreen', () => ({ AlertsScreen: () => mockList('alerts') }));
 jest.mock('@/features/library/LibraryScreen', () => ({
+  splitLibrary: (live: unknown[], unlisted: unknown[]) => ({ live, unlisted }),
   LibraryScreen: ({ managing }: { managing?: string }) => mockList(`library ${managing ?? ''}`),
+}));
+jest.mock('@/features/library/libraryApi', () => ({
+  useLibrary: () => ({ status: 'ready', games: [1, 2] }),
+}));
+jest.mock('@/features/listings/myListings', () => ({
+  useMyListings: () => ({ status: 'ready', listings: [3] }),
+}));
+jest.mock('@/features/wantlist/wantlistApi', () => ({
+  useWantlist: () => ({ status: 'loading' }),
 }));
 jest.mock('@/features/wantlist/WantlistScreen', () => ({
   WantlistScreen: () => mockList('wanted list'),
@@ -52,7 +62,8 @@ describe('the stash', () => {
       pathname: '/add',
       params: { to: 'wantlist', from: 'stash' },
     });
-    expect(screen.getByText('My library')).toBeTruthy();
+    expect(screen.getByText('My library (3)')).toBeTruthy();
+    // No number until it's known.
     expect(screen.getByText('Wanted games')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('games-tab-library'));
     expect(mockSetParams).toHaveBeenCalledWith({ section: 'library' });

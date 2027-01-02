@@ -358,8 +358,22 @@ describe('WantlistScreen', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'z' } });
   });
 
+  it('puts what can be had first, and shows each kind alone with how many there are', async () => {
+    listed(copy('z', 119388, 'switch2'));
+    await renderScreen(<WantlistScreen uid="me" />);
+    const drawn = () =>
+      screen.getAllByTestId(/^want-item-/).map((row) => String(row.props.testID).slice(10));
+    expect(drawn()).toEqual(['119388_any', '119133_ps5']);
+    expect(screen.getByTestId('want-group-lit')).toHaveTextContent('1Available');
+    await fireEvent.press(screen.getByTestId('want-group-dark'));
+    expect(drawn()).toEqual(['119133_ps5']);
+    await fireEvent.press(screen.getByTestId('want-group-lit'));
+    expect(drawn()).toEqual(['119388_any']);
+  });
+
   it('says nothing about copies until it knows', async () => {
     await renderScreen(<WantlistScreen uid="me" />);
+    expect(screen.getByTestId('want-group-lit')).toHaveTextContent('–Available');
     expect(screen.queryByTestId(/^want-(none|copies)-/)).toBeNull();
   });
 

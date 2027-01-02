@@ -16,7 +16,9 @@ import {
   type BadgeTone,
   useToast,
 } from '@/components';
+import { cn } from '@/components/cn';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { SoftCover } from '@/features/catalog/SoftCover';
 import { addOwned } from '@/features/library/libraryApi';
 import { ListedSwitch } from '@/features/library/ListedSwitch';
 import { useMyConversations } from '@/features/offers/offersApi';
@@ -31,6 +33,10 @@ import type { Listing } from './useListing';
 /** The game is still the user's: not swapped, sold or taken down. */
 export const isLive = ({ status }: Pick<Listing, 'status'>) =>
   status !== 'traded' && status !== 'sold' && status !== 'removed';
+
+/** Others can find it, or a deal holds it. */
+export const isSeen = ({ status }: Pick<Listing, 'status'>) =>
+  status === 'active' || status === 'reserved';
 
 const STATUS_TONE: Record<ListingStatus, BadgeTone> = {
   draft: 'neutral',
@@ -73,6 +79,7 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
       toast.show(t('listings.mine.changeFailed'), 'error', { retry: () => change(on, done) });
     });
   };
+  const on = waiting ? asked.on : isSeen(listing);
   const list = (on: boolean) =>
     change(on, () =>
       toast.show(on ? t('library.listedAgain', { terms }) : t('library.hidden'), 'success', {
@@ -82,9 +89,25 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
     );
 
   return (
-    <Card className="overflow-hidden" testID={`my-listing-${listing.id}`}>
+    <Card
+      className={cn('overflow-hidden', on && 'border-primary')}
+      testID={`my-listing-${listing.id}`}
+    >
+      {on && listing.coverImageId ? (
+        <SoftCover
+          coverImageId={listing.coverImageId}
+          tone="soft-wine"
+          dim={0.7}
+          size="cover_small"
+        />
+      ) : null}
       <View className="flex-row items-center gap-3 p-3">
-        <View className="h-[80px] w-[52px] overflow-hidden rounded-[10px] bg-surface-raised">
+        <View
+          className={cn(
+            'h-[80px] w-[52px] overflow-hidden rounded-[10px] bg-surface-raised',
+            !on && !closed && 'opacity-60',
+          )}
+        >
           <CaseStrip platform={listing.platform} />
           {photo || listing.coverImageId ? (
             <Image
@@ -110,7 +133,7 @@ export function MyListing({ listing, managing = false }: { listing: Listing; man
             {editable ? (
               <ListedSwitch
                 title={listing.gameTitle}
-                on={waiting ? asked.on : listing.status === 'active'}
+                on={on}
                 terms={terms}
                 busy={waiting}
                 onChange={list}
