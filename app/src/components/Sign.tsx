@@ -35,9 +35,11 @@ export function PriceTag({
       style={{
         width,
         height: (width * 20) / 48,
-        // After the hole and the W, which are on the left in every language.
-        paddingLeft: width * 0.37,
-        paddingRight: width * 0.06,
+        // After the hole and the W, which are on the left in every language. In Hebrew the phone turns `left` into
+        // right, which put the price on the W: so the tag has a direction of its own.
+        direction: 'ltr',
+        paddingStart: width * 0.37,
+        paddingEnd: width * 0.06,
         transform: [{ rotate: '-6deg' }],
       }}
       testID={testID}
