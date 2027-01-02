@@ -27,6 +27,7 @@ const REASON_TITLE_KEY: Record<SignInReason, string> = {
   message: 'auth.reasons.message',
   wantlist: 'auth.reasons.wantlist',
   stash: 'auth.reasons.stash',
+  matches: 'auth.reasons.matches',
   alert: 'auth.reasons.alert',
   add: 'auth.reasons.add',
   inbox: 'auth.reasons.inbox',
