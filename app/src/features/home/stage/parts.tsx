@@ -91,7 +91,6 @@ export function Phone({
   clock,
   shot,
   yaw,
-  scroll = 0,
   dim,
   children,
 }: {
@@ -99,8 +98,6 @@ export function Phone({
   shot: number;
   /** Degrees it's turned at first; it ends turned the other way. */
   yaw: number;
-  /** How much longer than the phone the picture is: it scrolls to its end. */
-  scroll?: number;
   /** A worklet: how dark the screen is. */
   dim?: (t: number) => number;
   /** On its screen. */
@@ -117,9 +114,6 @@ export function Phone({
       ],
     };
   });
-  const picture = useAnimatedStyle(() => ({
-    transform: [{ translateY: keys(clock.get(), [1.1, 4.7], [0, -scroll]) }],
-  }));
   const glare = useAnimatedStyle(() => ({
     transform: [{ translateX: keys(clock.get(), [0.5, 2.7], [-SCREEN.width * 1.4, SCREEN.width]) }],
   }));
@@ -139,15 +133,13 @@ export function Phone({
       ]}
     >
       <View style={{ ...SCREEN, borderRadius: 23, overflow: 'hidden', backgroundColor: colors.bg }}>
-        <Animated.View style={picture}>
-          <Image
-            source={shot}
-            style={{ width: SCREEN.width, height: SCREEN.height + scroll }}
-            contentFit="cover"
-            contentPosition="top"
-            accessible={false}
-          />
-        </Animated.View>
+        <Image
+          source={shot}
+          style={{ width: SCREEN.width, height: SCREEN.height }}
+          contentFit="cover"
+          contentPosition="top"
+          accessible={false}
+        />
         {children}
         <Animated.View style={[{ position: 'absolute', top: 0, left: 0 }, glare]}>
           <Image
