@@ -69,7 +69,6 @@ function RootNavigator() {
   if (auth.status === 'loading') return <Splash />;
   return (
     <>
-      <LeaveGuard />
       <PushBridge />
       <ResumeSignIn />
       <MonitoringBridge />
@@ -133,6 +132,8 @@ function RootNavigator() {
           options={{ presentation: 'transparentModal', animation: 'none' }}
         />
       </Stack>
+      {/* Last: its message stands over everything. */}
+      <LeaveGuard />
     </>
   );
 }

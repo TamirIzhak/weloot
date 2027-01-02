@@ -611,7 +611,9 @@
       "loadFailed": "Couldn’t load this listing.",
       "uploading": "Uploading…",
       "uploadFailed": "A photo didn’t upload. Tap it to try again, or remove it.",
-      "add": "Add a photo"
+      "add": "Add a photo",
+      "cameraShort": "Camera",
+      "libraryShort": "Gallery"
     },
     "status": {
       "draft": "Draft",

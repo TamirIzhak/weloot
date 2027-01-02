@@ -226,7 +226,7 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
       {refused ? (
         <Button
           variant="secondary"
-          fullWidth
+          className="self-center"
           label={t('listings.identify.camera.openSettings')}
           onPress={() => void Linking.openSettings()}
           testID="photos-settings"
@@ -234,24 +234,26 @@ export function PhotosScreen({ listingId, onDone }: { listingId: string; onDone:
       ) : null}
 
       <View className="gap-3">
-        <Button
-          variant="secondary"
-          fullWidth
-          label={t('listings.photos.camera')}
-          icon={<Ionicons name="camera-outline" size={20} color={colors['text-primary']} />}
-          disabled={remaining <= 0}
-          onPress={() => void add('camera')}
-          testID="photos-camera"
-        />
-        <Button
-          variant="secondary"
-          fullWidth
-          label={t('listings.photos.library')}
-          icon={<Ionicons name="images-outline" size={20} color={colors['text-primary']} />}
-          disabled={remaining <= 0}
-          onPress={() => void add('library')}
-          testID="photos-library"
-        />
+        <View className="flex-row gap-3">
+          <Button
+            variant="secondary"
+            className="flex-1"
+            label={t('listings.photos.cameraShort')}
+            icon={<Ionicons name="camera-outline" size={20} color={colors['text-primary']} />}
+            disabled={remaining <= 0}
+            onPress={() => void add('camera')}
+            testID="photos-camera"
+          />
+          <Button
+            variant="secondary"
+            className="flex-1"
+            label={t('listings.photos.libraryShort')}
+            icon={<Ionicons name="images-outline" size={20} color={colors['text-primary']} />}
+            disabled={remaining <= 0}
+            onPress={() => void add('library')}
+            testID="photos-library"
+          />
+        </View>
         <Button
           size="lg"
           fullWidth

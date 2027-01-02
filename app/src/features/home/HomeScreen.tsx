@@ -250,7 +250,9 @@ const blocksOf = (items: readonly ListingTileData[]) => {
     blocks.push(items.slice(at, at + size));
     at += size;
   }
-  const left = items.slice(at);
+  // Whole rows only, when there's enough above: the rest is behind "All listings".
+  const rest = items.length - at;
+  const left = items.slice(at, blocks.length > 0 ? at + Math.floor(rest / 3) * 3 : undefined);
   if (left.length > 0) blocks.push(left);
   return blocks;
 };
@@ -297,11 +299,9 @@ function More({
           )}
       </View>
       {shown >= blocks.length ? (
-        <View className="px-4 pt-2">
+        <View className="items-center pt-1">
           <Button
             variant="secondary"
-            size="lg"
-            fullWidth
             label={t('home.allGames')}
             onPress={() => router.push({ pathname: '/feed/[kind]', params: { kind: 'games' } })}
             testID="home-all-games"

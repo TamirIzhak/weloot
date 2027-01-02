@@ -420,7 +420,7 @@ function SignOutButton() {
   return (
     <Button
       variant="secondary"
-      fullWidth
+      className="self-center"
       label={t('auth.signOut')}
       loading={leaving}
       onPress={() => {

@@ -197,6 +197,7 @@ export function ListingForm({ uid, editing }: { uid: string; editing?: Listing }
       {editing ? (
         <Button
           variant="secondary"
+          className="self-start"
           label={t('listings.mine.photos')}
           onPress={() =>
             router.push({ pathname: '/listings/[id]/photos', params: { id: editing.id } })

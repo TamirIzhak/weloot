@@ -411,6 +411,7 @@ function ToLibrary() {
   return (
     <Button
       variant="secondary"
+      className="self-center"
       label={t('chat.deal.toLibrary')}
       onPress={() => router.push({ pathname: '/me/[section]', params: { section: 'library' } })}
       testID="deal-to-library"

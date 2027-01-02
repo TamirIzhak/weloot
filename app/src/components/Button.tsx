@@ -6,7 +6,7 @@ import { colors } from '@/theme/tokens';
 import { cn } from './cn';
 import { Text } from './Text';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'remove';
 /** `third`: as tall as `lg`, for three side by side on a phone; a long label shrinks to fit. */
 export type ButtonSize = 'md' | 'lg' | 'third';
 
@@ -15,6 +15,7 @@ const CONTAINER: Record<ButtonVariant, string> = {
   secondary: 'bg-surface border-2 border-border active:bg-surface-raised',
   ghost: 'bg-transparent active:bg-surface',
   danger: 'bg-danger active:opacity-80',
+  remove: 'bg-transparent active:bg-surface',
 };
 
 const LABEL: Record<ButtonVariant, string> = {
@@ -22,6 +23,7 @@ const LABEL: Record<ButtonVariant, string> = {
   secondary: 'text-text-primary',
   ghost: 'text-accent',
   danger: 'text-bg',
+  remove: 'text-danger',
 };
 
 const LOADER: Record<ButtonVariant, string> = {
@@ -29,6 +31,7 @@ const LOADER: Record<ButtonVariant, string> = {
   secondary: colors['text-primary'],
   ghost: colors['text-primary'],
   danger: colors.bg,
+  remove: colors.danger,
 };
 
 const SIZE: Record<ButtonSize, string> = {
@@ -46,6 +49,7 @@ export type ButtonProps = {
   disabled?: boolean;
   /** Icon shown before the label (start side, so it flips in RTL). */
   icon?: ReactNode;
+  /** For a screen's one main action. What stands beside it is as wide as its words (owner, 2027-01-02). */
   fullWidth?: boolean;
   accessibilityHint?: string;
   testID?: string;

@@ -240,7 +240,7 @@ function AddressForm({
           <View className="gap-3">
             <Button
               variant="secondary"
-              fullWidth
+              className="self-start"
               label={t('location.useCurrent')}
               icon={<Ionicons name="navigate-outline" size={18} color={colors['text-primary']} />}
               loading={busy === 'locating'}
@@ -288,8 +288,8 @@ function AddressForm({
 
           {existing ? (
             <Button
-              variant="danger"
-              fullWidth
+              variant="remove"
+              className="self-center"
               label={t('location.form.delete')}
               loading={busy === 'deleting'}
               disabled={busy !== null && busy !== 'deleting'}

@@ -122,10 +122,10 @@ export function MethodsStep({ title, onPhone }: { title: string; onPhone: () => 
         </>
       ) : null}
       <Button
-        size="lg"
-        fullWidth
+        variant="secondary"
+        className="self-center"
         label={t('auth.methods.phone')}
-        icon={<Ionicons name="call-outline" size={22} color={colors['on-primary']} />}
+        icon={<Ionicons name="call-outline" size={22} color={colors['text-primary']} />}
         disabled={busy !== null}
         onPress={onPhone}
         testID="sign-in-phone"
