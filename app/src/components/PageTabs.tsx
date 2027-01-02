@@ -14,6 +14,7 @@ export function PageTabs<Key extends string>({
   open,
   onOpen,
   at,
+  compact = false,
   testID,
 }: {
   tabs: readonly { key: Key; label: string; sign?: SignName }[];
@@ -21,6 +22,8 @@ export function PageTabs<Key extends string>({
   onOpen: (key: Key) => void;
   /** Which page is in view while they're swiped (SwipePages): the line goes along. */
   at?: SharedValue<number>;
+  /** Smaller words, where they come with a number. */
+  compact?: boolean;
   /** Each tab is `<testID>-<key>`. */
   testID: string;
 }) {
@@ -40,11 +43,15 @@ export function PageTabs<Key extends string>({
             )}
             testID={`${testID}-${key}`}
           >
-            {sign ? <Sign name={sign} size={26} /> : null}
+            {sign ? <Sign name={sign} size={compact ? 22 : 26} /> : null}
             <Text
               variant="subheading"
               numberOfLines={1}
-              className={cn('shrink text-[20px]', selected ? 'text-accent' : 'text-text-primary')}
+              adjustsFontSizeToFit={compact}
+              className={cn(
+                compact ? 'shrink text-[17px]' : 'shrink text-[20px]',
+                selected ? 'text-accent' : 'text-text-primary',
+              )}
             >
               {label}
             </Text>

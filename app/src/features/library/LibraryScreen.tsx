@@ -19,9 +19,11 @@ import {
   LoadingRows,
 } from '@/components';
 import { coverUrl } from '@/features/catalog/igdbImages';
+import { StashGroups, type StashGroup } from '@/features/stash/StashGroups';
 import { isCalled, StashSearch } from '@/features/stash/StashSearch';
-import { isLive, MyListing } from '@/features/listings/MyListing';
+import { isLive, isSeen, MyListing } from '@/features/listings/MyListing';
 import { useMyListings } from '@/features/listings/myListings';
+import type { Listing } from '@/features/listings/useListing';
 import { useNews, waitingKey } from '@/features/news/news';
 import { useWantToggle } from '@/features/wantlist/useWantToggle';
 import { removeWant } from '@/features/wantlist/wantlistApi';
@@ -31,11 +33,18 @@ import { useLibrary, useOfferOwned, type OwnedGame } from './libraryApi';
 import { ListedSwitch } from './ListedSwitch';
 import { useOwned } from './useOwned';
 
+/** The user's listings that are still theirs, and what they have besides: a listed game is there once. */
+export function splitLibrary(games: readonly OwnedGame[], listings: readonly Listing[]) {
+  const live = listings.filter(isLive);
+  const listed = new Set(live.map((l) => libraryKey(l.igdbGameId, l.platform)));
+  return { live, unlisted: games.filter((game) => !listed.has(game.id)) };
+}
+
 const gotKey = (game: OwnedGame) => waitingKey(game.fromDeal ?? '', `got-${game.id}`);
 
 /**
- * The stash → My library (#181, #233): everything the user has, what's listed first. Only they see the rest; one tap
- * offers a game. `managing` is a listing to open for changes; while it isn't the page in view (`open`), it asks nothing.
+ * The stash → My library (#181, #233): everything the user has, what's listed first and lit up. Only they see the rest; one
+ * tap offers a game. `managing` is a listing to open for changes; while it isn't the page in view (`open`), it asks nothing.
  */
 export function LibraryScreen({
   uid,
@@ -43,6 +52,7 @@ export function LibraryScreen({
   offering,
   onOffered,
   open = true,
+  limit = Infinity,
 }: {
   uid: string;
   managing?: string;
@@ -50,6 +60,8 @@ export function LibraryScreen({
   offering?: string | undefined;
   onOffered?: () => void;
   open?: boolean;
+  /** How many games to draw: more as the page is scrolled. */
+  limit?: number;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
@@ -59,6 +71,7 @@ export function LibraryScreen({
   const offer = useOfferOwned();
   const owned = useOwned(uid);
   const [query, setQuery] = useState('');
+  const [asks, setAsks] = useState<StashGroup>('all');
   const [showClosed, setShowClosed] = useState(false);
   const { wishFor } = useWantToggle();
   const ready = useNews((s) => s.ready);
@@ -87,11 +100,8 @@ export function LibraryScreen({
   if (library.status === 'loading' || mine.status === 'loading') return <LoadingRows />;
   if (library.status === 'error' || mine.status === 'error')
     return <ErrorState title={t('library.loadFailed')} />;
-  const live = mine.listings.filter(isLive);
   const closed = mine.listings.filter((listing) => !isLive(listing));
-  const listed = new Set(live.map((l) => libraryKey(l.igdbGameId, l.platform)));
-  // A listed game shows once, as its listing.
-  const unlisted = library.games.filter((game) => !listed.has(game.id));
+  const { live, unlisted } = splitLibrary(library.games, mine.listings);
   // A game from a swap that's still wanted: asked about once.
   const arrived = library.games.find(
     (game) =>
@@ -158,16 +168,38 @@ export function LibraryScreen({
       </>
     );
   }
-  const shownLive = live.filter((listing) => isCalled(listing.gameTitle, query));
-  const shownOwned = unlisted.filter((game) => isCalled(game.gameTitle, query));
+  const seen = live.filter(isSeen).length;
+  const counts = {
+    all: live.length + unlisted.length,
+    lit: seen,
+    dark: live.length - seen + unlisted.length,
+  };
+  // The last one of a group was listed or hidden: back to all of them.
+  const group = counts[asks] > 0 ? asks : 'all';
+  const foundLive = live.filter(
+    (listing) =>
+      isCalled(listing.gameTitle, query) &&
+      (group === 'all' || isSeen(listing) === (group === 'lit')),
+  );
+  // The one they came to change is drawn however long the list is.
+  const shownLive = [
+    ...foundLive.filter((listing) => listing.id === managing),
+    ...foundLive.filter((listing) => listing.id !== managing),
+  ].slice(0, limit);
+  const foundOwned =
+    group === 'lit' ? [] : unlisted.filter((game) => isCalled(game.gameTitle, query));
+  const shownOwned = foundOwned.slice(0, Math.max(0, limit - shownLive.length));
+  const allDrawn = shownLive.length + shownOwned.length === foundLive.length + foundOwned.length;
   return (
     <View className="gap-3" testID="library">
-      <StashSearch
-        count={live.length + unlisted.length}
-        query={query}
-        onQuery={setQuery}
-        testID="library-search"
+      <StashGroups
+        counts={counts}
+        labels={{ lit: t('library.groupListed'), dark: t('library.groupUnlisted') }}
+        open={group}
+        onOpen={setAsks}
+        testID="library-group"
       />
+      <StashSearch query={query} onQuery={setQuery} testID="library-search" />
       {shownLive.length + shownOwned.length === 0 ? (
         <Text tone="secondary">{t('stash.notFound')}</Text>
       ) : null}
@@ -176,7 +208,7 @@ export function LibraryScreen({
       ))}
       {shownOwned.map((game) => (
         <Card key={game.id} className="flex-row items-center gap-3 p-3" testID={`owned-${game.id}`}>
-          <View className="h-[80px] w-[52px] overflow-hidden rounded-[10px] bg-surface-raised">
+          <View className="h-[80px] w-[52px] overflow-hidden rounded-[10px] bg-surface-raised opacity-60">
             <CaseStrip platform={game.platform} />
             {game.coverImageId ? (
               <Image
@@ -210,7 +242,7 @@ export function LibraryScreen({
           </View>
         </Card>
       ))}
-      {query ? null : history}
+      {query || group !== 'all' || !allDrawn ? null : history}
       {arrivedAsk}
     </View>
   );

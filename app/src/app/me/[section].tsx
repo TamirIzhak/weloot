@@ -9,9 +9,13 @@ import { PageTabs, SwipePages, Text } from '@/components';
 import { AlertsScreen } from '@/features/alerts/AlertsScreen';
 import { useAuth } from '@/features/auth/AuthProvider';
 import type { StashList } from '@/features/library/AddGamesScreen';
-import { LibraryScreen } from '@/features/library/LibraryScreen';
+import { useLibrary } from '@/features/library/libraryApi';
+import { LibraryScreen, splitLibrary } from '@/features/library/LibraryScreen';
+import { useMyListings } from '@/features/listings/myListings';
 import { GrowingScroll } from '@/features/stash/GrowingScroll';
 import { WantlistScreen } from '@/features/wantlist/WantlistScreen';
+import { useWantlist } from '@/features/wantlist/wantlistApi';
+import { currentLanguage, formatNumber } from '@/i18n';
 import { StashBar } from '@/navigation/TabBar';
 import { TAB_BAR_HEIGHT } from '@/navigation/TabBarVisibility';
 import { colors } from '@/theme/tokens';
@@ -20,18 +24,35 @@ const CHEST = require('../../../assets/images/chest.png') as number;
 const TABS = ['wantlist', 'library'] as const;
 
 /** What the user looks for and what they have, side by side (#226). */
-function GameTabs({ open, at }: { open: StashList; at: SharedValue<number> }) {
+function GameTabs({ uid, open, at }: { uid: string; open: StashList; at: SharedValue<number> }) {
   const { t } = useTranslation();
   const router = useRouter();
+  const wants = useWantlist(uid);
+  const library = useLibrary(uid);
+  const mine = useMyListings(uid);
+  const have =
+    library.status === 'ready' && mine.status === 'ready'
+      ? splitLibrary(library.games, mine.listings)
+      : null;
+  const counts = {
+    wantlist: wants.status === 'ready' ? wants.items.length : null,
+    library: have && have.live.length + have.unlisted.length,
+  };
+  const named = (key: StashList) => {
+    const list = t(`profile.games.${key}`);
+    const n = counts[key];
+    return n ? t('stash.count', { list, n: formatNumber(n, currentLanguage()) }) : list;
+  };
   return (
     <PageTabs
       tabs={TABS.map((key) => ({
         key,
-        label: t(`profile.games.${key}`),
+        label: named(key),
         sign: key === 'wantlist' ? 'wanted' : 'library',
       }))}
       open={open}
       at={at}
+      compact
       // Changes this page, so Back leaves it at once.
       onOpen={(section) => router.setParams({ section })}
       testID="games-tab"
@@ -82,7 +103,7 @@ export default function MySection() {
         }}
       />
       <View className="rounded-b-3xl bg-header px-4 pb-4">
-        <GameTabs open={list} at={at} />
+        <GameTabs uid={uid} open={list} at={at} />
       </View>
       <SwipePages
         keys={TABS}
@@ -109,6 +130,7 @@ export default function MySection() {
                   offering={offer}
                   onOffered={() => router.setParams({ offer: undefined })}
                   open={list === 'library'}
+                  limit={limit}
                 />
               ) : (
                 <WantlistScreen uid={uid} limit={limit} />

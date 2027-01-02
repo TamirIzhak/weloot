@@ -835,7 +835,9 @@
     },
     "marked": "Listing saved",
     "gameWanted": "This game is already in your wanted games.",
-    "removed": "Removed from your wanted games"
+    "removed": "Removed from your wanted games",
+    "groupFound": "Available",
+    "groupMissing": "Not available"
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",
@@ -1096,13 +1098,17 @@
     "stillWantedYes": "Yes, remove",
     "stillWantedNo": "Keep it",
     "stillWantedMistake": "Tapped by mistake, don’t add",
-    "more": "More options"
+    "more": "More options",
+    "groupListed": "Listed",
+    "groupUnlisted": "Not listed"
   },
   "stash": {
     "title": "The stash",
     "count": "{{list}} ({{n}})",
     "notFound": "No such game here",
-    "search": "Search ({{n}})"
+    "search": "Search ({{n}})",
+    "all": "All",
+    "find": "Search"
   },
   "addGames": {
     "title": "Add games",

@@ -239,6 +239,46 @@ describe('a listed game', () => {
     expect(screen.queryByTestId('action-sold')).toBeNull();
   });
 
+  it('lights up what is listed, and shows each kind alone with how many there are', async () => {
+    mockGames = [owned(5, 'ps5', 'Returnal'), owned(6, 'ps5', 'Hades')];
+    mockState = {
+      status: 'ready',
+      listings: [
+        listing({ coverImageId: 'co1' }),
+        listing({ id: 'l2', igdbGameId: 7, gameTitle: 'Hidden one', status: 'paused' }),
+      ],
+    };
+    await show();
+    expect(screen.getByTestId('library-group-all')).toHaveTextContent('4All');
+    expect(screen.getByTestId('library-group-lit')).toHaveTextContent('1Listed');
+    expect(screen.getByTestId('library-group-dark')).toHaveTextContent('3Not listed');
+    expect(screen.getAllByTestId('soft-cover')).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('library-group-lit'));
+    expect(screen.getByText('Elden Ring')).toBeTruthy();
+    expect(screen.queryByText('Hidden one')).toBeNull();
+    expect(screen.queryByText('Returnal')).toBeNull();
+    await fireEvent.press(screen.getByTestId('library-group-dark'));
+    expect(screen.queryByText('Elden Ring')).toBeNull();
+    expect(screen.getByText('Hidden one')).toBeTruthy();
+    expect(screen.getByText('Returnal')).toBeTruthy();
+  });
+
+  it('draws only the start of a big library, and the listing they came for whatever its place', async () => {
+    mockGames = Array.from({ length: 1000 }, (_, i) => owned(i + 1, 'ps5', `Game ${i + 1}`));
+    mockState = {
+      status: 'ready',
+      listings: Array.from({ length: 50 }, (_, i) =>
+        listing({ id: `l${i}`, igdbGameId: 5000 + i, gameTitle: `Listed ${i}` }),
+      ),
+    };
+    await render(wrap(<LibraryScreen uid="u1" limit={30} managing="l49" />));
+    expect(screen.getAllByTestId(/^my-listing-/)).toHaveLength(30);
+    expect(screen.getByTestId('my-listing-l49')).toBeTruthy();
+    expect(screen.queryAllByTestId(/^owned-\d+_ps5$/)).toHaveLength(0);
+    await fireEvent.changeText(screen.getByTestId('library-search'), 'game 999');
+    expect(screen.getByTestId('owned-999_ps5')).toBeTruthy();
+  });
+
   it('shows once when it is in the library too; closed ones only when asked for', async () => {
     mockGames = [owned(119133, 'ps5', 'Elden Ring'), owned(5, 'ps5', 'Returnal')];
     mockState = {
