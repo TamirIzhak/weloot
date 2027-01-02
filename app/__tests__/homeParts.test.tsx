@@ -55,14 +55,16 @@ describe('WantButton', () => {
 
   it('fills when a game goes in, stays a poster, and comes off with a tap', async () => {
     await render(<Sign initially={false} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Add Zelda to Wanted' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add Zelda to your wanted games' }));
     expect(screen.getByTestId('want-stamp')).toBeTruthy();
     await act(async () => {
       jest.advanceTimersByTime(1000);
     });
     expect(screen.queryByTestId('want-stamp')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Remove Zelda from Wanted' }));
-    expect(screen.getByRole('button', { name: 'Add Zelda to Wanted' })).toBeTruthy();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Remove Zelda from your wanted games' }),
+    );
+    expect(screen.getByRole('button', { name: 'Add Zelda to your wanted games' })).toBeTruthy();
   });
 });
 

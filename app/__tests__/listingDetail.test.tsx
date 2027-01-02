@@ -213,7 +213,7 @@ describe('ListingDetailScreen', () => {
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.getByText('Elden Ring')).toBeTruthy();
     expect(screen.getByText('PS5')).toBeTruthy();
-    expect(screen.getByTestId('listing-offer')).toHaveTextContent(/₪150.*or trade/);
+    expect(screen.getByTestId('listing-offer')).toHaveTextContent(/₪150.*or swap/);
     expect(screen.getByText('Like new')).toBeTruthy();
     expect(screen.getByText('Original case included')).toBeTruthy();
     expect(screen.getByTestId('listing-place')).toHaveTextContent(/^Tel Aviv.* · ~\d+ km/);
@@ -271,7 +271,7 @@ describe('ListingDetailScreen', () => {
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.getByText(/gamer_dan/)).toBeTruthy();
     expect(screen.getByText('★ 4.8 (12 ratings)')).toBeTruthy();
-    expect(screen.getByText('Completed trades: 9 · Member since March 2026')).toBeTruthy();
+    expect(screen.getByText('Completed swaps: 9 · Member since March 2026')).toBeTruthy();
 
     mockProfile = { ...PROFILE, profile: { ...PROFILE.profile, ratingCount: 0, ratingAvg: 0 } };
     await renderScreen(<ListingDetailScreen listingId="l1" />);
@@ -401,7 +401,7 @@ describe('ListingDetailScreen', () => {
     listingDoc({ ...LISTING, status: 'traded' });
     await renderScreen(<ListingDetailScreen listingId="l1" />);
     expect(screen.getByTestId('listing-gone')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Search for other copies'));
+    await fireEvent.press(screen.getByText('Search for other listings'));
     expect(mockReplace).toHaveBeenCalledWith('/search');
   });
 });

@@ -266,7 +266,7 @@ describe('useWantToggle', () => {
     await act(async () => result.current.toggle({ igdbGameId: 1942, gameTitle: 'The Witcher 3' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(mockSetDoc).toHaveBeenCalledTimes(2);
-    expect(await screen.findByText(/Added to Wanted/)).toBeTruthy();
+    expect(await screen.findByText(/Added to your wanted games/)).toBeTruthy();
   });
 
   it('refuses to grow past the limit', async () => {
@@ -332,7 +332,7 @@ describe('WantlistScreen', () => {
       }),
     );
     expect(screen.getByTestId('want-copies-119133_ps5')).toHaveTextContent(
-      /3 copies near you, from .*₪80/,
+      /3 listings near you, from .*₪80/,
     );
     expect(screen.getByTestId('want-none-119388_any')).toHaveTextContent(/None near you now/);
     await fireEvent.press(screen.getByTestId('want-copies-119133_ps5'));
@@ -346,9 +346,9 @@ describe('WantlistScreen', () => {
     mockDocs = [{ ...ELDEN, data: { ...ELDEN.data, exactConsole: true } }, ZELDA];
     listed(copy('b', 119133, 'ps4', { playsOn: ['ps5'] }), copy('z', 119388, 'switch2'));
     await renderScreen(<WantlistScreen uid="me" />);
-    expect(screen.getByTestId('want-copies-119133_ps5')).toHaveTextContent(/1 copy/);
+    expect(screen.getByTestId('want-copies-119133_ps5')).toHaveTextContent(/1 listing/);
     expect(screen.queryByRole('switch')).toBeNull();
-    expect(screen.getByTestId('want-copies-119388_any')).toHaveTextContent(/1 copy, for swap/);
+    expect(screen.getByTestId('want-copies-119388_any')).toHaveTextContent(/1 listing, to swap/);
     await fireEvent.press(screen.getByTestId('want-copies-119388_any'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'z' } });
   });
@@ -365,7 +365,7 @@ describe('WantlistScreen', () => {
     expect(screen.getByText('Any console')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-remove-119133_ps5'));
     expect(mockDeleteDoc).toHaveBeenCalledWith('wantlist/me/items/119133_ps5');
-    expect(await screen.findByText('Removed from Wanted')).toBeTruthy();
+    expect(await screen.findByText('Removed from your wanted games')).toBeTruthy();
   });
 
   it('shares the want list as text (#50)', async () => {

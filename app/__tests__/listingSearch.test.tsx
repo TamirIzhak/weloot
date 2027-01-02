@@ -336,7 +336,7 @@ describe('Search tab', () => {
     mockMarked = new Set(['l1']);
     await render(<ListingSearchScreen />);
     await type('elden');
-    expect(screen.getByLabelText('Remove Elden Ring from Wanted')).toBeTruthy();
+    expect(screen.getByLabelText('Remove Elden Ring from your wanted games')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('want-l1'));
     expect(mockToggleWant).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'l1', igdbGameId: 119133, platform: 'ps5' }),
@@ -375,7 +375,7 @@ describe('Search tab', () => {
     });
     // ~80 km from Haifa to Tel Aviv
     expect(
-      screen.getByLabelText(/Elden Ring, PS5, Like new, Trade · ₪150, Real photos, Tel Aviv/),
+      screen.getByLabelText(/Elden Ring, PS5, Like new, Swap · ₪150, Real photos, Tel Aviv/),
     ).toBeTruthy();
 
     await fireEvent.press(screen.getByTestId('search-filters-toggle'));
@@ -748,7 +748,7 @@ describe('Search tab', () => {
       expect(
         screen.getByText(/^No one has .*Zelda: Tears of the Kingdom.* listed yet$/),
       ).toBeTruthy();
-      expect(screen.getByText('Add to Wanted')).toBeTruthy();
+      expect(screen.getByText('Add to wanted games')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('empty-notify'));
       expect(mockNotifyToggle).toHaveBeenCalledWith({
         igdbGameId: 119388,

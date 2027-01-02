@@ -102,7 +102,7 @@ const owned = (igdbGameId: number, platform: string, gameTitle: string) => ({
 describe('a listed game', () => {
   it('says what a game is listed for, opens its page, and offers what can be done with it', async () => {
     await show();
-    expect(screen.getByText(/Listed: Trade or ₪150/)).toBeTruthy();
+    expect(screen.getByText(/Listed: Swap or ₪150/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('to-listing-l1'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/listings/[id]', params: { id: 'l1' } });
     expect(screen.queryByTestId('listing-actions')).toBeNull();
@@ -158,7 +158,7 @@ describe('a listed game', () => {
     await screen.unmount();
     await show();
     await fireEvent(screen.getByTestId('listed-l1'), 'valueChange', true);
-    expect(await screen.findByText(/Listed again: Trade or ₪150/)).toBeTruthy();
+    expect(await screen.findByText(/Listed again: Swap or ₪150/)).toBeTruthy();
   });
 
   it('has no switch while a deal holds it', async () => {

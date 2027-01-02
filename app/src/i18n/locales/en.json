@@ -79,11 +79,11 @@
       },
       "near": {
         "title": "Next game? Next door.",
-        "body": "Every listing is one copy. Who’s first?"
+        "body": "First come, first served"
       },
       "stash": {
         "title": "No more gathering dust",
-        "body": "All your games in one stash",
+        "body": "All your games in one place",
         "out": "Swap it on!"
       }
     },
@@ -249,8 +249,8 @@
     "close": "Close",
     "reasons": {
       "offer": "Sign in to send your offer",
-      "question": "Sign in to ask the owner",
-      "wantlist": "Sign in to save your wanted games",
+      "question": "Sign in to ask about the game",
+      "wantlist": "Sign in to save games you want",
       "alert": "Sign in to get alerts",
       "add": "Sign in to list your game",
       "inbox": "Sign in to see your offers and chats",
@@ -267,12 +267,12 @@
       "discord": "Continue with Discord",
       "phone": "Phone number",
       "notSetUp": "Not set up yet (development build).",
-      "phoneNote": "We’ll also ask to verify your phone once, the first time you make an offer, send a message or post a game.",
+      "phoneNote": "We’ll also ask to verify your phone once, the first time you make an offer, send a message or list a game.",
       "or": "or"
     },
     "verifyPhone": {
       "title": "Verify your phone",
-      "subtitle": "Once per account, before your first offer, message or post. We’ll text you a code. Other users never see your number."
+      "subtitle": "Once per account, before your first offer, message or listing. We’ll text you a code. Other users never see your number."
     }
   },
   "profile": {
@@ -383,7 +383,7 @@
     "form": {
       "addTitle": "Add an address",
       "editTitle": "Edit address",
-      "subtitle": "Saved for your next posts. Only you see the address; your listings show the area.",
+      "subtitle": "Saved for your next listings. Only you see the address; your listings show the area.",
       "labelTitle": "Name",
       "home": "Home",
       "work": "Work",
@@ -466,7 +466,7 @@
         "addresses": "Your saved addresses",
         "username": "Your username (others can take it)"
       },
-      "kept": "Your past ratings and messages stay with the people you traded with, shown as “deleted_user”.",
+      "kept": "Your past ratings and messages stay with the people you swapped with, shown as “deleted_user”.",
       "confirm": "I understand that my account and data will be deleted.",
       "button": "Delete my account",
       "done": "Your account was deleted.",
@@ -486,7 +486,7 @@
       "placeholder": "Search by name, e.g. Zelda",
       "hint": "Type a game’s name. Typos are fine.",
       "emptyTitle": "No games found",
-      "emptyBody": "Try another spelling or remove the platform filter.",
+      "emptyBody": "Try another spelling or remove the console filter.",
       "error": "Search isn’t working right now. Try again.",
       "notConfigured": "Game search isn’t set up yet (Algolia keys missing).",
       "anyPlatform": "Search all consoles"
@@ -509,7 +509,7 @@
       "alsoOpen": "Open to other offers too",
       "none": "No game chosen: your listing says it’s open to offers.",
       "open": "Open to offers",
-      "wants": "Wants for it",
+      "wants": "Wants in return",
       "only": "Only these games",
       "youHaveIt": "You have what they want"
     },
@@ -528,7 +528,7 @@
       "unknownBarcode": "We don’t know this barcode yet. Search for the game, and we’ll remember it.",
       "scanAgain": "Scan again",
       "searchInstead": "Search instead",
-      "whichPlatform": "Which console is your copy for?",
+      "whichPlatform": "Which console is your game for?",
       "continue": "Continue",
       "otherGame": "Choose another game",
       "camera": {
@@ -553,9 +553,9 @@
       "locationHint": "Others see only the area and an approximate distance.",
       "condition": "Condition",
       "hasCase": "Original case included",
-      "availability": "Available for",
+      "availability": "What are you offering?",
       "availabilityHint": "Choose one or both.",
-      "forTrade": "Trade",
+      "forTrade": "Swap",
       "forSale": "Sale",
       "price": "Asking price ({{currency}})",
       "pricePlaceholder": "150",
@@ -569,7 +569,7 @@
         "title": "Still missing: {{items}}",
         "location": "a place",
         "condition": "condition",
-        "availability": "trade or sale",
+        "availability": "swap or sale",
         "price": "a price"
       },
       "alsoXboxOne": "The box also says Xbox One",
@@ -597,7 +597,7 @@
     },
     "photos": {
       "title": "Photos",
-      "body": "Up to 6 photos of your actual copy: the disc, the case, anything worth showing. Location data is removed.",
+      "body": "Up to 6 photos of your own game: the disc, the case, anything worth showing. Location data is removed.",
       "badge": "Real photos",
       "camera": "Take a photo",
       "library": "Choose from gallery",
@@ -629,7 +629,7 @@
       "remove": "Take it down",
       "cancel": "Cancel",
       "whoWith": "Who with?",
-      "whoWithHint": "Swaps with WeLoot users will be listed here once chats arrive.",
+      "whoWithHint": "People you chatted with about this game show up here.",
       "outside": "Someone outside WeLoot",
       "removeConfirm": "Take this listing down? The game stays in your library, and only you will see it.",
       "changeFailed": "Couldn’t update the listing. Try again.",
@@ -643,14 +643,14 @@
     "tile": {
       "distance": "~{{km}} km",
       "wantsYours": "Wants your {{title}}",
-      "copies": "{{n}} copies"
+      "copies": "{{n}} listings"
     },
     "detail": {
       "title": "Game",
       "loadFailed": "Couldn’t load this listing. Check your connection.",
       "goneTitle": "This listing isn’t available anymore",
       "goneBody": "The owner paused, closed or removed it.",
-      "searchOthers": "Search for other copies",
+      "searchOthers": "Search for other listings",
       "case": "Case",
       "caseYes": "Original case included",
       "caseNo": "No case",
@@ -661,14 +661,14 @@
       "about": "About the game",
       "aboutMore": "Read more",
       "aboutLess": "Read less",
-      "trustLine": "Completed trades: {{trades}} · Member since {{since}}",
+      "trustLine": "Completed swaps: {{trades}} · Member since {{since}}",
       "report": "Report listing",
       "coverLabel": "Cover of {{title}}",
       "photoLabel": "Photo {{n}} of {{total}}",
       "matchTitle": "A perfect match",
       "distance": "Distance",
       "genre": "Genre",
-      "orTrade": "or trade",
+      "orTrade": "or swap",
       "listedOn": "Listed {{date}}"
     }
   },
@@ -685,8 +685,8 @@
       "genre": "Genre",
       "mine": "For you",
       "wanted": "Games I want",
-      "mode": "How",
-      "trade": "Trade",
+      "mode": "Swap or buy",
+      "trade": "Swap",
       "sale": "Buy",
       "condition": "Condition",
       "price": "Price",
@@ -733,8 +733,8 @@
       "title": "No “{{query}}” listed yet",
       "noOneHas": "No one has {{title}} listed yet",
       "noOneHasBody": "Save it, and we’ll tell you when someone lists it.",
-      "toStash": "Add to Wanted",
-      "inStash": "In Wanted ✓",
+      "toStash": "Add to wanted games",
+      "inStash": "In your wanted games ✓",
       "platformCount": "{{platform}} · {{count}}",
       "wider": "Within {{km}} km · {{count}}",
       "widerAnywhere": "All of Israel · {{count}}",
@@ -810,40 +810,40 @@
     }
   },
   "wantlist": {
-    "add": "Add {{title}} to Wanted",
-    "remove": "Remove {{title}} from Wanted",
-    "added": "Added to Wanted. We’ll look for swaps",
+    "add": "Add {{title}} to your wanted games",
+    "remove": "Remove {{title}} from your wanted games",
+    "added": "Added to your wanted games. We’ll look for swaps",
     "anyConsole": "Any console",
     "emptyTitle": "What are you looking for?",
     "findGames": "Find games",
     "loadFailed": "Couldn’t load your wanted games. Check your connection.",
     "errors": {
-      "saveFailed": "Couldn’t update Wanted. Try again.",
-      "full": "Your Wanted list is full ({{max}} games). Remove one to add another."
+      "saveFailed": "Couldn’t update your wanted games. Try again.",
+      "full": "You have the maximum of {{max}} wanted games. Remove one to add another."
     },
     "want": "Want it",
     "wanted": "Wanted",
     "copies": {
-      "oneNear": "1 copy near you",
-      "manyNear": "{{n}} copies near you",
-      "one": "1 copy",
-      "many": "{{n}} copies",
+      "oneNear": "1 listing near you",
+      "manyNear": "{{n}} listings near you",
+      "one": "1 listing",
+      "many": "{{n}} listings",
       "from": "from {{price}}",
-      "swap": "for swap",
+      "swap": "to swap",
       "noneNear": "None near you now. We’ll tell you when there is.",
       "none": "None right now. We’ll tell you when there is."
     },
-    "marked": "Offer marked",
-    "gameWanted": "This game is already in your Wanted list.",
-    "removed": "Removed from Wanted"
+    "marked": "Listing saved",
+    "gameWanted": "This game is already in your wanted games.",
+    "removed": "Removed from your wanted games"
   },
   "alerts": {
     "notifyMe": "Notify me when it’s listed",
     "on": "We’ll let you know ✓",
     "created": "We’ll tell you when it’s listed",
-    "wantlistNote": "Your wanted games alert you too: when someone nearby lists one, it shows up under For you on Home.",
-    "limitsNote": "At most one push per alert every 6 hours and 5 a day; everything else waits in New for you.",
-    "openWantlist": "Open Wanted",
+    "wantlistNote": "We’ll also tell you when someone nearby lists one of your wanted games.",
+    "limitsNote": "At most one alert per game every 6 hours, and 5 a day. See the rest on Home.",
+    "openWantlist": "My wanted games",
     "emptyTitle": "No alerts yet",
     "emptyBody": "Search for a game no one has listed yet and tap “Notify me”.",
     "anywhere": "Anywhere in Israel",
@@ -920,7 +920,7 @@
       "zoomOut": "Make it smaller"
     },
     "title": "Chat",
-    "someone": "the other trader",
+    "someone": "the other person",
     "placeholder": "Message",
     "send": "Send",
     "notFound": "This chat isn’t available",
@@ -994,7 +994,7 @@
       "stars": "{{count}} stars",
       "comment": "A few words (optional)",
       "send": "Send",
-      "thanks": "Thanks for rating. It helps everyone trade safely."
+      "thanks": "Thanks for rating. It helps everyone swap safely."
     },
     "more": "More",
     "start": "Your chat with {{name}} starts here.",
@@ -1050,7 +1050,7 @@
   },
   "share": {
     "listing": "Share",
-    "wantlist": "Share my Wanted list",
+    "wantlist": "Share my wanted games",
     "listingText": "{{game}} ({{platform}}) is up for grabs on WeLoot: {{link}}",
     "mineText": "I’m offering {{game}} ({{platform}}) on WeLoot. Want it? {{link}}",
     "wantlistText": "Looking for: {{games}}. Got one? Let’s swap on WeLoot: {{link}}"
@@ -1083,16 +1083,16 @@
     "toListing": "Listing",
     "closed": "Closed listings ({{n}})",
     "got": "You got {{title}}!",
-    "gotBody": "It’s in your library. Take it off Wanted?",
-    "gotRemove": "Take it off Wanted",
+    "gotBody": "It’s in your library. Take it off your wanted games?",
+    "gotRemove": "Take it off wanted games",
     "gotKeep": "Keep it there",
     "added": "Added to your library. Only you can see it",
     "removed": "Removed from your library",
     "published": "Listed. Now everyone can see it",
     "listedAgain": "Listed again: {{terms}}",
     "hidden": "Hidden. Only you can see it",
-    "offWanted": "In your library. Removed from Wanted",
-    "stillWanted": "It’s on your Wanted list too. Remove it from there?",
+    "offWanted": "Added to your library, and removed from your wanted games",
+    "stillWanted": "It’s also in your wanted games. Remove it from there?",
     "stillWantedYes": "Yes, remove",
     "stillWantedNo": "Keep it",
     "stillWantedMistake": "Tapped by mistake, don’t add",
